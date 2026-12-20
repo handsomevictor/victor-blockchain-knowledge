@@ -1,0 +1,88 @@
+/* 视觉系统：冷调纸面 + 深蓝墨 + 区块青。见设计文档 §6.2。 */
+
+/* 深色（Starlight 的 :root 默认是深色） */
+:root {
+  --sl-color-white: #f4f6f9;
+  --sl-color-gray-1: #e4e8ee;
+  --sl-color-gray-2: #c4cbd5;
+  --sl-color-gray-3: #8d99a8;
+  --sl-color-gray-4: #4f5a69;
+  --sl-color-gray-5: #2e3744;
+  --sl-color-gray-6: #1d242e;
+  --sl-color-black: #161c24;
+  --sl-color-accent-low: #133b38;
+  --sl-color-accent: #4db6ac;
+  --sl-color-accent-high: #a6e0d9;
+  --sl-color-text: var(--sl-color-gray-1);
+
+  --kb-def: #9c92f0;
+  --kb-def-bg: rgba(156, 146, 240, 0.09);
+  --kb-warn: #e3a64a;
+  --kb-warn-bg: rgba(227, 166, 74, 0.09);
+  --kb-chain: #4db6ac;
+  --kb-surface: #1b222b;
+  --kb-surface-2: #222a35;
+
+  --sl-font: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Microsoft YaHei", "Segoe UI", sans-serif;
+  --sl-font-mono: "JetBrains Mono", "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+  --kb-font-head: "LXGW WenKai GB Screen", "LXGW WenKai Screen", "Kaiti SC", "STKaiti", serif;
+
+  --sl-text-body: 1.0625rem;   /* 17px */
+  --sl-line-height: 1.85;
+  --sl-line-height-headings: 1.4;
+  --sl-content-width: 44rem;   /* ≈ 40 个汉字一行 */
+  --sl-text-h1: 2.25rem;
+  --sl-text-h2: 1.75rem;
+  --sl-text-h3: 1.35rem;
+  --sl-text-h4: 1.15rem;
+}
+
+/* 浅色 */
+:root[data-theme="light"] {
+  --sl-color-white: #1d2733;
+  --sl-color-gray-1: #26303c;
+  --sl-color-gray-2: #36414f;
+  --sl-color-gray-3: #5b6878;
+  --sl-color-gray-4: #8a96a3;
+  --sl-color-gray-5: #c9d1d9;
+  --sl-color-gray-6: #e4e9ed;
+  --sl-color-gray-7: #eef1f3;
+  --sl-color-black: #f5f7f8;
+  --sl-color-accent-low: #d4eeea;
+  --sl-color-accent: #0e7c74;
+  --sl-color-accent-high: #0a5a54;
+  --sl-color-text: #1d2733;
+  --sl-color-text-accent: #0b6a63;
+
+  --kb-def: #5b4fc4;
+  --kb-def-bg: rgba(91, 79, 196, 0.06);
+  --kb-warn: #b26b00;
+  --kb-warn-bg: rgba(178, 107, 0, 0.07);
+  --kb-chain: #0e7c74;
+  --kb-surface: #edf1f3;
+  --kb-surface-2: #e4e9ed;
+}
+
+/* 标题用霞鹜文楷 */
+.sl-markdown-content :is(h1, h2, h3, h4),
+h1#_top,
+.site-title,
+.hero h1 {
+  font-family: var(--kb-font-head);
+  font-weight: 400;
+  letter-spacing: 0.02em;
+}
+h1#_top { font-size: var(--sl-text-h1); }
+
+/* 正文节奏：段落间距更松，避免密 */
+.sl-markdown-content p { margin-block: 0 1.1em; }
+.sl-markdown-content :is(h2) { margin-top: 2.6em; }
+.sl-markdown-content :is(h3) { margin-top: 2em; }
+
+/* 公式：略放大，长公式可横向滚动 */
+.katex { font-size: 1.06em; }
+.katex-display { overflow-x: auto; overflow-y: hidden; padding: 0.4em 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; }
+}

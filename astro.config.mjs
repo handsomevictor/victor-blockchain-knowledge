@@ -16,7 +16,12 @@ export default defineConfig({
       defaultLocale: "root",
       locales: { root: { label: "简体中文", lang: "zh-CN" } },
       social: [{ icon: "github", label: "GitHub", href: "https://github.com/handsomevictor/victor-blockchain-knowledge" }],
-      customCss: ["katex/dist/katex.min.css"],
+      customCss: [
+        "katex/dist/katex.min.css",
+        "lxgw-wenkai-screen-webfont/lxgwwenkaigbscreen.css",
+        "./src/styles/theme.css",
+        "./src/styles/content.css",
+      ],
       lastUpdated: false,
       credits: false,
     }),

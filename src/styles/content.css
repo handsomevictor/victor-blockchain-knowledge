@@ -1,0 +1,157 @@
+/* 内容组件：盒子、区块头、交互组件外框 */
+
+/* ---------- 内容盒子 ---------- */
+.kb-box {
+  margin: 1.8em 0;
+  padding: 0.9em 1.2em 0.4em;
+  border-radius: 6px;
+}
+.kb-box > .kb-box-label {
+  display: block;
+  font-size: 0.82em;
+  font-weight: 600;
+  margin-bottom: 0.35em;
+  color: var(--sl-color-gray-3);
+}
+.kb-box > .kb-box-label .kb-box-title { color: var(--sl-color-white); font-weight: 600; margin-left: 0.6em; }
+
+.kb-box.definition { background: var(--kb-def-bg); border-left: 3px solid var(--kb-def); }
+.kb-box.definition > .kb-box-label { color: var(--kb-def); }
+
+.kb-box.intuition { border: 1px dashed var(--sl-color-gray-4); }
+
+.kb-box.pitfall { background: var(--kb-warn-bg); border-left: 3px solid var(--kb-warn); }
+.kb-box.pitfall > .kb-box-label { color: var(--kb-warn); }
+
+.kb-box.summary {
+  border-top: 2px solid var(--kb-chain);
+  border-radius: 0;
+  padding-inline: 0;
+  margin-top: 3em;
+}
+.kb-box.summary > .kb-box-label { color: var(--kb-chain); }
+.kb-box.summary p { font-size: 1.08em; }
+
+.kb-box.asof {
+  padding: 0.5em 1em;
+  font-size: 0.9em;
+  color: var(--sl-color-gray-2);
+  background: var(--kb-surface);
+}
+.kb-box.asof > .kb-box-label { display: inline; margin-right: 0.6em; color: var(--kb-warn); }
+.kb-box.asof p { display: inline; margin: 0; }
+.kb-box.asof .kb-src { display: block; font-size: 0.88em; color: var(--sl-color-gray-3); }
+
+/* 可折叠的推导与答案 */
+details.kb-box.math, details.kb-reveal {
+  background: var(--kb-surface);
+  border-left: 3px solid var(--sl-color-gray-4);
+}
+details.kb-box.math > summary, details.kb-reveal > summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--sl-color-white);
+  list-style-position: outside;
+  margin-left: 1em;
+  padding-bottom: 0.5em;
+}
+details.kb-box.math[open] > summary, details.kb-reveal[open] > summary { color: var(--sl-color-gray-3); }
+details.kb-reveal {
+  margin: 0.8em 0 1.4em;
+  padding: 0.6em 1.2em 0.2em;
+  border-radius: 6px;
+  border-left-color: var(--kb-chain);
+}
+
+/* ---------- 区块头（每章开头；全站唯一的"大胆"元素） ---------- */
+.kb-block {
+  position: relative;
+  margin: 0.4em 0 2.4em;
+  border: 1.5px solid var(--kb-chain);
+  border-radius: 8px;
+  font-size: 0.92em;
+}
+.kb-block::before {
+  /* 上一块伸过来的"链" */
+  content: "";
+  position: absolute;
+  left: 2.2rem;
+  top: -1.3rem;
+  height: 1.3rem;
+  border-left: 1.5px dashed var(--kb-chain);
+}
+.kb-block-head {
+  display: flex;
+  align-items: baseline;
+  gap: 0.9em;
+  padding: 0.55em 1.1em;
+  border-bottom: 1px solid var(--sl-color-gray-5);
+  background: color-mix(in srgb, var(--kb-chain) 8%, transparent);
+  border-radius: 7px 7px 0 0;
+}
+.kb-block-height { font-family: var(--sl-font-mono); color: var(--kb-chain); font-weight: 600; }
+.kb-block-part { color: var(--sl-color-gray-3); font-size: 0.92em; }
+.kb-block-fields {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 0.15em 1.2em;
+  margin: 0;
+  padding: 0.7em 1.1em;
+  font-family: var(--sl-font-mono);
+  font-size: 0.88em;
+}
+.kb-block-fields dt { color: var(--sl-color-gray-3); }
+.kb-block-fields dd { margin: 0; color: var(--sl-color-gray-2); overflow-wrap: anywhere; }
+.kb-block-question {
+  padding: 0.75em 1.1em 0.85em;
+  border-top: 1px solid var(--sl-color-gray-5);
+}
+.kb-block-question .k { display: block; font-size: 0.85em; color: var(--sl-color-gray-3); }
+.kb-block-question .q { font-family: var(--kb-font-head); font-size: 1.3em; color: var(--sl-color-white); line-height: 1.5; }
+
+/* ---------- 交互组件外框 ---------- */
+.kb-widget {
+  margin: 2em 0;
+  border: 1px solid var(--sl-color-gray-5);
+  border-radius: 10px;
+  overflow: hidden;
+}
+.kb-widget-head {
+  padding: 0.6em 1.1em;
+  background: var(--kb-surface);
+  border-bottom: 1px solid var(--sl-color-gray-5);
+}
+.kb-widget-title { font-weight: 600; color: var(--sl-color-white); }
+.kb-widget-desc { margin: 0.2em 0 0; font-size: 0.88em; color: var(--sl-color-gray-3); }
+.kb-widget-body { padding: 1em 1.1em 1.2em; }
+
+.kb-widget input[type="number"], .kb-widget input[type="text"], .kb-widget select {
+  font: inherit;
+  font-size: 0.95em;
+  padding: 0.2em 0.5em;
+  border: 1px solid var(--sl-color-gray-4);
+  border-radius: 5px;
+  background: var(--sl-color-black);
+  color: var(--sl-color-white);
+}
+.kb-widget button {
+  font: inherit;
+  font-size: 0.92em;
+  padding: 0.25em 0.9em;
+  border-radius: 5px;
+  border: 1px solid var(--sl-color-gray-4);
+  background: var(--sl-color-black);
+  color: var(--sl-color-white);
+  cursor: pointer;
+}
+.kb-widget button[aria-pressed="true"] { border-color: var(--kb-chain); background: var(--sl-color-accent-low); }
+.kb-widget .kb-error { color: var(--kb-warn); font-size: 0.9em; }
+.kb-mono { font-family: var(--sl-font-mono); }
+
+/* ---------- 首页 ---------- */
+.kb-parts { list-style: none; padding: 0; margin: 2em 0; display: grid; gap: 0; }
+.kb-parts li { border-top: 1px solid var(--sl-color-gray-5); padding: 1.1em 0; }
+.kb-parts li:last-child { border-bottom: 1px solid var(--sl-color-gray-5); }
+.kb-parts a { font-family: var(--kb-font-head); font-size: 1.35em; text-decoration: none; }
+.kb-parts .range { font-family: var(--sl-font-mono); color: var(--sl-color-gray-3); font-size: 0.85em; margin-left: 0.8em; }
+.kb-parts p { margin: 0.3em 0 0; color: var(--sl-color-gray-2); }
