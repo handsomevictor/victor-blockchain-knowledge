@@ -25,3 +25,23 @@ export function validateOperand(input: string): OperandResult {
   if (!/^-?\d{1,30}$/.test(s)) return { ok: false, reason: "请输入一个整数（可以是负数，最多 30 位）。" };
   return { ok: true, v: BigInt(s) };
 }
+
+/** 指针从 a 出发、一格一格走 b 步时经过的刻度（含起点）。步数超过 max 时返回 null（只能直接跳到结果）。 */
+export function walkPositions(a: bigint, b: bigint, n: bigint, max = 60): number[] | null {
+  const steps = b < 0n ? -b : b;
+  if (steps > BigInt(max)) return null;
+  const dir = b < 0n ? -1n : 1n;
+  const out: number[] = [];
+  let p = mod(a, n);
+  out.push(Number(p));
+  for (let i = 0n; i < steps; i++) {
+    p = mod(p + dir, n);
+    out.push(Number(p));
+  }
+  return out;
+}
+
+/** 公式里的运算数：负数加括号，如 (-3)。 */
+export function texOperand(v: bigint): string {
+  return v < 0n ? `(${v})` : `${v}`;
+}

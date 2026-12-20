@@ -1,10 +1,10 @@
 ---
-// 内容盒子。kind: definition 定义 / intuition 直觉 / math 推导（可折叠）/ pitfall 常见误解 / summary 一句话总结 / asof 时效
-type Kind = "definition" | "intuition" | "math" | "pitfall" | "summary" | "asof";
+// 内容盒子。kind: definition 定义 / theorem 定理 / intuition 直觉 / math 推导（可折叠）/ pitfall 常见误解 / summary 一句话总结 / asof 时效
+type Kind = "definition" | "theorem" | "intuition" | "math" | "pitfall" | "summary" | "asof";
 interface Props { kind: Kind; title?: string; date?: string; source?: string; open?: boolean }
 const { kind, title, date, source, open = false } = Astro.props;
 const LABEL: Record<Kind, string> = {
-  definition: "定义", intuition: "直觉", math: "推导", pitfall: "常见误解", summary: "一句话总结", asof: "时效",
+  definition: "定义", theorem: "定理", intuition: "直觉", math: "推导", pitfall: "常见误解", summary: "一句话总结", asof: "时效",
 };
 if (kind === "asof" && (!date || !source)) throw new Error("<Box kind=\"asof\"> 需要 date 与 source 属性");
 ---

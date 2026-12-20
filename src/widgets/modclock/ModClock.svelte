@@ -1,6 +1,6 @@
 <script lang="ts">
   import katex from "katex";
-  import { mod, validateModulus, validateOperand } from "./mod";
+  import { mod, validateModulus, validateOperand, walkPositions, texOperand } from "./mod";
 
   let { initialN = 12, initialA = 9, initialB = 5 }: { initialN?: number; initialA?: number; initialB?: number } = $props();
 
@@ -33,35 +33,68 @@
   const labelEvery = $derived(nNum <= 24 ? 1 : nNum <= 60 ? 5 : Math.ceil(nNum / 12));
   const ticks = $derived(nNum <= 120 ? Array.from({ length: nNum }, (_, k) => k) : []);
 
+  // 一步步走：加法从 a 出发走 b 步；乘法从 0 出发走 a×b 步。
+  let walkAt: number | null = $state(null);
+  let walkStep = $state(0);
+  let timer: ReturnType<typeof setInterval> | undefined;
+  const path = $derived(calc ? (op === "+" ? walkPositions(calc.a, calc.b, calc.n) : walkPositions(0n, calc.raw, calc.n)) : null);
+  function stopWalk() { if (timer) clearInterval(timer); timer = undefined; walkAt = null; walkStep = 0; }
+  function walk() {
+    stopWalk();
+    if (!path) return;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduce) return; // 尊重减少动效：直接显示结果
+    walkStep = 0; walkAt = path[0];
+    timer = setInterval(() => {
+      walkStep += 1;
+      if (walkStep >= path.length) { stopWalk(); return; }
+      walkAt = path[walkStep];
+    }, 260);
+  }
+  $effect(() => { void nText; void aText; void bText; void op; stopWalk(); });
+
   const tex = (s: string) => katex.renderToString(s, { throwOnError: false });
   const sym = $derived(op === "+" ? "+" : "\\times");
   const eq = $derived(
     calc
-      ? tex(`${calc.a} ${sym} ${calc.b} = ${calc.raw} = ${calc.q} \\cdot ${calc.n} + ${calc.r}`) +
+      ? tex(`${texOperand(calc.a)} ${sym} ${texOperand(calc.b)} = ${calc.raw} = ${texOperand(calc.q)} \\cdot ${calc.n} + ${calc.r}`) +
         "<br>" +
-        tex(`\\Rightarrow\\ ${calc.a} ${sym} ${calc.b} \\equiv ${calc.r} \\pmod{${calc.n}}`)
+        tex(`\\Rightarrow\\ ${texOperand(calc.a)} ${sym} ${texOperand(calc.b)} \\equiv ${calc.r} \\pmod{${calc.n}}`)
       : "",
   );
   const shortcut = $derived(
     calc
-      ? tex(`(${calc.a} \\bmod ${calc.n}) ${sym} (${calc.b} \\bmod ${calc.n}) = ${calc.ar} ${sym} ${calc.br} = ${op === "+" ? calc.ar + calc.br : calc.ar * calc.br} \\equiv ${calc.r}`)
+      ? tex(`(${calc.a} \\bmod ${calc.n}) ${sym} (${calc.b} \\bmod ${calc.n}) = ${calc.ar} ${sym} ${calc.br} = ${op === "+" ? calc.ar + calc.br : calc.ar * calc.br} \\equiv ${calc.r} \\pmod{${calc.n}}`)
       : "",
   );
 </script>
 
 <div class="mc">
   <div class="mc-controls">
-    <label>a <input type="text" inputmode="numeric" bind:value={aText} size="6" /></label>
+    <label>a <input type="text" inputmode="text" bind:value={aText} size="6" /></label>
     <span class="mc-ops" role="group" aria-label="运算">
       <button type="button" aria-pressed={op === "+"} onclick={() => (op = "+")}>+</button>
       <button type="button" aria-pressed={op === "×"} onclick={() => (op = "×")}>×</button>
     </span>
-    <label>b <input type="text" inputmode="numeric" bind:value={bText} size="6" /></label>
-    <label>模数 n <input type="text" inputmode="numeric" bind:value={nText} size="5" /></label>
+    <label>b <input type="text" inputmode="text" bind:value={bText} size="6" /></label>
+    <label>模数 n <input type="text" inputmode="text" bind:value={nText} size="5" /></label>
   </div>
 
   {#if error}
     <p class="kb-error" role="alert">{error}</p>
+  {/if}
+
+  {#if calc}
+    <div class="mc-walk">
+      <button type="button" onclick={walk} disabled={!path}>
+        {op === "+" ? `从 ${calc.ar} 出发，一格一格走 ${calc.b < 0n ? -calc.b : calc.b} 步` : `从 0 出发，一格一格走 ${calc.raw < 0n ? -calc.raw : calc.raw} 步`}
+      </button>
+      <span class="mc-status" aria-live="polite">
+        {#if !path}步数超过 60，太多了不便演示，钟面直接显示结果。
+        {:else if walkAt !== null}已走 {walkStep} / {path.length - 1} 步
+        {/if}
+      </span>
+    </div>
   {/if}
 
   <div class="mc-main">
@@ -77,8 +110,8 @@
       {/each}
       {#if calc}
         {@const pa = pos(Number(calc.ar), R - 26)}
-        {@const pr = pos(Number(calc.r))}
-        <line x1={C} y1={C} x2={pa.x} y2={pa.y} class="hand-a" />
+        {@const pr = pos(walkAt ?? Number(calc.r))}
+        {#if op === "+"}<line x1={C} y1={C} x2={pa.x} y2={pa.y} class="hand-a" />{/if}
         <line x1={C} y1={C} x2={pr.x} y2={pr.y} class="hand-r" />
         <circle cx={pr.x} cy={pr.y} r="7" class="dot-r" />
         <circle cx={C} cy={C} r="3.5" class="hub" />
@@ -91,7 +124,7 @@
         <div class="mc-eq">{@html eq}</div>
         <p class="mc-k">也可以先各自取余再算，结果一样（上面刚证明过）：</p>
         <div class="mc-eq">{@html shortcut}</div>
-        <p class="mc-legend"><span class="sw a"></span>a 在钟面上的位置　<span class="sw r"></span>结果</p>
+        <p class="mc-legend">{#if op === "+"}<span class="sw a"></span>a 在钟面上的位置　{/if}<span class="sw r"></span>结果{op === "×" ? "（乘法相当于从 0 出发连走 a 次、每次 b 步）" : ""}</p>
       </div>
     {/if}
   </div>
@@ -101,6 +134,9 @@
   .mc-controls { display: flex; flex-wrap: wrap; gap: 0.6em 1.2em; align-items: center; }
   .mc-controls label { display: inline-flex; gap: 0.45em; align-items: center; color: var(--sl-color-gray-2); }
   .mc-ops { display: inline-flex; gap: 0.3em; }
+  .mc-walk { display: flex; flex-wrap: wrap; gap: 0.4em 1em; align-items: center; margin-top: 0.8em; }
+  .mc-walk button:disabled { opacity: 0.45; cursor: default; }
+  .mc-status { font-size: 0.88em; color: var(--sl-color-gray-3); font-family: var(--sl-font-mono); }
   .mc-main { display: grid; grid-template-columns: minmax(0, 300px) minmax(0, 1fr); gap: 1.4em; align-items: center; margin-top: 1em; }
   @media (max-width: 40rem) { .mc-main { grid-template-columns: 1fr; } svg { max-width: 300px; margin: 0 auto; } }
   svg { width: 100%; height: auto; display: block; }

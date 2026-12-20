@@ -18,6 +18,9 @@
 .kb-box.definition { background: var(--kb-def-bg); border-left: 3px solid var(--kb-def); }
 .kb-box.definition > .kb-box-label { color: var(--kb-def); }
 
+.kb-box.theorem { background: var(--kb-surface); border-left: 3px solid var(--sl-color-white); }
+.kb-box.theorem > .kb-box-label { color: var(--sl-color-white); }
+
 .kb-box.intuition { border: 1px dashed var(--sl-color-gray-4); }
 
 .kb-box.pitfall { background: var(--kb-warn-bg); border-left: 3px solid var(--kb-warn); }
