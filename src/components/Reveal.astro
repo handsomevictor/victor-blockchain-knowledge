@@ -1,0 +1,9 @@
+---
+// 自测题答案：点开才显示。
+interface Props { label?: string }
+const { label = "看答案" } = Astro.props;
+---
+<details class="kb-reveal">
+  <summary>{label}</summary>
+  <slot />
+</details>

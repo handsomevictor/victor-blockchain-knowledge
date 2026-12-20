@@ -1,0 +1,27 @@
+import { describe, it, expect } from "vitest";
+import { chapters, parts } from "../src/data/chapters";
+
+describe("chapter registry", () => {
+  it("has 30 chapters with consecutive heights 1–30", () => {
+    expect(chapters).toHaveLength(30);
+    expect(chapters.map((c) => c.height)).toEqual(Array.from({ length: 30 }, (_, i) => i + 1));
+  });
+  it("has unique slugs", () => {
+    expect(new Set(chapters.map((c) => c.slug)).size).toBe(30);
+  });
+  it("assigns parts per the spec: 1–9 foundations, 10–17 chains, 18–30 protocols", () => {
+    for (const c of chapters) {
+      const want = c.height <= 9 ? "foundations" : c.height <= 17 ? "chains" : "protocols";
+      expect(c.part, `chapter ${c.height}`).toBe(want);
+    }
+  });
+  it("gives every chapter a title and a core question", () => {
+    for (const c of chapters) {
+      expect(c.title.length).toBeGreaterThan(1);
+      expect(c.question.endsWith("？")).toBe(true);
+    }
+  });
+  it("lists the three parts plus Q&A", () => {
+    expect(parts.map((p) => p.id)).toEqual(["foundations", "chains", "protocols", "qa"]);
+  });
+});

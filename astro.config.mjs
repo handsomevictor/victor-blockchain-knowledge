@@ -3,6 +3,23 @@ import { defineConfig } from "astro/config";
 import starlight from "@astrojs/starlight";
 import svelte from "@astrojs/svelte";
 import { remarkPlugins, rehypePlugins } from "./src/lib/markdown.mjs";
+import { chapters, parts, chapterPath } from "./src/data/chapters.ts";
+
+// 侧栏由章节登记表生成：每部分一组，每章一个可折叠小组（章内小节自动收录）。
+const sidebar = parts.map((p) =>
+  p.id === "qa"
+    ? { label: p.title, items: [{ autogenerate: { directory: "qa" } }] }
+    : {
+        label: p.title,
+        items: chapters
+          .filter((c) => c.part === p.id)
+          .map((c) => ({
+            label: `${String(c.height).padStart(2, "0")}　${c.title}`,
+            collapsed: true,
+            items: [{ autogenerate: { directory: chapterPath(c) } }],
+          })),
+      },
+);
 
 export default defineConfig({
   site: "https://handsomevictor.github.io",
@@ -22,6 +39,7 @@ export default defineConfig({
         "./src/styles/theme.css",
         "./src/styles/content.css",
       ],
+      sidebar,
       lastUpdated: false,
       credits: false,
     }),

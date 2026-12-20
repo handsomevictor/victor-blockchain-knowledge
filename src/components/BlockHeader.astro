@@ -1,0 +1,26 @@
+---
+// 每章开头的"区块头"：章节号即区块高度，prev_hash 链接上一章。
+import { chapterByHeight, parts } from "~/data/chapters";
+import { blockHash } from "~/lib/blockhash";
+
+interface Props { height: number }
+const { height } = Astro.props;
+const ch = chapterByHeight(height);
+const { prev, hash } = await blockHash(height);
+const part = parts.find((p) => p.id === ch.part)!;
+const short = (h: string) => `${h.slice(0, 16)}…${h.slice(-4)}`;
+---
+<section class="kb-block" aria-label={`第 ${height} 章区块头`}>
+  <div class="kb-block-head">
+    <span class="kb-block-height">#{String(height).padStart(2, "0")}</span>
+    <span class="kb-block-part">{part.title}</span>
+  </div>
+  <dl class="kb-block-fields">
+    <dt>prev_hash</dt><dd title={prev}>{short(prev)}</dd>
+    <dt>hash</dt><dd title={hash}>{short(hash)}</dd>
+  </dl>
+  <div class="kb-block-question">
+    <span class="k">本章要回答</span>
+    <span class="q">{ch.question}</span>
+  </div>
+</section>

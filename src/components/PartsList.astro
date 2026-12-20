@@ -1,0 +1,22 @@
+---
+// 首页的四部分入口。
+import { chapters, parts, chapterPath } from "~/data/chapters";
+const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
+const first = (id: string) => chapters.find((c) => c.part === id);
+const range = (id: string) => {
+  const hs = chapters.filter((c) => c.part === id).map((c) => c.height);
+  return hs.length ? `#${String(hs[0]).padStart(2, "0")}–#${String(hs[hs.length - 1]).padStart(2, "0")}` : "";
+};
+---
+<ul class="kb-parts">
+  {parts.map((p) => {
+    const ch = first(p.id);
+    const href = ch ? `${base}${chapterPath(ch)}/` : `${base}qa/`;
+    return (
+      <li>
+        <a href={href}>{p.title}</a><span class="range">{range(p.id)}</span>
+        <p>{p.blurb}</p>
+      </li>
+    );
+  })}
+</ul>
