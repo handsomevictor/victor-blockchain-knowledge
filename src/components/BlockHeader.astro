@@ -10,7 +10,7 @@ const { prev, hash } = await blockHash(height);
 const part = parts.find((p) => p.id === ch.part)!;
 const short = (h: string) => `${h.slice(0, 16)}…${h.slice(-4)}`;
 ---
-<section class="kb-block" aria-label={`第 ${height} 章区块头`}>
+<section class="kb-block not-content" aria-label={`第 ${height} 章区块头`}>
   <div class="kb-block-head">
     <span class="kb-block-height">#{String(height).padStart(2, "0")}</span>
     <span class="kb-block-part">{part.title}</span>

@@ -74,10 +74,10 @@ h1#_top,
 }
 h1#_top { font-size: var(--sl-text-h1); }
 
-/* 正文节奏：段落间距更松，避免密 */
-.sl-markdown-content p { margin-block: 0 1.1em; }
-.sl-markdown-content :is(h2) { margin-top: 2.6em; }
-.sl-markdown-content :is(h3) { margin-top: 2em; }
+/* 正文节奏：在 Starlight 的 "* + *" 间距基础上放松一些，避免密 */
+:root { --sl-content-gap-y: 1.15rem; }
+.sl-markdown-content :is(h2):not(:where(.not-content *)) { margin-top: 2.6em; }
+.sl-markdown-content :is(h3):not(:where(.not-content *)) { margin-top: 2em; }
 
 /* 公式：略放大，长公式可横向滚动 */
 .katex { font-size: 1.06em; }

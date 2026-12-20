@@ -5,8 +5,16 @@ sidebar:
   order: 0
 ---
 import BlockHeader from "~/components/BlockHeader.astro";
-import { Aside } from "@astrojs/starlight/components";
 
 <BlockHeader height={2} />
 
-<Aside type="note" title="写作中">本章正在编写，敬请期待。</Aside>
+比特币和以太坊的安全性，最终落在几个数学事实上：有些计算正着做很快，倒着做却慢到宇宙毁灭也做不完。要看懂这件事，需要一套小小的数学工具。这一章从零开始搭这套工具，只假设你会高中数学。
+
+本章各节：
+
+1. [模运算：钟表上的算术](01-modular-arithmetic/)：带余除法、同余，以及“先取余再算”
+2. 整除、最大公因数与模逆元（写作中）：模运算里的“除法”怎么做
+3. 快速幂（写作中）：怎样在几百步内算出 $a^{k} \bmod n$，即使 $k$ 有 77 位
+4. 群（写作中）：把“能加、能逆、绕得回来”抽象成一个定义
+5. 有限域（写作中）：既能加减又能乘除的有限集合 $\mathbb{F}_p$
+6. 离散对数问题（写作中）：正向一步算出，反向几乎无解

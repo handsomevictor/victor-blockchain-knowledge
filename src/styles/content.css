@@ -51,8 +51,6 @@ details.kb-box.math > summary, details.kb-reveal > summary {
   cursor: pointer;
   font-weight: 600;
   color: var(--sl-color-white);
-  list-style-position: outside;
-  margin-left: 1em;
   padding-bottom: 0.5em;
 }
 details.kb-box.math[open] > summary, details.kb-reveal[open] > summary { color: var(--sl-color-gray-3); }

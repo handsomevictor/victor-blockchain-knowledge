@@ -33,7 +33,7 @@ const qa = [
   ["01-brute-force-private-key", "快 20 亿倍的暴力破解，要多久才能破解一个比特币私钥？"],
   ["02-bitcoin-51-percent", "控制比特币 51% 算力，能篡改历史或凭空增加 BTC 吗？"],
   ["03-ethereum-pos-attack", "同样的攻击在以太坊上需要多少 stake？1/3、1/2、2/3 分别能做什么？"],
-  ["04-what-is-mining", "比特币挖矿到底在\"挖\"什么？"],
+  ["04-what-is-mining", "比特币挖矿到底在“挖”什么？"],
   ["05-ethereum-staking-yield", "以太坊质押是怎么回事？利息从哪来？"],
   ["06-eth-issuance", "新增的 ETH 从哪里来？怎么防止过度通胀？"],
   ["07-ethereum-upgrades", "以太坊的各次升级分别在干什么？"],

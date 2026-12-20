@@ -1,0 +1,12 @@
+---
+// 交互组件统一外框：标题、说明、组件本体。
+interface Props { title: string; desc?: string }
+const { title, desc } = Astro.props;
+---
+<figure class="kb-widget not-content">
+  <figcaption class="kb-widget-head">
+    <div class="kb-widget-title">{title}</div>
+    {desc && <p class="kb-widget-desc">{desc}</p>}
+  </figcaption>
+  <div class="kb-widget-body"><slot /></div>
+</figure>
