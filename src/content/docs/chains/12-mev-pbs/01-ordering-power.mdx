@@ -1,0 +1,166 @@
+---
+title: 12.1　排序就是权力
+description: 区块里交易的顺序由出块的一方决定，而同一批交易换个顺序，结果就不一样。出块者还能往里插自己的交易、把别人的交易剔掉。靠这种权力多赚的钱叫 MEV（最大可提取价值）。2019 年的论文 Flash Boys 2.0 第一次系统地描述了它；当时机器人在公开内存池里互相抬价抢位置（优先 gas 竞价）。2020 年的《以太坊是一片黑暗森林》让更多人意识到：公开内存池里，任何有利可图的交易都会被机器人抢先。
+sidebar:
+  label: 12.1　排序就是权力
+  order: 1
+---
+import Box from "~/components/Box.astro";
+import Reveal from "~/components/Reveal.astro";
+import Widget from "~/components/Widget.astro";
+import Flow from "~/components/diagram/Flow.astro";
+import OrderingGame from "~/widgets/ordering/OrderingGame.svelte";
+
+## 同一批交易，换个顺序就不一样
+
+想象一个 DEX 上的交易池（[第 20 章](../../../protocols/20-dex/)细讲，这里先当它是一台“自动换币机”）：池子里有 1,000 ETH 和 3,000,000 USDC，现价 3000 USDC/ETH。规则很简单：**谁买 ETH，谁就把价格往上推**。
+
+Alice 和 Bob 恰好同时各用 30,000 USDC 买 ETH，两笔交易都在内存池里等着。谁排在前面？
+
+| 顺序 | 第一笔拿到 | 第二笔拿到 |
+|---|---|---|
+| Alice 先、Bob 后 | Alice：9.8716 ETH（均价约 3039） | Bob：9.6783 ETH（均价约 3100） |
+| Bob 先、Alice 后 | Bob：9.8716 ETH | Alice：9.6783 ETH |
+
+花一样的钱，排第二的人少拿约 0.19 ETH，按 3000 算约 **580 美元**。两笔交易都合法、都成功了，差别只在顺序。（这些数字怎么算出来的，12.2 节讲。）
+
+谁定这个顺序？[10.5 节](../../10-ethereum/05-transaction-lifecycle/)讲过：交易先进内存池，再由出块的一方挑出来、排好、装进区块。**协议只规定“区块必须有效”，不规定“交易按什么顺序排”。** 这个顺序完全由建这个区块的人说了算。
+
+## 出块者手里的三种权力
+
+| 权力 | 意思 | 例子 |
+|---|---|---|
+| 排序 | 决定谁先谁后 | 让自己的交易排在某笔大买单前面 |
+| 插入 | 往区块里放自己的交易 | 抢先买入、清算别人的贷款 |
+| 剔除 | 不装某些交易，或推迟它们 | 不装竞争对手的套利交易；审查（12.5 节） |
+
+比特币的矿工也有这三种权力（[7.5 节](../../../foundations/07-bitcoin-transactions/05-mempool-fees/)），但比特币上几乎没有“顺序不同、结果就不同”的交易，所以这份权力不太值钱（12.7 节）。以太坊上有大量 DEX、借贷协议，**顺序直接变成钱**。
+
+<Box kind="definition" title="MEV（最大可提取价值）">
+
+**MEV**（Maximal Extractable Value，最大可提取价值）：能决定区块内容的一方，通过**排序、插入、剔除**交易，在正常的出块奖励和小费之外**还能额外拿到的最大价值**。
+
+这个词最早叫 **Miner** Extractable Value（矿工可提取价值），出自 2019 年的论文 Flash Boys 2.0。后来人们发现拿走这笔钱的不只是矿工（搜索者、建块者都在分），以太坊又改成了 PoS、不再有矿工，就改称 **Maximal**（最大的），缩写不变。
+
+</Box>
+
+“最大”是个上限：它说的是“理论上能拿到多少”，实际被拿走多少，要看有多少人在找、谁抢到了。
+
+## 动手试试：你来当建块者
+
+下面的内存池里有三笔用户交易：Alice 的大额买单、一次借贷协议的预言机（oracle，把链外价格写上链的服务，第 17 章）报价更新、Bob 的普通转账。你是这个区块的建块者，可以随意排序，还可以插入你自己的三笔交易。
+
+<Widget title="交易排序游戏" desc="用 ↑ ↓ 调整顺序，用 ＋ 插入你自己的交易、✕ 移出。每一行实时显示这笔交易在这个位置的结果。先试“按到达顺序”，再自己想办法多赚，最后点“让电脑找最赚钱的顺序”（它会试遍所有排法）。池子和人名都是虚构的；清算奖励 $400、每笔自己交易的 gas $1 都是演示值。">
+  <OrderingGame client:visible />
+</Widget>
+
+玩几次你会发现：
+
+- **老实排**（按到达顺序，只收小费）：这个区块只赚 6 美元。
+- **清算要等报价更新之后**：排在预言机更新前面就失败，排在后面就成功，白拿 400 美元。紧跟在某笔交易**后面**做事，叫**尾随**（backrun）。
+- **“先买、Alice、再卖”**：把 Alice 夹在中间，扣掉两笔 gas 多赚约 206 美元，Alice 少拿了约 0.097 ETH。这就是**三明治攻击**（12.2 节）。
+- 最赚钱的排法约 610 美元，是老实排的约 100 倍。**区块里装的东西一模一样，差别全在顺序。**
+
+这个数量级的差距，就是本章要回答的“排序权值多少钱”。
+
+## 历史：从 Flash Boys 2.0 到黑暗森林
+
+<Flow
+  width={460} height={640}
+  caption="MEV 简史（以太坊）。这一章会依次讲到每一站：优先 gas 竞价（本节）、Flashbots 与 bundle（12.3 节）、MEV-Boost（12.4 节）、ePBS（12.5 节）。"
+  nodes={[
+    { id: "a", x: 80, y: 0, w: 300, label: "2019-04　Flash Boys 2.0", sub: "论文：优先 gas 竞价、“矿工可提取价值”", tone: "def" },
+    { id: "b", x: 80, y: 115, w: 300, label: "2020-08　《以太坊是一片黑暗森林》", sub: "通用抢跑机器人走进大众视野" },
+    { id: "c", x: 80, y: 230, w: 300, label: "2020-11　Flashbots 亮相", sub: "MEV-Geth：私下提交 bundle（2021-01 上线）", tone: "def" },
+    { id: "d", x: 80, y: 345, w: 300, label: "2022-09　The Merge + MEV-Boost", sub: "PoS 下的建块外包（链外）", tone: "accent" },
+    { id: "e", x: 80, y: 460, w: 300, label: "2024-11　BuilderNet 宣布", sub: "多家共同运营的建块网络" },
+    { id: "f", x: 80, y: 575, w: 300, label: "2027-01（暂定）　ePBS", sub: "Glamsterdam：分工写进协议", tone: "ghost" },
+  ]}
+  edges={[
+    { from: "a", to: "b" }, { from: "b", to: "c" }, { from: "c", to: "d" }, { from: "d", to: "e" }, { from: "e", to: "f", dashed: true },
+  ]}
+/>
+
+### Flash Boys 2.0 与优先 gas 竞价
+
+2014 年有本畅销书叫 *Flash Boys*（《高频交易员》），讲华尔街的高频交易公司怎样靠快几毫秒抢在普通投资者前面下单。2019 年 4 月，Philip Daian 等人发表论文 **Flash Boys 2.0**（2020 年发表于 IEEE 安全与隐私研讨会），说：**以太坊上也有同样的事，而且是公开的。**
+
+他们观察到，DEX 上的套利机器人会盯着同一个机会，互相在内存池里**抬价**：
+
+<Box kind="definition" title="优先 gas 竞价（PGA）">
+
+**优先 gas 竞价**（Priority Gas Auction，PGA）：多个机器人抢同一个机会时，在公开内存池里一轮轮地用“同一个 nonce、更高 gas 价格”替换自己的交易（[10.5 节](../../10-ethereum/05-transaction-lifecycle/)的“加速”），谁出价高谁排第一。
+
+</Box>
+
+这像一场公开喊价的拍卖，只不过拍卖场就是内存池。论文估计，这类“纯收益”机会（同一笔交易里买卖完成、没有风险的原子套利）的市场规模，到当时下限就**超过 600 万美元**。
+
+PGA 有三个副作用，伤到了所有人：
+
+1. **抬高所有人的手续费**：机器人互相加价，把整个区块的 gas 价格都推上去，普通用户也得跟着多付。
+2. **浪费区块空间**：只有一个机器人能抢到，其余的交易照样上链、失败、扣 gas（失败交易也会上链，10.5 节）。
+3. **威胁共识**：论文指出，如果某个区块里的 MEV 足够大，矿工可能宁愿**分叉重挖**上一个区块，把里面的 MEV 抢过来。这叫“时间强盗”（time-bandit）攻击。
+
+### 以太坊是一片黑暗森林
+
+2020 年 8 月 28 日，Paradigm 的 Dan Robinson 和 Georgios Konstantopoulos 发表博文 **《以太坊是一片黑暗森林》**（Ethereum is a Dark Forest）。题目来自刘慈欣《三体》的“黑暗森林”：森林里到处是看不见的猎手，谁暴露位置，谁就会被消灭。
+
+故事是这样的：有人误把约 **1.2 万美元**的 Uniswap 流动性凭证转进了交易池合约。按合约规则，**任何人**调用一个函数就能把它们领走。作者想抢在别人之前把钱救出来，但交易一进入公开内存池，就被一个**通用抢跑机器人**截胡了。
+
+<Box kind="definition" title="通用抢跑机器人（generalized frontrunner）">
+
+一种不看懂交易、只做模拟的机器人：把内存池里的每一笔交易拿来**模拟执行**一遍，如果“把发送者换成我自己”也能赚钱，就复制这笔交易、出更高的价，抢在原交易前面上链。
+
+</Box>
+
+教训是：**公开内存池里，任何“谁先做谁赚钱”的交易，都会被抢先。** 机器人不需要知道你在干什么，只要模拟一下就够了。
+
+<Box kind="pitfall" title="MEV 不全是坏事">
+
+“MEV”听起来像“被偷的钱”，其实不全是：
+
+- **套利**让不同 DEX 上的价格保持一致，没有它，你在冷门池子里换币会拿到很差的价格。
+- **清算**让借贷协议的坏账及时被处理，没有它，借贷协议就不安全。
+
+真正伤害普通用户的主要是**三明治攻击**这类“夹”用户的 MEV。12.2 节逐一分类。
+
+</Box>
+
+## 自测
+
+**1.** 内存池里有两笔交易：Carol 卖 50 ETH、Dave 买 50 ETH，都在同一个池子。Carol 希望排在 Dave 前面还是后面？
+
+<Reveal>
+
+后面。Dave 买 ETH 会把价格推高，Carol 在价格高的时候卖，能换到更多 USDC。反过来，Dave 希望排在 Carol 后面（她卖完价格变低，他买得更便宜）。两个人的利益正好相反，谁排在前面由建块的一方决定。
+
+</Reveal>
+
+**2.** 为什么说 PGA 不只是机器人之间的事，也伤害了普通用户？
+
+<Reveal>
+
+一是机器人互相抬价，把整个区块的 gas 价格推高，普通用户也得多付才能上链；二是抢输的机器人交易照样上链、失败，占掉了区块空间；三是 MEV 太大时，矿工有动机重挖历史区块，威胁链的稳定。
+
+</Reveal>
+
+**3.** 你发现一个合约漏洞，任何人调用某个函数都能领走里面的钱。你想把钱领出来还给原主。直接发一笔普通交易到公开内存池，会发生什么？
+
+<Reveal>
+
+大概率被通用抢跑机器人截胡：它模拟你的交易，发现“换成自己”也能领到钱，就出更高的价抢在你前面。这正是“黑暗森林”的故事。应该用不进公开内存池的私有通道提交（12.3、12.6 节）。
+
+</Reveal>
+
+<Box kind="summary">
+
+协议不规定区块里交易的顺序，出块的一方可以排序、插入、剔除交易；同一批交易换个顺序，结果就不同，这份权力能换来的额外收益叫 MEV（最大可提取价值，原名矿工可提取价值，出自 2019 年的 Flash Boys 2.0）；早期机器人在公开内存池里互相抬价抢位置（优先 gas 竞价），推高了所有人的手续费；《以太坊是一片黑暗森林》（2020）说明公开内存池里有利可图的交易都会被抢先。MEV 里也有有益的部分（套利、清算），伤害用户的主要是三明治攻击。
+
+</Box>
+
+## 来源与延伸阅读
+
+- Daian 等，“Flash Boys 2.0: Frontrunning, Transaction Reordering, and Consensus Instability in Decentralized Exchanges”（arXiv，2019-04）：[arxiv.org/abs/1904.05234](https://arxiv.org/abs/1904.05234)
+- Dan Robinson、Georgios Konstantopoulos，“Ethereum is a Dark Forest”（2020-08-28）：[paradigm.xyz/2020/08/ethereum-is-a-dark-forest](https://www.paradigm.xyz/2020/08/ethereum-is-a-dark-forest)
+- ethereum.org，“最大可提取价值（MEV）”：[ethereum.org/zh/developers/docs/mev/](https://ethereum.org/zh/developers/docs/mev/)
+- Flashbots，“Frontrunning the MEV crisis”（2020-11）：[ethresear.ch/t/flashbots-frontrunning-the-mev-crisis/8251](https://ethresear.ch/t/flashbots-frontrunning-the-mev-crisis/8251)

@@ -1,0 +1,162 @@
+---
+title: 12.6　普通用户怎样自保
+description: 三明治攻击的前提是：你的交易出现在公开内存池里，而且你的滑点容忍度给了攻击者空间。所以自保也从这两点入手：滑点设得够用就好；大额交易走私有交易通道（如 Flashbots Protect、MEV Blocker），不进公开内存池，还能拿回一部分尾随套利的收益；或者用批量拍卖、意图类协议（如 CoW Protocol、UniswapX），让专业的成交方去竞争你的订单。每种办法都要信任某个人，没有哪种是完全免信任的。
+sidebar:
+  label: 12.6　普通用户怎样自保
+  order: 6
+---
+import Box from "~/components/Box.astro";
+import Reveal from "~/components/Reveal.astro";
+import Flow from "~/components/diagram/Flow.astro";
+
+## 先弄清楚：攻击者需要什么
+
+回顾 12.2 节，三明治攻击要三个条件同时成立：
+
+1. **看得见**：你的交易在公开内存池里，攻击者在它上链前就知道；
+2. **有空间**：你的滑点容忍度允许价格被抬高；
+3. **划得来**：你的单子够大，价格冲击大于攻击者两次交易的手续费和成本。
+
+拿掉任何一个，三明治就做不成。下面的办法分别对付其中一条。
+
+<Flow
+  width={460} height={520}
+  caption="发一笔 DEX 交易前的自保思路：先看金额和池子深度；再决定滑点；最后选择交易发往哪里。每一步对付三明治攻击的一个前提。"
+  nodes={[
+    { id: "a", x: 110, y: 0, w: 240, label: "我要在 DEX 上换币", tone: "accent" },
+    { id: "b", x: 110, y: 110, w: 240, label: "① 单子相对池子大吗？", sub: "看钱包显示的价格冲击" },
+    { id: "c", x: 0, y: 230, w: 200, label: "小、池子深", sub: "普通发送也难被夹", tone: "def" },
+    { id: "d", x: 260, y: 230, w: 200, label: "大、池子浅", sub: "重点防护", tone: "warn" },
+    { id: "e", x: 110, y: 350, w: 240, label: "② 滑点：够用就好", sub: "稳定币对小、波动币对稍大" },
+    { id: "f", x: 110, y: 460, w: 240, label: "③ 走私有通道或意图协议", sub: "不进公开内存池", tone: "accent" },
+  ]}
+  edges={[
+    { from: "a", to: "b" },
+    { from: "b", to: "c" },
+    { from: "b", to: "d" },
+    { from: "c", to: "e" },
+    { from: "d", to: "e" },
+    { from: "e", to: "f" },
+  ]}
+/>
+
+## 办法一：滑点设得够用就好
+
+滑点容忍度就是你允许被拿走的上限（12.2 节）。在那一节的例子里，30,000 USDC 的买单，滑点 0.5% 时攻击者最多毛赚约 105 美元，5% 时约 1,047 美元。
+
+几条经验：
+
+- **稳定币之间**（USDC 换 USDT）价格几乎不动，滑点可以很小，比如 0.05%–0.1%。
+- **主流币**（ETH、WBTC）在深池子里，0.5% 左右通常够用。
+- **冷门币、浅池子**价格本来就跳得厉害，滑点设小了容易失败；这时更该配合办法二、三，而不是一味调大滑点。
+- **别图省事设 5%、10%**，除非你清楚为什么需要（比如转账会被收税的代币）。
+- 看清钱包显示的**价格冲击**：它是你自己的单子把价格推动了多少，与滑点无关。价格冲击大，说明池子相对你的单子太浅，应该拆单或换更深的池子。
+
+<Box kind="pitfall" title="“自动滑点”不等于“安全滑点”">
+
+很多前端提供“自动”滑点，按近期波动估一个够用的数。它能减少失败，但不会主动帮你防夹。大额交易时值得手动看一眼它设了多少。
+
+</Box>
+
+## 办法二：私有交易通道
+
+**不让攻击者看见**：把交易直接发给建块者，不进公开内存池。做法通常只是在钱包里**换一个 RPC 地址**（钱包把交易交给谁，10.5 节）。
+
+<Box kind="definition" title="私有交易通道（private RPC）">
+
+一个特殊的 RPC 服务：你的交易发给它后，它不广播到公开内存池，而是直接交给一个或几个建块者，由它们打包。代表：**Flashbots Protect**、**MEV Blocker**。
+
+</Box>
+
+它们一般还提供两个好处：
+
+- **失败不付费**：如果交易会失败（比如滑点超了），就不打包，你不用为失败的交易付 gas。
+- **MEV 返还**：你的大单之后往往会出现一个**尾随套利**机会（价格被你推偏了，有人可以把它拉回来）。私有通道把“紧跟在你后面做尾随”的权利拿去拍卖，把大部分收入还给你。尾随不会改变你的成交价，所以这是“把本来会被别人拿走的钱拿回来”。
+
+<Box kind="asof" date="2026-12" source="Flashbots Protect 文档（设置指南）；CoW DAO 公告（2026-01-26，MEV Blocker 出售给 Consensys 的 Special Mechanisms Group）；The Block（2023-04，MEV Blocker 上线）">
+
+- **Flashbots Protect**：交易不进公开内存池，失败交易不打包；通过 MEV-Share 返还尾随收益，默认 **90% 给交易发送者、10% 给验证者**。默认只发给 Flashbots 的建块者，“快速”模式会发给所有登记的建块者。
+- **MEV Blocker**：2023-04-05 由 CoW Swap、Agnostic Relay、Beaver Build 等联合推出，把尾随收益的至少 **90%** 返还用户、10% 给验证者。2026-01-26 宣布由 CoW DAO 出售给 Consensys 旗下的 Special Mechanisms Group；出售时累计服务 450 万以上用户、返还 6,177 ETH。
+
+</Box>
+
+**你要信任谁？** 私有通道的运营者和收到你交易的建块者都**看得见**你的交易。你相信它们不会夹你，靠的是它们的声誉、公开的规则和可审计的链上记录，而不是密码学保证。另外，如果只发给少数建块者，而那一槽恰好是别的建块者中标，你的交易可能要多等几个区块。
+
+## 办法三：批量拍卖与意图
+
+**不让顺序有意义**：如果一批订单都按同一个价格成交，谁排前谁排后就没有区别，三明治也就无从下手。
+
+<Box kind="definition" title="批量拍卖（batch auction）">
+
+把一段时间内收到的订单攒成一批，统一结算：同一批里、同一个交易对、同一个方向的订单，按**同一个价格**成交。代表：**CoW Protocol**（CoW Swap）。
+
+</Box>
+
+CoW Protocol 的做法：
+
+1. 你不发交易，而是**签名一个订单**（“我要用 30,000 USDC 换 ETH，最少要 9.77 个”）。
+2. 一群叫**求解者**（solver）的专业成交方竞争：谁能给这一批订单最好的结果，谁获得结算权。
+3. 求解者可以直接撮合**互相需要的订单**（你卖 ETH、别人正好买 ETH，叫“需求巧合”，Coincidence of Wants，CoW 由此得名），撮合不了的部分再去 DEX 上成交。
+4. 链上结算交易由求解者发出，gas 也由它们处理。
+
+**UniswapX** 是类似的思路，用的是**荷兰式拍卖**：你签一个订单，它给出的价格随时间从对你最有利的价位逐步放宽，第一个愿意接单的成交方（filler）成交。你不付 gas，没成交也没有失败费用。
+
+这类“我说想要什么结果、别人去想怎么做到”的订单叫**意图**（intent）。它把排序问题从“谁抢到区块里的好位置”变成了“谁给用户的报价最好”。意图的完整讨论在[第 30 章](../../../protocols/30-frontiers/)。
+
+## 一张表比较
+
+| 办法 | 对付哪个条件 | 要信任谁 / 代价 |
+|---|---|---|
+| 滑点设小 | 有空间 | 不用信任谁；设太小容易失败 |
+| 私有通道 | 看得见 | 运营者和建块者不夹你；可能慢几个区块 |
+| MEV 返还 | 把尾随收益拿回来 | 同上 |
+| 批量拍卖 / 意图 | 顺序无意义、看得见 | 求解者 / 成交方给你好价格；协议本身的合约安全 |
+| 拆单、选深池子 | 划得来 | 多付几次 gas |
+
+<Box kind="pitfall" title="私有通道不是万能的">
+
+- 它防的是**三明治和抢跑**，防不了你自己单子太大造成的**价格冲击**。
+- 它防不了**钓鱼授权**这类问题（[10.6 节](../../10-ethereum/06-erc-standards/)）。
+- 在 L2 上，交易一般直接发给排序器，没有公开内存池，情况不同（12.7 节）。
+
+</Box>
+
+## 自测
+
+**1.** 你要在一个很浅的池子里用 50,000 USDC 买一个冷门币。按本节，你会怎么做？
+
+<Reveal>
+
+先看价格冲击：池子浅、单子大，冲击会很大，最好拆成几笔或找更深的池子、用聚合器。滑点不要随手设大，只设到能成交所需的程度。交易走私有通道，或用 CoW Swap、UniswapX 这类意图协议，让攻击者看不到你的交易、或者让排序失去意义。
+
+</Reveal>
+
+**2.** 私有通道的“MEV 返还”返还的是哪部分钱？为什么它不会让你吃亏？
+
+<Reveal>
+
+返还的是紧跟在你交易后面的**尾随套利**收益：你的大单把价格推偏了，有人在你之后把价格拉回来能赚钱。尾随发生在你成交之后，不改变你的成交价，所以你不吃亏；通道把这个机会拍卖掉，把大部分收入（如 90%）还给你，等于把本来会被别人拿走的钱拿回来。
+
+</Reveal>
+
+**3.** 为什么在批量拍卖里，三明治攻击做不成？
+
+<Reveal>
+
+三明治靠的是“攻击者先买、你在更高价成交、攻击者再卖”，前提是同一批交易按顺序、按不同价格成交。批量拍卖里同一批、同一方向的订单都按同一个价格结算，攻击者先买并不能让你的成交价变差，顺序也就没有价值。
+
+</Reveal>
+
+<Box kind="summary">
+
+三明治攻击要求“看得见、有空间、划得来”，自保就从这三点入手：滑点设到够用就好，并留意价格冲击；大额交易走 Flashbots Protect、MEV Blocker 这类私有通道，不进公开内存池，失败不付费，还能拿回约九成的尾随收益；或者用 CoW Protocol 的批量拍卖、UniswapX 这类意图协议，让成交方竞争你的订单、让顺序失去意义；每种办法都要信任某一方，没有完全免信任的方案。
+
+</Box>
+
+## 来源与延伸阅读
+
+- Flashbots Protect 文档（隐私、失败不打包、MEV-Share 返还比例）：[docs.flashbots.net/flashbots-protect/settings-guide](https://docs.flashbots.net/flashbots-protect/settings-guide)
+- CoW DAO，“Special Mechanisms Group acquires MEV Blocker RPC”（2026-01-26）：[cow.fi/learn/…](https://cow.fi/learn/special-mechanisms-group-acquires-mev-blocker-rpc-to-advance-state-of-the-art-backrunning-auction-infrastructure)
+- CoW Protocol 文档，“Batch auctions”：[docs.cow.fi/cow-protocol/concepts/introduction/batch-auctions](https://docs.cow.fi/cow-protocol/concepts/introduction/batch-auctions)
+- UniswapX 概览：[developers.uniswap.org/contracts/uniswapx/overview](https://developers.uniswap.org/contracts/uniswapx/overview)
+- ethereum.org，“最大可提取价值（MEV）”：[ethereum.org/zh/developers/docs/mev/](https://ethereum.org/zh/developers/docs/mev/)

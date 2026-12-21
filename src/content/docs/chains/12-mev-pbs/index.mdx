@@ -5,8 +5,59 @@ sidebar:
   order: 0
 ---
 import BlockHeader from "~/components/BlockHeader.astro";
-import { Aside } from "@astrojs/starlight/components";
+import Flow from "~/components/diagram/Flow.astro";
+import Box from "~/components/Box.astro";
 
 <BlockHeader height={12} />
 
-<Aside type="note" title="写作中">本章正在编写，敬请期待。</Aside>
+你在 Uniswap 上换过币吗？如果换过，你很可能被“夹”过一次而毫不知情：有人看见你的交易，抢在你前面买、等你买完再卖，把你本该拿到的一部分币装进了自己口袋。
+
+这一章回答一个问题：**谁决定区块里交易的顺序，这个权力值多少钱？** 答案牵出一整条产业链：搜索者、建块者、中继、提议者。今天以太坊约九成区块都不是验证者自己建的，而是从一场“盲拍”里买来的。这一章把这套系统怎样搭起来、各角色赚什么、要信任谁、对你有什么影响讲清楚，最后讲普通用户怎样自保。
+
+## 本章地图
+
+<Flow
+  width={500} height={670}
+  caption="12.1–12.2 讲“排序为什么值钱”：权力从哪来、钱从哪来；12.3–12.4 讲“这笔钱怎样被分配”：供应链和拍卖；12.5 讲由此带来的中心化与审查问题，以及协议层的应对；12.6 讲普通用户怎样自保；12.7 预告其他链上的同类问题。"
+  nodes={[
+    { id: "s1", x: 140, y: 0, w: 220, label: "12.1 排序就是权力", sub: "MEV 定义、黑暗森林", tone: "def" },
+    { id: "s2", x: 140, y: 110, w: 220, label: "12.2 MEV 的几种类型", sub: "套利、清算、三明治", tone: "warn" },
+    { id: "s3", x: 0, y: 230, w: 220, label: "12.3 MEV 供应链", sub: "搜索者 → 建块者 → 提议者" },
+    { id: "s4", x: 280, y: 230, w: 220, label: "12.4 PBS 与 MEV-Boost", sub: "盲拍、中继", tone: "accent" },
+    { id: "s5", x: 140, y: 360, w: 220, label: "12.5 中心化与审查", sub: "ePBS、FOCIL", tone: "warn" },
+    { id: "s6", x: 140, y: 480, w: 220, label: "12.6 普通用户怎样自保", sub: "滑点、私有通道、批量拍卖", tone: "accent" },
+    { id: "s7", x: 140, y: 600, w: 220, label: "12.7 其他链上的 MEV", sub: "L2、Solana、比特币", tone: "muted" },
+  ]}
+  edges={[
+    { from: "s1", to: "s2" },
+    { from: "s2", to: "s3" },
+    { from: "s2", to: "s4" },
+    { from: "s3", to: "s4", both: true },
+    { from: "s3", to: "s5" },
+    { from: "s4", to: "s5" },
+    { from: "s5", to: "s6" },
+    { from: "s6", to: "s7" },
+  ]}
+/>
+
+## 本章各节
+
+1. [排序就是权力](01-ordering-power/)：同一批交易，顺序不同结果不同；MEV 的定义；Flash Boys 2.0 与优先 gas 竞价；“黑暗森林”（含组件 **交易排序游戏**）
+2. [MEV 的几种类型](02-mev-types/)：套利、清算、三明治、抢跑与尾随、长尾；用最简单的 x·y = k 池子算清三明治的利润从哪来（含组件 **三明治攻击模拟器**）
+3. [MEV 供应链](03-supply-chain/)：搜索者、bundle、建块者、中继、提议者；系统结构图；每个角色赚什么、信任谁
+4. [PBS 与 MEV-Boost](04-pbs-mevboost/)：为什么把“建块”和“提议”分开；盲拍流程；中继要被信任的地方；当前份额（含组件 **PBS 拍卖单步器**）
+5. [中心化与审查](05-centralization-censorship/)：建块者集中、私有订单流、合规中继；协议层的应对：ePBS、FOCIL 与其他方向
+6. [普通用户怎样自保](06-protect-yourself/)：滑点设置；私有交易通道；批量拍卖与意图；MEV 返还
+7. [其他链上的 MEV](07-other-chains/)：L2 排序器、Solana 的 Jito、Hyperliquid、比特币上为什么少
+
+<Box kind="intuition" title="这一章和前后章节的关系">
+
+内存池和小费的基础在[第 7.5 节](../../foundations/07-bitcoin-transactions/05-mempool-fees/)（比特币）和[第 10.4、10.5 节](../10-ethereum/04-gas/)（以太坊）；MEV 收入怎样变成质押利息在 [11.5 节](../11-ethereum-pos/05-execution-rewards/)。本章只讲到“够用”的 AMM 数学，恒定乘积池的完整细节在[第 20 章](../../protocols/20-dex/)；清算的机制在[第 22 章](../../protocols/22-lending/)；L2 排序器的 MEV 在[第 13 章](../13-scaling-l2/)，Solana 的 Jito 在[第 14 章](../14-solana/)，意图（intents）在[第 30 章](../../protocols/30-frontiers/)。
+
+</Box>
+
+## 前置知识
+
+- [第 7.5 节](../../foundations/07-bitcoin-transactions/05-mempool-fees/)：内存池、按费率挑交易。
+- [第 10 章](../10-ethereum/)：[gas、base fee 与小费](../10-ethereum/04-gas/)、[一笔交易的一生](../10-ethereum/05-transaction-lifecycle/)（原子性、失败回滚）、[升级史](../10-ethereum/07-upgrades/)（Glamsterdam、FOCIL）。
+- [第 11 章](../11-ethereum-pos/)：[slot 与提议者](../11-ethereum-pos/02-slots-epochs/)、[罚没](../11-ethereum-pos/04-consensus-rewards/)、[执行层奖励与 MEV-Boost](../11-ethereum-pos/05-execution-rewards/)。

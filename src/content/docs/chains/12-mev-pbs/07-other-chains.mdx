@@ -1,0 +1,124 @@
+---
+title: 12.7　其他链上的 MEV
+description: 只要有人决定交易顺序、顺序又能变成钱，就有 MEV。以太坊 L2 上排序权在一个排序器手里；Solana 上由当值的领导者决定，Jito 提供了类似 MEV-Boost 的 bundle 市场；Hyperliquid 用协议规则规定区块内的处理顺序；比特币上 MEV 很少，因为链上几乎没有“顺序不同、结果就不同”的应用。本节只做预告，细节在后面各章。
+sidebar:
+  label: 12.7　其他链上的 MEV
+  order: 7
+---
+import Box from "~/components/Box.astro";
+import Reveal from "~/components/Reveal.astro";
+import Flow from "~/components/diagram/Flow.astro";
+
+## 同一个问题，换一条链再问一遍
+
+这一章的问题是“**谁决定交易的顺序，这个权力值多少钱？**”在任何一条链上都可以问。答案取决于两件事：
+
+1. **谁握着排序权**：一个人、一群轮值的验证者，还是协议规则？
+2. **顺序能不能变成钱**：链上有没有 DEX、借贷、订单簿这些“谁先谁赚”的应用？
+
+<Flow
+  width={460} height={330}
+  caption="MEV 的两个来源：排序权在谁手里（左），以及链上有没有“顺序决定输赢”的应用（右）。两者都有，才有大量 MEV。比特币缺右边，所以 MEV 很少。"
+  nodes={[
+    { id: "a", x: 0, y: 0, w: 200, label: "谁握着排序权", sub: "提议者、排序器、领导者", tone: "def" },
+    { id: "b", x: 260, y: 0, w: 200, label: "顺序能变成钱", sub: "DEX、借贷、订单簿", tone: "def" },
+    { id: "c", x: 130, y: 140, w: 200, label: "MEV", sub: "排序权 × 应用", tone: "warn" },
+    { id: "d", x: 130, y: 260, w: 200, label: "MEV 供应链与对策", sub: "拍卖、私有通道、协议规则", tone: "accent" },
+  ]}
+  edges={[
+    { from: "a", to: "c" },
+    { from: "b", to: "c" },
+    { from: "c", to: "d" },
+  ]}
+/>
+
+## 一张表看几条链
+
+| 链 | 谁决定顺序 | MEV 的样子 | 详见 |
+|---|---|---|---|
+| 以太坊主网 | 提议者，实际上外包给建块者 | 本章：供应链、MEV-Boost、ePBS | 本章 |
+| 以太坊 L2 | 一个**排序器**（多数由项目方运营） | 没有公开内存池，抢的是“谁先到排序器”，或按小费排 | [第 13 章](../../13-scaling-l2/) |
+| Solana | 当值的**领导者**（轮流出块的验证者） | 没有全局内存池；Jito 提供 bundle 和小费市场 | [第 14 章](../../14-solana/) |
+| Hyperliquid | 验证者共识，区块内顺序由**协议规则**规定 | 订单簿上的抢单与撤单 | [第 15 章](../../15-hyperliquid/) |
+| 比特币 | 矿工 | 很少（见下文） | [第 7 章](../../../foundations/07-bitcoin-transactions/) |
+
+## 以太坊 L2：排序器一个人说了算
+
+大多数 L2（Arbitrum、Base、OP Mainnet 等）由一个**排序器**（sequencer）收交易、定顺序、出块。交易一般直接发给排序器，不经过公开内存池，所以三明治比主网少得多。但 MEV 没有消失，只是换了形式：
+
+- **先到先得**：如果排序器按收到的先后排，大家就拼网速，在离排序器最近的机房放服务器、狂发交易。
+- **按小费排**：如果按小费排，就又回到了 12.1 节的优先 gas 竞价。
+
+一个例子：Arbitrum One 起初先到先得；2025-04 上线了 Timeboost，每分钟拍卖一次“快速通道”，中标者的交易可以少等一会儿；2026-09-23 起，Arbitrum One 改为按优先费（小费）排序（PGA），停用了 Timeboost（这项能力由 2026-08-20 激活的 ArbOS 61 升级提供）。排序器本身的中心化与去中心化方案，在第 13 章讲。
+
+## Solana：Jito
+
+Solana 没有以太坊那样的全局公开内存池，交易直接发给接下来几个出块的**领导者**（leader）。**Jito** 提供了一个改过的验证者客户端和“区块引擎”：搜索者可以提交 bundle、附上小费，和 MEV-Boost 的思路相近。
+
+<Box kind="asof" date="2026-12" source="CoinDesk（2024-03-08）；Solana Compass 转引 Blockworks 报告（2026-08-10）；Solana Compass（2026-11-15，BAM 份额）">
+
+- 2024-03-08，Jito 因为三明治攻击泛滥，关闭了自己提供的公开内存池功能。
+- 2026 年第二季度，运行 Jito 系客户端的验证者约占 Solana 活跃质押的 **54%**；Jito 的新一代“区块组装市场”（BAM）截至 2026-11-15 已超过 **40%** 的质押（10 月为 37%）。
+
+</Box>
+
+## Hyperliquid：用规则规定顺序
+
+Hyperliquid 是一条专门跑订单簿交易所的链。在订单簿上，最怕的是**做市商的挂单被人抢先吃掉**：价格一动，做市商想撤单，抢单的人想吃单，谁先执行谁赢。
+
+Hyperliquid 用协议规则规定了每个区块内部的处理顺序（排序在每个共识批次内进行，一个区块通常有 1–2 批）：**不下普通限价单（GTC）或立即成交单（IOC）的操作先处理，然后是撤单，最后才是下 GTC、IOC 订单的操作**；只有在同一类里面，才按提议者给的顺序。所以撤单总是排在可能吃单的订单前面，出块的一方即使想帮人抢单也做不到。这是“用协议规则限制排序权”的一个例子，第 15 章细讲。
+
+## 比特币：MEV 为什么很少
+
+比特币矿工同样能排序、插入、剔除交易（[7.5 节](../../../foundations/07-bitcoin-transactions/05-mempool-fees/)），但几乎没有 MEV：
+
+- **没有“谁先谁赚”的应用**：比特币脚本故意受限（[7.3 节](../../../foundations/07-bitcoin-transactions/03-script/)），链上没有像样的 AMM 和借贷协议。大部分交易只是转账，换个顺序结果完全一样。
+- **区块约 10 分钟一个**：链上撮合交易太慢，交易所都在链外。
+
+例外是近几年的铭文、符文（ordinals、runes）等资产：有人在内存池里抢购别人挂出的便宜资产（“狙击”）。也有人提出了 MEVpool 这类“比特币版 PBS”方案（矿工仍自己组装区块模板），Bitcoin Magazine 的一篇评论文章称它只是“权宜之计”。
+
+<Box kind="intuition" title="一个统一的看法">
+
+MEV 不是以太坊特有的 bug，而是“**有人能排序** × **顺序值钱**”的必然结果。各条链的区别只在于：排序权给谁、用拍卖还是规则来约束它、用户的交易对谁可见。
+
+</Box>
+
+## 自测
+
+**1.** 为什么 L2 上的三明治攻击比主网少，但 MEV 并没有消失？
+
+<Reveal>
+
+L2 的交易一般直接发给排序器，不进公开内存池，攻击者看不到你的交易，就很难夹。但排序器怎样排序仍然决定谁先成交：先到先得会引发拼网速、狂发交易，按小费排会引发竞价，所以 MEV 换成了延迟竞赛和费用竞赛的形式。
+
+</Reveal>
+
+**2.** Hyperliquid 规定“撤单排在可能立即成交的订单前面”，这保护了谁？
+
+<Reveal>
+
+保护挂单的做市商。价格变动时，做市商的撤单总会先于别人的吃单执行，挂单不会被抢先“摘走”。这样做市商敢挂更窄的价差，普通交易者也受益。
+
+</Reveal>
+
+**3.** 比特币矿工也能决定交易顺序，为什么比特币上 MEV 很少？
+
+<Reveal>
+
+因为比特币链上几乎没有“顺序决定输赢”的应用：脚本受限，没有链上 AMM 和借贷，大部分交易是转账，换顺序结果一样。排序权在，但不值钱。
+
+</Reveal>
+
+<Box kind="summary">
+
+MEV 来自“有人能排序 × 顺序值钱”：以太坊 L2 的排序权在排序器手里，没有公开内存池，MEV 变成拼网速或拼小费（Arbitrum 的 Timeboost 就是一次尝试）；Solana 由轮值领导者出块，Jito 提供 bundle 市场，截至 2026 年 Jito 系客户端约占过半质押；Hyperliquid 用协议规则规定区块内顺序（撤单先于吃单）；比特币链上缺少顺序敏感的应用，所以 MEV 很少。
+
+</Box>
+
+## 来源与延伸阅读
+
+- Arbitrum 文档，Timeboost 与当前排序方式：[docs.arbitrum.io/how-arbitrum-works/timeboost](https://docs.arbitrum.io/how-arbitrum-works/timeboost)；ArbOS 61 升级通知（2026-09-23 起启用优先费与 PGA）：[docs.arbitrum.io/notices/arbos61-upgrade-notice](https://docs.arbitrum.io/notices/arbos61-upgrade-notice)
+- CoinDesk，“Solana Client Developer Jito Announces End of Mempool Function”（2024-03-08）：[coindesk.com/business/2024/03/08/…](https://www.coindesk.com/business/2024/03/08/solana-client-developer-jito-announces-end-of-mempool-function)
+- Solana Compass，“Jito's BAM crosses 40% of Solana stake”：[solanacompass.com/news/…](https://solanacompass.com/news/jitos-bam-crosses-40-of-solana-stake-with-1736m-sol-across-380-validators)
+- Hyperliquid 文档，“Order book”（区块内处理顺序）：[hyperliquid.gitbook.io/hyperliquid-docs/hypercore/order-book](https://hyperliquid.gitbook.io/hyperliquid-docs/hypercore/order-book)
+- Bitcoin Magazine，“MEVpool: The Best Bandaid We Have For MEV”：[bitcoinmagazine.com/technical/mevpool-the-best-bandaid-we-have-for-mev](https://bitcoinmagazine.com/technical/mevpool-the-best-bandaid-we-have-for-mev)

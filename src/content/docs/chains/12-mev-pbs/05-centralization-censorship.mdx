@@ -1,0 +1,179 @@
+---
+title: 12.5　中心化与审查
+description: PBS 让提议者去中心化了，却把权力集中到了少数建块者手里：截至 2026-12，前两家建块者建了约七成区块。手握独家订单流的建块者越做越大，形成飞轮。建块者和中继还可以拒绝打包某些交易（审查）。协议层的应对：Glamsterdam 的 ePBS（EIP-7732）把拍卖写进协议、去掉提议者对中继的信任；原本要接着上线的 FOCIL（EIP-7805，强制包含列表）于 2026-12-10 被否决；加密内存池、可信硬件建块等方向仍在探索。
+sidebar:
+  label: 12.5　中心化与审查
+  order: 5
+---
+import Box from "~/components/Box.astro";
+import Reveal from "~/components/Reveal.astro";
+import Flow from "~/components/diagram/Flow.astro";
+
+## 权力从提议者转移到了建块者
+
+PBS 解决了一个问题：提议者不再需要会找 MEV，个人验证者也能拿到市场价（12.4 节）。但它把“决定区块内容”的权力交给了建块者，而建块者非常少。
+
+<Box kind="asof" date="2026-12" source="relayscan.io 最近 7 天建块者份额（2026-12-21 查询，约 4.7 万个 MEV-Boost 区块，按区块里的建块者标记归类）；stakefish“MEV-Boost relays 2026”（2026-10）">
+
+| 建块者 | 最近 7 天的 MEV-Boost 区块份额 |
+|---|---|
+| Titan | 约 53.8% |
+| Quasar | 约 16.4% |
+| BuilderNet | 约 14.5% |
+| Eureka | 约 6.4% |
+| 其他所有 | 约 9% |
+
+前两家合计约 **70%**，前三家约 **85%**。这与 [11.5 节](../../11-ethereum-pos/05-execution-rewards/)引用的 10 月数据（Titan 约 52%、前两家约 73%）是同一个格局。实时数据见 relayscan.io。
+
+</Box>
+
+以太坊的验证者成千上万，但约 85% 的区块内容是三家建块者决定的。**提议者很分散，建块者很集中。**
+
+## 为什么建块者会越来越集中：订单流飞轮
+
+<Flow
+  width={460} height={430}
+  caption="建块者的“飞轮”：独家订单流让区块更值钱，更值钱就更常中标，中标多了，钱包和搜索者更愿意把交易独家发给它，它的优势又更大。"
+  nodes={[
+    { id: "a", x: 130, y: 0, w: 200, label: "独家订单流", sub: "钱包、交易机器人的交易", tone: "accent" },
+    { id: "b", x: 260, y: 140, w: 200, label: "区块更值钱", sub: "别家拿不到这些交易" },
+    { id: "c", x: 130, y: 280, w: 200, label: "出价更高、更常中标", sub: "份额上升", tone: "def" },
+    { id: "d", x: 0, y: 140, w: 200, label: "更多人只发给它", sub: "中标率高，交易上链快" },
+    { id: "e", x: 130, y: 374, w: 200, label: "结果：少数几家寡头", tone: "warn" },
+  ]}
+  edges={[
+    { from: "a", to: "b" }, { from: "b", to: "c" }, { from: "c", to: "d" }, { from: "d", to: "a" }, { from: "c", to: "e", dashed: true },
+  ]}
+/>
+
+推动集中的几股力量：
+
+- **私有订单流**：越来越多交易不进公开内存池，而是通过钱包、RPC 服务、交易机器人直接发给特定建块者。一篇 2025 年的研究按“公开内存池里从未出现过”来判断，发现以太坊上这类私有交易的占比从 2024 年 11 月的约 32% 升到 2025 年 2 月的约 **50%**（作者提醒：观测可能遗漏一些公开交易，遗漏的会被算成私有，所以比例可能偏高）。
+- **垂直整合**：一家公司同时做搜索者和建块者，自己的机会直接放进自己的区块（12.3 节）。
+- **规模和速度**：更快的服务器、更好的模拟算法、和中继在同一个机房，都会在 12 秒的拍卖里转化成更高的出价。
+
+## 审查：不打包某些交易
+
+建块者和中继除了排序，还可以**剔除**交易（12.1 节）。最现实的情况是**合规审查**：
+
+- 2022 年 8 月，美国财政部海外资产控制办公室（OFAC）把混币器 Tornado Cash 及其以太坊地址列入制裁名单（SDN 名单）。
+- 一些位于美国、或担心法律风险的中继和建块者开始**过滤**：不把涉及名单上地址的交易放进区块。这类中继常被叫作“OFAC 合规中继”。
+- 2025-03-21，OFAC 把 Tornado Cash 从名单上移除；但名单上还有别的地址，过滤中继仍在运行。
+
+<Box kind="asof" date="2026-12" source="本书据 relayscan.io 最近 7 天中继交付份额（2026-12-21 查询）与 EthStaker 中继列表（2025-11 已归档）的过滤标注计算；OFAC 2025-03-21 公告">
+
+按 relayscan.io 最近 7 天的中继交付份额，加总 EthStaker 中继列表（2025-11 已归档，此后不再更新）里标为“过滤 OFAC 名单”的中继（bloXroute Regulated 约 9.8%、Flashbots 约 3.7%），**至少**约 **13.5%** 的 MEV-Boost 区块经过过滤中继交付（本书计算）。这是下限：Titan 中继有过滤 OFAC 名单的端点 Regional 和不过滤的端点 Global，在 relayscan 上合并统计（合计约 31.5%），无法拆分，所以真实比例更高；另外同一区块可能被记在多个中继名下，只能看大致比例。专门跟踪这一比例的 MEV Watch 网站截至 2026-12-21 无法访问。
+
+注意：这只衡量**中继**是否过滤。建块者自己也可以过滤，即使经过不过滤的中继，区块里也可能少了某些交易。
+
+</Box>
+
+<Box kind="intuition" title="审查能“拖延”，很难“阻止”">
+
+只要还有一部分提议者自己建块、或者还有不过滤的建块者，被审查的交易迟早会进入某个区块，只是要多等几槽。假设 20% 的区块会过滤某笔交易、且各槽独立，那么连续 3 个区块都过滤的概率只有 $0.2^{3} = 0.8\%$。
+
+所以今天的审查更像“延迟”。但如果过滤的比例越来越高（比如某个国家要求所有建块者过滤），延迟就会越拖越长。这是协议层想补上的漏洞。
+
+</Box>
+
+## 协议层的应对
+
+### ePBS：把拍卖写进协议
+
+计划中的 Glamsterdam 升级引入 **ePBS**（enshrined PBS，EIP-7732，“写进协议的 PBS”）。
+
+<Box kind="definition" title="ePBS 的关键改动">
+
+- **建块者成为协议里的角色**：要在信标链上质押（最低 1 ETH）、登记，但不参与验证。
+- **出价直接给提议者**：建块者签名的出价可以在点对点网络上传播，不必经过中继。
+- **付款由协议保证**：提议者把选中的出价写进信标区块；只要这个信标区块按时上链（同一槽有足够多的投票），出价就会从建块者的余额里付给提议者，**不管建块者后来交没交货**。
+- **计时委员会**：每槽随机抽 512 个验证者组成“负载及时性委员会”（PTC），投票判断建块者有没有按时公开区块内容。
+
+</Box>
+
+| | MEV-Boost（今天） | ePBS（Glamsterdam 起） |
+|---|---|---|
+| 写在哪里 | 链外软件，自愿接入 | 共识规则 |
+| 谁保证提议者拿到钱 | 中继（靠信任） | 协议（从建块者质押里扣） |
+| 建块者扣住区块 | 空槽，提议者白签 | 空槽，但提议者照样收钱 |
+| 中继还需要吗 | 必需 | 不再必需（仍可在链外存在） |
+| 建块者集中、审查 | 存在 | **仍然存在** |
+
+在 12.4 节的单步器里切到 ePBS 的两个场景，就能看到第三行的区别。
+
+<Box kind="pitfall" title="ePBS 不解决建块者集中和审查">
+
+ePBS 去掉的是“提议者必须信任中继”这一环，它不改变“谁来建块”：同样的几家建块者照样会赢得大部分拍卖，照样可以过滤交易。EIP-7732 也没有禁止中继：提议者仍可以“通过其他方式”接收出价，链外的中继市场可能继续存在。
+
+</Box>
+
+<Box kind="asof" date="2026-12" source="EIP-7732（Last Call）；ethereum.org Glamsterdam 页面；Bankless（2026-12，主网暂定日期）；与 10.7 节一致">
+
+EIP-7732 处于“最后征求意见”（Last Call）阶段。Glamsterdam 已在 Sepolia（2026-10-06）和 Hoodi（2026-12-15）测试网激活，主网**暂定** 2027-01-26，截至 2026-12-21 尚未最终确认（见 [10.7 节](../../10-ethereum/07-upgrades/)）。
+
+</Box>
+
+### FOCIL：强制包含列表（已被否决）
+
+ePBS 不管审查，于是有了 **FOCIL**（EIP-7805，Fork-Choice enforced Inclusion Lists，由分叉选择强制执行的包含列表）。思路：
+
+1. 每一槽随机抽一小组验证者，各自从公开内存池里挑一份“必须打包”的交易清单并广播；
+2. 建块者建的区块如果无故漏掉清单上的交易，其他验证者就**不给它投票**，它很难成为链头。
+
+这样，就算所有建块者都想过滤某笔交易，只要抽中的这一小组里有人把它列进清单，它就必须上链。**审查权从少数建块者手里，被分给了许多随机抽中的验证者。**
+
+<Box kind="asof" date="2026-12" source="ethereum.org Hegotá 页面；stakefish“Hegotá explained”（2026-12）；与 10.7 节一致">
+
+FOCIL 原定是 Glamsterdam 之后下一次升级 Hegotá 的共识层主打提案。2026-12-03 的执行层核心开发者会议（ACDE #250）上提案人撤回，2026-12-10 的共识层会议（ACDC #193）正式否决，未来的升级仍可能重新考虑。Hegotá 的执行层主打是“帧交易”（EIP-8141，账户抽象方向）；FOCIL 撤下后，共识层暂无主打提案，整次升级以抗量子为主题。
+
+</Box>
+
+### 其他方向（仍在研究或小范围运行）
+
+| 方向 | 思路 | 现状（截至 2026-12） |
+|---|---|---|
+| 加密内存池 | 交易先加密，排好顺序后才解密，没人能提前看到内容去夹 | 研究与小规模试验 |
+| 可信硬件建块 | 建块程序跑在可信执行环境（TEE）里，运营者自己也看不到订单流 | BuilderNet：2024-11 由 Flashbots、Beaverbuild、Nethermind 宣布，约占 14.5% 区块 |
+| 多个并行提议者 | 每槽由几个提议者同时提交交易，单个人无法审查 | 研究阶段 |
+
+这些方向的细节，以及意图（intents）怎样改变排序问题，在[第 30 章](../../../protocols/30-frontiers/)。
+
+## 自测
+
+**1.** “约九成区块经 MEV-Boost 产生”和“前三家建块者建了约 85% 的区块”放在一起，说明了什么？
+
+<Reveal>
+
+提议者（验证者）很分散，但区块内容的决定权高度集中在少数建块者手里。PBS 把提议这一环去中心化了，却把建块这一环集中了。
+
+</Reveal>
+
+**2.** ePBS 上线后，下面哪些问题会被解决？(a) 提议者签名后中继不交货；(b) 前两家建块者占七成份额；(c) 建块者过滤某些交易。
+
+<Reveal>
+
+只有 (a)。ePBS 让协议从建块者的质押里保证付款，提议者不再需要信任中继；但它不改变谁来建块，所以 (b) 建块者集中和 (c) 审查仍然存在。(c) 原本要靠 FOCIL 这类包含列表解决，但 FOCIL 已于 2026-12-10 被否决。
+
+</Reveal>
+
+**3.** 如果 30% 的区块会过滤某笔交易（其余区块不过滤，且各槽独立），这笔交易连续被拖延 5 个区块的概率是多少？这说明审查在“拖延”还是“阻止”？
+
+<Reveal>
+
+$0.3^{5} = 0.00243$，约 0.24%。绝大多数情况下几个区块内就会被打包，审查主要造成拖延。只有过滤比例接近 100% 时，才可能长期阻止。
+
+</Reveal>
+
+<Box kind="summary">
+
+PBS 让提议者分散，却让建块者高度集中：截至 2026-12，前两家建了约七成、前三家约 85% 的 MEV-Boost 区块，私有订单流形成飞轮；建块者和中继还能过滤交易，至少约 13.5% 的区块经过 OFAC 过滤中继交付，但只要还有不过滤的出块者，审查主要造成延迟；Glamsterdam 的 ePBS（EIP-7732，主网暂定 2027-01-26）把拍卖和付款写进协议、去掉对中继的信任，但不解决集中和审查；专治审查的 FOCIL（EIP-7805）已于 2026-12-10 被否决，加密内存池、可信硬件建块（BuilderNet）等方向仍在探索。
+
+</Box>
+
+## 来源与延伸阅读
+
+- EIP-7732，“Enshrined Proposer-Builder Separation”：[eips.ethereum.org/EIPS/eip-7732](https://eips.ethereum.org/EIPS/eip-7732)；EIP-7805，“Fork-choice enforced Inclusion Lists (FOCIL)”：[eips.ethereum.org/EIPS/eip-7805](https://eips.ethereum.org/EIPS/eip-7805)
+- ethereum.org，Glamsterdam：[ethereum.org/en/roadmap/glamsterdam/](https://ethereum.org/en/roadmap/glamsterdam/)；Hegotá：[ethereum.org/roadmap/hegota/](https://ethereum.org/roadmap/hegota/)；Bankless，Glamsterdam 主网暂定 1 月 26 日：[bankless.com/read/news/…](https://www.bankless.com/read/news/ethereum-devs-pencil-in-jan-26th-for-glamsterdam-mainnet)；stakefish，“Hegotá explained”：[blog.stake.fish/hegota-…](https://blog.stake.fish/hegota-ethereum-post-quantum-q1-2027-explained/)
+- relayscan.io（建块者与中继份额，实时）：[relayscan.io/overview?t=7d](https://www.relayscan.io/overview?t=7d)；EthStaker 中继列表：[github.com/eth-educators/ethstaker-guides/…/MEV-relay-list.md](https://github.com/eth-educators/ethstaker-guides/blob/main/MEV-relay-list.md)
+- 美国财政部 OFAC，2025-03-21 移除 Tornado Cash：[ofac.treasury.gov/recent-actions/20250321](https://ofac.treasury.gov/recent-actions/20250321)
+- Mancino、Rezzoli，以太坊私有交易占比研究（arXiv 2512.17602）：[arxiv.org/abs/2512.17602](https://arxiv.org/abs/2512.17602)；BuilderNet 博客：[buildernet.org/blog](https://buildernet.org/blog)
