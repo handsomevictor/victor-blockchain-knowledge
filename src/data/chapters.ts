@@ -66,3 +66,11 @@ export function chapterByHeight(height: number): Chapter {
 export function chapterPath(ch: Chapter): string {
   return `${ch.part}/${ch.slug}`;
 }
+
+/** 翻页按钮用：若 href 指向某章概览页，返回“第 N 章　标题”，否则返回 null。 */
+export function chapterLabelForHref(href: string): string | null {
+  const m = href.match(/\/(foundations|chains|protocols)\/([^/]+)\/?$/);
+  if (!m) return null;
+  const ch = chapters.find((c) => c.part === m[1] && c.slug === m[2]);
+  return ch ? `第 ${ch.height} 章　${ch.title}` : null;
+}

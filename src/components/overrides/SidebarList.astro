@@ -1,0 +1,44 @@
+---
+// 侧栏树：仿照密码学站——部分 → 章（可折叠）→ 小节。标签里的“编号　名称”拆成两段，编号用浅色。
+import SidebarRestorePoint from "@astrojs/starlight/components/SidebarRestorePoint.astro";
+
+type Entry = {
+  type: "link" | "group";
+  label: string;
+  href?: string;
+  isCurrent?: boolean;
+  collapsed?: boolean;
+  entries?: Entry[];
+};
+interface Props { sublist: Entry[]; depth?: number }
+const { sublist, depth = 0 } = Astro.props;
+
+const hasCurrent = (e: Entry): boolean =>
+  e.type === "link" ? !!e.isCurrent : (e.entries ?? []).some(hasCurrent);
+const split = (label: string) => {
+  const i = label.indexOf("　");
+  return i > 0 ? { code: label.slice(0, i), name: label.slice(i + 1) } : { code: "", name: label };
+};
+---
+<ul class={`kb-sb-list d${depth}`}>
+  {sublist.map((e) => {
+    const { code, name } = split(e.label);
+    return (
+      <li>
+        {e.type === "link" ? (
+          <a href={e.href} aria-current={e.isCurrent ? "page" : undefined} class="kb-sb-link" title={e.label}>
+            {code && <span class="code">{code}</span>}<span class="t">{name}</span>
+          </a>
+        ) : (
+          <details class={`kb-sb-group d${depth}`} open={hasCurrent(e) || !e.collapsed}>
+            <summary title={e.label}>
+              {code && <span class="code">{code}</span>}<span class="t">{name}</span>
+            </summary>
+            <SidebarRestorePoint />
+            <Astro.self sublist={e.entries ?? []} depth={depth + 1} />
+          </details>
+        )}
+      </li>
+    );
+  })}
+</ul>

@@ -108,7 +108,7 @@ details.kb-reveal {
   border-top: 1px solid var(--sl-color-gray-5);
 }
 .kb-block-question .k { display: block; font-size: 0.85em; color: var(--sl-color-gray-3); }
-.kb-block-question .q { font-family: var(--kb-font-head); font-size: 1.3em; color: var(--sl-color-white); line-height: 1.5; }
+.kb-block-question .q { font-family: var(--sl-font); font-weight: 600; font-size: 1.12em; color: var(--sl-color-white); line-height: 1.5; }
 
 /* ---------- 交互组件外框 ---------- */
 .kb-widget {
@@ -153,6 +153,6 @@ details.kb-reveal {
 .kb-parts { list-style: none; padding: 0; margin: 2em 0; display: grid; gap: 0; }
 .kb-parts li { border-top: 1px solid var(--sl-color-gray-5); padding: 1.1em 0; }
 .kb-parts li:last-child { border-bottom: 1px solid var(--sl-color-gray-5); }
-.kb-parts a { font-family: var(--kb-font-head); font-size: 1.35em; text-decoration: none; }
+.kb-parts a { font-weight: 600; font-size: 1.15em; text-decoration: none; }
 .kb-parts .range { font-family: var(--sl-font-mono); color: var(--sl-color-gray-3); font-size: 0.85em; margin-left: 0.8em; }
 .kb-parts p { margin: 0.3em 0 0; color: var(--sl-color-gray-2); }

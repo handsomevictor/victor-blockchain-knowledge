@@ -1,87 +1,183 @@
-/* 视觉系统：冷调纸面 + 深蓝墨 + 区块青。见设计文档 §6.2。 */
+/* 视觉系统：单一字体族、较深的配色、低调的目录。 */
 
-/* 深色（Starlight 的 :root 默认是深色） */
+/* 深色：Bloomberg 终端风格——纯黑底、琥珀色强调、蓝色定义、红色警示 */
 :root {
-  --sl-color-white: #f4f6f9;
-  --sl-color-gray-1: #e4e8ee;
-  --sl-color-gray-2: #c4cbd5;
-  --sl-color-gray-3: #8d99a8;
-  --sl-color-gray-4: #4f5a69;
-  --sl-color-gray-5: #2e3744;
-  --sl-color-gray-6: #1d242e;
-  --sl-color-black: #161c24;
-  --sl-color-accent-low: #133b38;
-  --sl-color-accent: #4db6ac;
-  --sl-color-accent-high: #a6e0d9;
+  --sl-color-white: #ffffff;
+  --sl-color-gray-1: #e8e8e8;
+  --sl-color-gray-2: #c4c4c4;
+  --sl-color-gray-3: #9c9c9c;
+  --sl-color-gray-4: #686868;
+  --sl-color-gray-5: #2c2c2c;
+  --sl-color-gray-6: #141414;
+  --sl-color-black: #000000;
+  --sl-color-accent-low: #3a2206;
+  --sl-color-accent: #fb8b1e;
+  --sl-color-accent-high: #ffc27a;
   --sl-color-text: var(--sl-color-gray-1);
+  --sl-color-text-accent: #ffb04d;
+  --sl-color-bg-nav: var(--sl-color-black);
+  --sl-color-bg-sidebar: var(--sl-color-black);
+  --sl-color-bg-inline-code: #1c1c1c;
+  --sl-color-hairline-shade: var(--sl-color-gray-5);
+  --sl-color-hairline-light: var(--sl-color-gray-5);
 
-  --kb-def: #9c92f0;
-  --kb-def-bg: rgba(156, 146, 240, 0.09);
-  --kb-warn: #e3a64a;
-  --kb-warn-bg: rgba(227, 166, 74, 0.09);
-  --kb-chain: #4db6ac;
-  --kb-surface: #1b222b;
-  --kb-surface-2: #222a35;
+  --kb-def: #4da3ff;
+  --kb-def-bg: rgba(77, 163, 255, 0.1);
+  --kb-warn: #ff6a5c;
+  --kb-warn-bg: rgba(255, 106, 92, 0.1);
+  --kb-chain: #fb8b1e;
+  --kb-surface: #101010;
+  --kb-surface-2: #1d1d1d;
 
   --sl-font: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Microsoft YaHei", "Segoe UI", sans-serif;
-  --sl-font-mono: "JetBrains Mono", "SF Mono", ui-monospace, Menlo, Consolas, monospace;
-  --kb-font-head: "LXGW WenKai GB Screen", "LXGW WenKai Screen", "Kaiti SC", "STKaiti", serif;
+  --sl-font-mono: "SF Mono", "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
+  --kb-font-head: var(--sl-font); /* 全站一种字体 */
 
   --sl-text-body: 1.0625rem;   /* 17px */
   --sl-line-height: 1.85;
   --sl-line-height-headings: 1.4;
-  --sl-content-width: 44rem;   /* ≈ 40 个汉字一行 */
-  --sl-text-h1: 2.25rem;
-  --sl-text-h2: 1.75rem;
-  --sl-text-h3: 1.35rem;
-  --sl-text-h4: 1.15rem;
+  --sl-content-width: 46rem;
+  --sl-text-h1: 2rem;
+  --sl-text-h2: 1.5rem;
+  --sl-text-h3: 1.22rem;
+  --sl-text-h4: 1.08rem;
+  --sl-sidebar-width: 18rem;  /* Starlight 用它算右栏宽度 */
+  --kb-sb-w: 19rem;           /* 左侧目录宽度（可拖动） */
+  --sl-nav-height: 3.4rem;
 }
 
 /* 浅色 */
 :root[data-theme="light"] {
-  --sl-color-white: #1d2733;
-  --sl-color-gray-1: #26303c;
-  --sl-color-gray-2: #36414f;
-  --sl-color-gray-3: #5b6878;
-  --sl-color-gray-4: #8a96a3;
-  --sl-color-gray-5: #c9d1d9;
-  --sl-color-gray-6: #e4e9ed;
-  --sl-color-gray-7: #eef1f3;
-  --sl-color-black: #f5f7f8;
-  --sl-color-accent-low: #d4eeea;
-  --sl-color-accent: #0e7c74;
-  --sl-color-accent-high: #0a5a54;
-  --sl-color-text: #1d2733;
-  --sl-color-text-accent: #0b6a63;
+  /* 浅色：白底黑字，与深色同一套强调色（加深以满足对比度） */
+  --sl-color-white: #000000;
+  --sl-color-gray-1: #111111;
+  --sl-color-gray-2: #262626;
+  --sl-color-gray-3: #4a4a4a;
+  --sl-color-gray-4: #7a7a7a;
+  --sl-color-gray-5: #d6d6d6;
+  --sl-color-gray-6: #ececec;
+  --sl-color-gray-7: #f4f4f4;
+  --sl-color-black: #ffffff;
+  --sl-color-accent-low: #fde6cf;
+  --sl-color-accent: #b54a00;
+  --sl-color-accent-high: #8a3800;
+  --sl-color-text: #111111;
+  --sl-color-text-accent: #0a4fb0;
+  --sl-color-bg-nav: var(--sl-color-black);
+  --sl-color-bg-sidebar: var(--sl-color-black);
+  --sl-color-bg-inline-code: #f0f0f0;
+  --sl-color-hairline-shade: var(--sl-color-gray-5);
+  --sl-color-hairline-light: var(--sl-color-gray-5);
 
-  --kb-def: #5b4fc4;
-  --kb-def-bg: rgba(91, 79, 196, 0.06);
-  --kb-warn: #8f5600;
-  --kb-warn-bg: rgba(143, 86, 0, 0.07);
-  --kb-chain: #0b6a63;
-  --kb-surface: #edf1f3;
-  --kb-surface-2: #e4e9ed;
+  --kb-def: #1d48b0;
+  --kb-def-bg: rgba(29, 72, 176, 0.06);
+  --kb-warn: #b3261e;
+  --kb-warn-bg: rgba(179, 38, 30, 0.06);
+  --kb-chain: #b54a00;
+  --kb-surface: #f4f4f4;
+  --kb-surface-2: #e9e9e9;
 }
 
-/* 标题用霞鹜文楷 */
+/* ---------- 标题：同一字体，靠字号与字重区分 ---------- */
 .sl-markdown-content :is(h1, h2, h3, h4),
-h1#_top,
-.site-title,
-.hero h1 {
-  font-family: var(--kb-font-head);
-  font-weight: 400;
-  letter-spacing: 0.02em;
+h1#_top {
+  font-family: var(--sl-font);
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: var(--sl-color-white);
 }
-h1#_top { font-size: var(--sl-text-h1); }
+h1#_top { font-size: var(--sl-text-h1); line-height: 1.35; }
 
-/* 正文节奏：在 Starlight 的 "* + *" 间距基础上放松一些，避免密 */
+/* 正文节奏：在 Starlight 的 "* + *" 间距基础上放松一些 */
 :root { --sl-content-gap-y: 1.15rem; }
-.sl-markdown-content :is(h2):not(:where(.not-content *)) { margin-top: 2.6em; }
-.sl-markdown-content :is(h3):not(:where(.not-content *)) { margin-top: 2em; }
+.sl-markdown-content :is(h2):not(:where(.not-content *)) { margin-top: 2.4em; }
+.sl-markdown-content :is(h3):not(:where(.not-content *)) { margin-top: 1.9em; }
 
-/* 公式：略放大，长公式可横向滚动 */
-.katex { font-size: 1.06em; }
+/* 公式 */
+.katex { font-size: 1.05em; }
 .katex-display { overflow-x: auto; overflow-y: hidden; padding: 0.4em 0; }
+
+/* ---------- 顶栏 ---------- */
+.kb-header { display: flex; align-items: center; gap: 0.6rem; height: 100%; }
+.kb-header-default { flex: 1; min-width: 0; height: 100%; }
+.kb-sb-toggle {
+  display: none; place-items: center; flex: none;
+  width: 2.1rem; height: 2.1rem; border: none; border-radius: 8px;
+  background: none; color: var(--sl-color-gray-3); cursor: pointer;
+}
+.kb-sb-toggle:hover { background: var(--kb-surface); color: var(--sl-color-white); }
+@media (min-width: 50rem) { .kb-sb-toggle { display: inline-grid; } }
+.site-title { font-size: 1.05rem; font-weight: 600; color: var(--sl-color-white); letter-spacing: 0.04em; }
+.site-title:hover { color: var(--sl-color-accent); }
+
+/* ---------- 左侧目录（仿密码学站：小字、常规字重、当前项浅底色） ---------- */
+.sidebar-pane { scrollbar-width: none; }
+.sidebar-pane::-webkit-scrollbar { display: none; }
+.sidebar-content { padding: 0.9rem 0.7rem 3rem 0.8rem; gap: 0.5rem; }
+
+.kb-sb-list { list-style: none; margin: 0; padding: 0; font-size: 0.875rem; line-height: 1.5; }
+.kb-sb-list li { margin: 0; }
+.kb-sb-list .kb-sb-list { margin: 1px 0 6px 0.95rem; padding-left: 0.45rem; border-left: 1px solid var(--sl-color-gray-5); }
+
+.kb-sb-group > summary {
+  list-style: none; cursor: pointer; user-select: none;
+  display: flex; align-items: baseline; gap: 0.55rem;
+  padding: 0.3rem 0.55rem; border-radius: 7px;
+  color: var(--sl-color-gray-2);
+}
+.kb-sb-group > summary::-webkit-details-marker { display: none; }
+.kb-sb-group > summary::after {
+  content: ""; flex: none; margin-left: auto; align-self: center;
+  width: 6px; height: 6px;
+  border-right: 1.5px solid var(--sl-color-gray-4); border-bottom: 1.5px solid var(--sl-color-gray-4);
+  transform: rotate(-45deg); transition: transform 0.15s;
+}
+.kb-sb-group[open] > summary::after { transform: rotate(45deg); }
+.kb-sb-group > summary:hover { background: var(--kb-surface); color: var(--sl-color-white); }
+.kb-sb-group.d0 { margin-top: 0.35rem; }
+.kb-sb-group.d0 > summary { color: var(--sl-color-white); font-weight: 600; }
+
+.kb-sb-list .code { flex: none; color: var(--sl-color-gray-4); font-variant-numeric: tabular-nums; font-weight: 500; font-size: 0.92em; }
+.kb-sb-list .t { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.kb-sb-link {
+  display: flex; align-items: baseline; gap: 0.55rem;
+  padding: 0.25rem 0.55rem; border-radius: 7px;
+  color: var(--sl-color-gray-3); text-decoration: none;
+}
+.kb-sb-link:hover { background: var(--kb-surface); color: var(--sl-color-white); }
+.kb-sb-link[aria-current="page"] { background: var(--kb-surface-2); color: var(--sl-color-white); font-weight: 600; }
+
+/* 拖动调宽手柄 */
+.kb-sb-resizer { display: none; }
+@media (min-width: 50rem) {
+  .sidebar-pane { width: var(--kb-sb-w) !important; }
+  :root[data-has-sidebar] { --sl-content-inline-start: var(--kb-sb-w) !important; }
+  .kb-sb-resizer {
+    display: block; position: fixed; z-index: calc(var(--sl-z-index-menu) + 1);
+    top: var(--sl-nav-height); bottom: 0; left: calc(var(--kb-sb-w) - 4px);
+    width: 8px; cursor: col-resize;
+  }
+  .kb-sb-resizer:hover, .kb-sb-resizer.drag {
+    background: linear-gradient(90deg, transparent 3px, var(--kb-chain) 3px, var(--kb-chain) 5px, transparent 5px);
+  }
+  .kb-sb-dragging, .kb-sb-dragging * { user-select: none; cursor: col-resize !important; }
+
+  /* 收起目录 */
+  :root.kb-sb-hidden[data-has-sidebar] { --sl-content-inline-start: 0px !important; }
+  .kb-sb-hidden .sidebar-pane, .kb-sb-hidden .kb-sb-resizer { display: none !important; }
+}
+
+/* ---------- 翻页按钮：字号收小 ---------- */
+.pagination-links a { box-shadow: none; border-color: var(--sl-color-gray-5); font-size: 0.85rem; color: var(--sl-color-gray-3); }
+.pagination-links a:hover { border-color: var(--sl-color-accent); }
+.pagination-links .link-title { font-size: 1rem; font-weight: 600; color: var(--sl-color-white); }
+
+/* ---------- 右侧“本页内容” ---------- */
+.right-sidebar-panel { font-size: 0.85rem; }
+.right-sidebar-panel h2 { font-size: 0.9rem; font-weight: 600; color: var(--sl-color-gray-2); }
+starlight-toc a { color: var(--sl-color-gray-3); }
+starlight-toc a[aria-current="true"] { color: var(--sl-color-text-accent); font-weight: 600; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; }

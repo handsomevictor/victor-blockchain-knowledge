@@ -35,11 +35,23 @@ export default defineConfig({
       social: [{ icon: "github", label: "GitHub", href: "https://github.com/handsomevictor/victor-blockchain-knowledge" }],
       customCss: [
         "katex/dist/katex.min.css",
-        "lxgw-wenkai-screen-webfont/lxgwwenkaigbscreen.css",
         "./src/styles/theme.css",
         "./src/styles/content.css",
       ],
       sidebar,
+      routeMiddleware: "./src/route-data.ts",
+      components: {
+        Sidebar: "./src/components/overrides/Sidebar.astro",
+        Header: "./src/components/overrides/Header.astro",
+      },
+      head: [
+        {
+          // 首屏前恢复目录宽度与隐藏状态，避免闪动
+          tag: "script",
+          content:
+            "(function(){try{var w=Number(localStorage.getItem('kb:sbw'));if(w>=220&&w<=480)document.documentElement.style.setProperty('--kb-sb-w',w+'px');if(localStorage.getItem('kb:sbhide')==='1')document.documentElement.classList.add('kb-sb-hidden')}catch(e){}})();",
+        },
+      ],
       lastUpdated: false,
       credits: false,
     }),

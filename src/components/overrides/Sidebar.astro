@@ -1,0 +1,11 @@
+---
+// 侧栏：自定义样式的树 + 拖动调宽手柄。保留 Starlight 的滚动位置记忆与手机菜单底栏。
+import MobileMenuFooter from "virtual:starlight/components/MobileMenuFooter";
+import SidebarPersister from "@astrojs/starlight/components/SidebarPersister.astro";
+import SidebarList from "./SidebarList.astro";
+
+const { sidebar } = Astro.locals.starlightRoute;
+---
+<SidebarPersister><SidebarList sublist={sidebar as any} /></SidebarPersister>
+<div class="kb-sb-resizer" aria-hidden="true" title="拖动调整目录宽度"></div>
+<div class="md:sl-hidden"><MobileMenuFooter /></div>
