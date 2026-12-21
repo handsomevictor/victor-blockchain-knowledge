@@ -5,8 +5,53 @@ sidebar:
   order: 0
 ---
 import BlockHeader from "~/components/BlockHeader.astro";
-import { Aside } from "@astrojs/starlight/components";
+import Flow from "~/components/diagram/Flow.astro";
 
 <BlockHeader height={4} />
 
-<Aside type="note" title="写作中">本章正在编写，敬请期待。</Aside>
+你的比特币私钥是一个随机数 $k$，公钥是曲线上的一个点 $kG$。从 $k$ 算出 $kG$，手机一眨眼就算完；从 $kG$ 反推 $k$，用全世界的矿机也要上百亿年。
+
+这一章把这件事从头讲清楚：曲线长什么样、曲线上的点怎么“相加”、为什么要搬进有限域、$kG$ 怎样只用几百步算出来，以及为什么反过来几乎不可能。最后认识比特币和以太坊真正使用的曲线 **secp256k1**。
+
+只需要第 2 章的模运算、逆元、群和离散对数，以及第 3 章的生日悖论。
+
+## 本章地图
+
+<Flow
+  width={680} height={300}
+  caption="4.1–4.3 定义“点的加法”并把它搬进有限域；4.4 讲正向为什么快，4.5 讲反向为什么难；4.6 把一切落到比特币的真实曲线上，通向第 5、6 章。"
+  nodes={[
+    { id: "s1", x: 0, y: 0, w: 180, label: "4.1 曲线长什么样", sub: "y² = x³ + ax + b", tone: "accent" },
+    { id: "s2", x: 250, y: 0, w: 180, label: "4.2 点加法", sub: "连线、交点、翻转" },
+    { id: "s3", x: 500, y: 0, w: 180, label: "4.3 搬到有限域", sub: "散点，但仍是一个群" },
+    { id: "s4", x: 500, y: 115, w: 180, label: "4.4 标量乘法 kG", sub: "倍加法：几百步", tone: "def" },
+    { id: "s5", x: 250, y: 115, w: 180, label: "4.5 反过来为什么难", sub: "ECDLP：约 √n 步", tone: "warn" },
+    { id: "s6", x: 0, y: 115, w: 180, label: "4.6 secp256k1", sub: "比特币的曲线与密钥", tone: "accent" },
+    { id: "c5", x: 0, y: 235, w: 180, label: "第 5 章 密钥与地址", sub: "公钥 → 地址", tone: "ghost" },
+    { id: "c6", x: 250, y: 235, w: 180, label: "第 6 章 数字签名", sub: "证明“我知道 k”", tone: "ghost" },
+  ]}
+  edges={[
+    { from: "s1", to: "s2", label: "定义加法" },
+    { from: "s2", to: "s3", label: "公式照搬" },
+    { from: "s3", to: "s4", label: "反复相加" },
+    { from: "s4", to: "s5", label: "反过来？" },
+    { from: "s5", to: "s6", label: "选多大" },
+    { from: "s6", to: "c5" },
+    { from: "s6", to: "c6" },
+  ]}
+/>
+
+## 本章各节
+
+1. [椭圆曲线长什么样](01-curve-shape/)：方程 $y^2 = x^3 + ax + b$，不是椭圆；比特币用 $a = 0$、$b = 7$
+2. [点加法：连线、交点、翻转](02-point-addition/)：几何规则、无穷远点 $O$、代数公式与手算例子（含**实数曲线点加法组件**）
+3. [搬到有限域：散点上的群](03-finite-field/)：坐标模 $p$，公式照用，除法换成乘逆元；群的大小（含**有限域曲线组件**）
+4. [标量乘法与倍加法](04-scalar-multiplication/)：$kG$ 怎样只用几百步算出来（含**标量乘法组件**）
+5. [为什么反过来难：ECDLP](05-ecdlp/)：逐个试、Pollard rho、128 位安全（含**求解演示**）
+6. [secp256k1：比特币的曲线](06-secp256k1/)：六个参数、私钥与公钥、参数为什么“没有藏东西”（含**浏览器里生成密钥对**）
+
+## 前置知识
+
+- [第 2 章](../02-math-toolbox/)：[模逆元](../02-math-toolbox/02-gcd-inverse/)、[快速幂](../02-math-toolbox/03-fast-power/)、[群](../02-math-toolbox/04-groups/)、[有限域](../02-math-toolbox/05-finite-fields/)、[离散对数](../02-math-toolbox/06-discrete-log/)。本章几乎每一节都会回头用到它们。
+- [第 3 章](../03-hashes-merkle/)的[生日悖论](../03-hashes-merkle/03-birthday-paradox/)：4.5 节的攻击算法就是它的应用。
+- 高中解析几何：斜率、直线方程、直线与曲线求交点。

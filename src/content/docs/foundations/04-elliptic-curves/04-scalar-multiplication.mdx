@@ -1,0 +1,168 @@
+---
+title: 4.4　标量乘法与倍加法
+description: kG 就是 G 自己加自己 k 次。一个一个加要 k − 1 步；倍加法读 k 的二进制，每位先加倍、遇 1 再加 G，256 位的 k 最多 510 步。这和快速幂是同一个技巧。
+sidebar:
+  label: 4.4　标量乘法
+  order: 4
+---
+import Box from "~/components/Box.astro";
+import Reveal from "~/components/Reveal.astro";
+import Widget from "~/components/Widget.astro";
+import { Steps } from "@astrojs/starlight/components";
+import Flow from "~/components/diagram/Flow.astro";
+import FieldCurve from "~/widgets/ecfield/FieldCurve.svelte";
+
+有了点加法，就能让一个点**自己加自己很多次**。这就是从私钥算公钥的那一步。
+
+## kG 是什么
+
+<Box kind="definition" title="标量乘法（scalar multiplication）">
+
+$k$ 是正整数，$G$ 是曲线上的点。
+
+$$
+kG = \underbrace{G + G + \cdots + G}_{k \ \text{个}} .
+$$
+
+另外规定 $0G = O$。“标量”（scalar）就是普通整数的意思，用来和“点”区分。
+
+</Box>
+
+它对应第 2.4 节乘法群里的 $g^k$：那里是“乘 $k$ 次”，这里是“加 $k$ 次”，只是记号不同。
+
+在 4.3 节的玩具曲线（$\mathbb{F}_{97}$ 上 $y^2 = x^3 + 7$）上，取 $G = (1, 28)$，依次加下去：
+
+| $k$ | $kG$ |
+|---|---|
+| 1 | $(1, 28)$ |
+| 2 | $(68, 81)$ |
+| 3 | $(53, 38)$ |
+| 4 | $(67, 19)$ |
+| 5 | $(20, 76)$ |
+| 6 | $(23, 90)$ |
+| 7 | $(12, 38)$ |
+| 8 | $(72, 75)$ |
+
+横坐标 $1, 68, 53, 67, 20, 23, 12, 72$ 毫无规律，在散点之间到处乱跳。这正是我们想要的（4.5 节会说为什么）。
+
+## 一个一个加太慢
+
+按定义算 $kG$，要做 $k - 1$ 次点加法。比特币的私钥 $k$ 是一个约 $10^{77}$ 量级的数，一个一个加，宇宙毁灭也加不完。
+
+好在第 2.3 节已经解决过同样的问题：算 $g^k$ 不用乘 $k - 1$ 次，用**快速幂**几百步就够。椭圆曲线上的版本叫**倍加法**（double-and-add）。
+
+## 倍加法：读 k 的二进制
+
+思路：**加倍**很便宜，一步就把“$G$ 的几倍”翻一番。
+
+以 $k = 13$ 为例。$13$ 的二进制是 $1101_2$。从最高位开始读：
+
+<Steps>
+
+1. 第 1 位是 1：从 $G$ 出发。当前是 $1G$。
+2. 第 2 位是 1：先**加倍**得 $2G$，再**加 G** 得 $3G$。
+3. 第 3 位是 0：只**加倍**，得 $6G$。
+4. 第 4 位是 1：先**加倍**得 $12G$，再**加 G** 得 $13G$。
+
+</Steps>
+
+共 3 次加倍 + 2 次加 $G$ = **5 步**，而一个一个加要 12 步。在玩具曲线上，结果是 $13G = (13, 19)$。
+
+规则只有一句：**每读一位先加倍；这一位是 1，再加一次 $G$。** 它为什么对？读完前几位时，当前点是“$k$ 的前几位组成的数”乘 $G$；多读一位，相当于这个数“乘 2，再加上这一位”，正好是“加倍、遇 1 再加 G”。
+
+和第 2.3 节并排比较：
+
+| | 快速幂（第 2.3 节） | 倍加法 |
+|---|---|---|
+| 要算 | $g^{k} \bmod p$ | $kG$ |
+| 每读一位 | 平方 | 加倍（$R + R$） |
+| 遇到 1 | 再乘 $g$ | 再加 $G$ |
+| 步数 | 最多约 $2 \log_2 k$ 次乘法 | 最多约 $2 \log_2 k$ 次点运算 |
+
+<Box kind="theorem" title="倍加法的步数">
+
+$k$ 的二进制有 $L$ 位，其中有 $w$ 个 1，则倍加法需要 $L - 1$ 次加倍、$w - 1$ 次加 $G$，合计
+
+$$
+(L - 1) + (w - 1) \ \le\ 2(L - 1) \ \text{步}.
+$$
+
+</Box>
+
+比特币的私钥约 256 位：最多 $255 + 255 = 510$ 步，平均约 $255 + 127 \approx 380$ 步。每一步是一次点加法（几次模乘加一次模逆元），手机一眨眼就做完。
+
+<Widget title="标量乘法：kG 在散点间乱跳" desc="拖动 k，看 kG 的位置（橙色实心点）和倍加法的每一步。橙线把 G, 2G, 3G, … 依次连起来；点“从 k = 1 走一遍”看它怎样走遍所有的点。">
+  <FieldCurve client:visible mode="scalar" initialP={97} />
+</Widget>
+
+在组件里试试：
+
+- $k = 13$：核对上面的 5 步和结果 $(13, 19)$。
+- $k = 64$（二进制 $1000000_2$）：只要 6 次加倍、0 次加 $G$。
+- 点“从 k = 1 走一遍”：$kG$ 依次踩遍全部 78 个点，没有任何“方向”。
+
+## 绕一圈回到起点
+
+拖到 $k = 79$（群的大小 $n$）：$79G = O$。再往后就开始重复：$80G = 79G + G = G$，$81G = 2G$……
+
+所以 $kG$ 只和 **$k$ 除以 $n$ 的余数**有关。这就是为什么比特币的私钥取在 $1$ 到 $n - 1$ 之间：$k = 0$（或 $n$ 的倍数）得到 $O$，不能当公钥；比 $n$ 大的 $k$ 和它除以 $n$ 的余数是同一个私钥。
+
+<Flow
+  width={640} height={190}
+  caption="从私钥到公钥：一个 256 位的整数 k，读它的二进制，做约 380 次点运算，得到曲线上的点 kG。"
+  nodes={[
+    { id: "k", x: 0, y: 60, w: 160, label: "私钥 k", sub: "1 到 n − 1 的整数", tone: "accent" },
+    { id: "bin", x: 230, y: 0, w: 180, label: "读 k 的二进制", sub: "约 256 位" },
+    { id: "da", x: 230, y: 120, w: 180, label: "每位：加倍，遇 1 加 G", sub: "最多 510 步" },
+    { id: "K", x: 480, y: 60, w: 160, label: "公钥 kG", sub: "曲线上的一个点", tone: "def" },
+  ]}
+  edges={[
+    { from: "k", to: "bin" },
+    { from: "bin", to: "da" },
+    { from: "da", to: "K" },
+  ]}
+/>
+
+<Box kind="pitfall" title="真实的库不会照抄这个写法">
+
+上面的倍加法“遇到 1 才多做一次加法”，于是**耗时**和 $k$ 里有几个 1 有关。如果攻击者能精确测量你的设备算了多久、耗了多少电，就可能推出 $k$ 的信息（这叫“旁道攻击”，side-channel attack）。真实的密码学库会用耗时与 $k$ 无关的写法，并做更多优化（例如避免每步都求逆元）。数学结果完全一样。
+
+</Box>
+
+## 自测
+
+**1.** 用倍加法算 $20G$，写出每一步。一共几步？
+
+<Reveal>
+
+$20 = 10100_2$。从 $G$ 出发：加倍得 $2G$；（第 3 位是 1）加倍得 $4G$，加 $G$ 得 $5G$；加倍得 $10G$；加倍得 $20G$。共 4 次加倍 + 1 次加 $G$ = **5 步**（一个一个加要 19 步）。
+
+</Reveal>
+
+**2.** 一个 256 位的 $k$，二进制全是 1。倍加法要几步？
+
+<Reveal>
+
+$L = 256$，$w = 256$：$255$ 次加倍 $+ 255$ 次加 $G$ $= 510$ 步。这是 256 位 $k$ 的最坏情况。
+
+</Reveal>
+
+**3.** 在 $\mathbb{F}_{97}$ 的玩具曲线上（群的大小是 79），$G = (1, 28)$，$80G$ 是多少？$158G$ 呢？
+
+<Reveal>
+
+$79G = O$，所以 $80G = 79G + G = G = (1, 28)$。$158 = 2 \times 79$，所以 $158G = O$。
+
+</Reveal>
+
+<Box kind="summary">
+
+$kG$ 是 $G$ 自己加 $k$ 次；倍加法读 $k$ 的二进制、每位先加倍遇 1 再加 $G$，把 $k - 1$ 步降到最多 $2\log_2 k$ 步（256 位最多 510 步），和快速幂是同一个技巧。这就是“私钥推公钥很容易”的原因。
+
+</Box>
+
+## 来源与延伸阅读
+
+- 维基百科：[Elliptic curve point multiplication](https://en.wikipedia.org/wiki/Elliptic_curve_point_multiplication)（倍加法与各种改进写法）
+- Andrea Corbellini，[Elliptic Curve Cryptography: finite fields and discrete logarithms](https://andrea.corbellini.name/2015/05/23/elliptic-curve-cryptography-finite-fields-and-discrete-logarithms/)，“Scalar multiplication”一节
+- Darrel Hankerson、Alfred Menezes、Scott Vanstone，*Guide to Elliptic Curve Cryptography*（Springer，2004），第 3.3 节“Point multiplication”：[link.springer.com](https://link.springer.com/book/10.1007/b97644)

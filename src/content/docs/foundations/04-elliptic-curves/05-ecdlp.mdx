@@ -1,0 +1,207 @@
+---
+title: 4.5　为什么反过来难：ECDLP
+description: 已知公钥 K = kG 求私钥 k，叫椭圆曲线离散对数问题。最笨的办法逐个试要约 n/2 步；对现用大小的曲线，已知最快的仍是 Pollard rho，它利用生日悖论，约 √n 步。比特币曲线 n ≈ 2²⁵⁶，所以约 2¹²⁸ 步，即 128 位安全。
+sidebar:
+  label: 4.5　反过来为什么难
+  order: 5
+---
+import Box from "~/components/Box.astro";
+import Reveal from "~/components/Reveal.astro";
+import Widget from "~/components/Widget.astro";
+import Flow from "~/components/diagram/Flow.astro";
+import EcdlpRace from "~/widgets/ecdlp/EcdlpRace.svelte";
+
+上一节：从 $k$ 算 $kG$，几百步。这一节问反方向：**只给你点 $K = kG$，你能找回 $k$ 吗？**
+
+这就是本章开头那个问题的后半句：“为什么公钥推不回私钥？”
+
+## 问题是什么
+
+<Box kind="definition" title="椭圆曲线离散对数问题（ECDLP）">
+
+已知曲线、生成元 $G$，以及曲线上的一点 $K$。求整数 $k$（$1 \le k \le n - 1$），使得
+
+$$
+kG = K .
+$$
+
+ECDLP 是 elliptic curve discrete logarithm problem 的缩写。
+
+</Box>
+
+它和第 2.6 节的离散对数问题是同一个问题，只是换了群：那里是“已知 $g^x$ 求 $x$”，这里是“已知 $kG$ 求 $k$”。
+
+## 为什么没有方向感
+
+回看 4.4 节的表：$G, 2G, 3G, \ldots$ 的横坐标是 $1, 68, 53, 67, 20, 23, 12, 72, \ldots$。
+
+假设有人给你 $K = (20, 76)$。你猜 $k = 4$，算出 $4G = (67, 19)$，不对。可是“不对”之后呢？$67$ 比 $20$ 大，这说明 $k$ 该往大猜还是往小猜？**什么也说明不了。** 和第 2.6 节一样，二分法失效了。
+
+## 方法一：逐个试
+
+最笨的办法：依次算 $G, 2G, 3G, \ldots$，每算一个就和 $K$ 比较，直到相等。每一步只是“再加一个 $G$”。
+
+$k$ 在 $1$ 到 $n - 1$ 之间随机，平均要试约 $n/2$ 次。比特币曲线 $n \approx 2^{256}$，平均约 $2^{255} \approx 5.8 \times 10^{76}$ 次。
+
+## 方法二：Pollard rho，约 √n 步
+
+聪明一点的办法，利用的是第 3.3 节的**生日悖论**。
+
+**思路：** 在曲线上“随机地走”，并且每一步都记住当前点是 $aG + bK$ 的形式（$a$、$b$ 是我们知道的数）。
+
+怎么走？事先随机选好 16 个“固定点”，每个都写成 $cG + dK$ 的形式（$c$、$d$ 也是我们知道的数）。按当前点的坐标把它归到 16 类之一，就加上对应的那个固定点；于是新的点仍是“$G$ 的几倍加 $K$ 的几倍”，$a$、$b$ 跟着加上 $c$、$d$ 即可。下一步走到哪里完全由当前点决定，看起来却杂乱无章。
+
+群里只有 $n$ 个元素，走得足够多，迟早会**走到一个以前到过的点**。一旦撞上：
+
+$$
+aG + bK = a'G + b'K .
+$$
+
+把 $K = kG$ 代进去，两边都是“$G$ 的几倍”，比较倍数就得到
+
+$$
+\begin{aligned}
+& a + bk \equiv a' + b'k \pmod n \\
+\Longrightarrow\ \ & k \equiv \frac{a - a'}{b' - b} \pmod n .
+\end{aligned}
+$$
+
+（$n$ 是质数，除法就是乘模逆元。）$k$ 就这样被解出来了。
+
+**要走多少步？** 这正是生日问题：从 $n$ 个“日子”里随机抽，约 $\sqrt{n}$ 次就会出现重复（第 3.3 节的生日界）。所以 Pollard rho 大约走 $\sqrt{n}$ 步。
+
+<Flow
+  width={370} height={300}
+  caption="Pollard rho 的路径：先走一段“尾巴”，再进入一个圈，第一次回到走过的点时发生碰撞。整个形状像希腊字母 ρ（rho），算法因此得名。"
+  nodes={[
+    { id: "s", x: 0, y: 0, w: 170, label: "起点", sub: "a₀G + b₀K", tone: "muted" },
+    { id: "t", x: 0, y: 120, w: 170, label: "一路走", sub: "每步加一个固定点" },
+    { id: "c", x: 0, y: 244, w: 170, label: "碰撞点", sub: "aG+bK = a′G+b′K", tone: "warn" },
+    { id: "l1", x: 230, y: 244, w: 140, label: "圈上的点", tone: "ghost" },
+    { id: "l2", x: 230, y: 120, w: 140, label: "圈上的点", tone: "ghost" },
+  ]}
+  edges={[
+    { from: "s", to: "t" },
+    { from: "t", to: "c" },
+    { from: "c", to: "l1" },
+    { from: "l1", to: "l2" },
+    { from: "l2", to: "c", label: "回到\n旧点" },
+  ]}
+/>
+
+因为下一步只由当前点决定，一旦走到旧点，后面的路就和以前完全一样，形成上图的圈。实际的程序也不必记住走过的每个点，有省内存的办法（比如“龟兔赛跑”）；还能让成千上万台机器分头走、共享碰撞，速度随机器数线性增加。
+
+<Box kind="intuition" title="为什么是 √n，而不是 n/2">
+
+逐个试是“找和**目标**相同的点”，像第 3.3 节的“有人和**你**同一天生日”，要约 $n$ 量级。Pollard rho 是“找**任意两个**相同的点”，像“班里**任意两人**同一天生日”，只要约 $\sqrt{n}$。
+
+</Box>
+
+（还有一种叫“大步小步法”（baby-step giant-step）的方法，也是约 $\sqrt{n}$ 步，但要存约 $\sqrt{n}$ 个点，内存吃不消。）
+
+## 动手比一比
+
+下面 7 档曲线都是 $y^2 = x^3 + 7$，群的大小 $n$ 都是质数，从 79 一直到约 6700 万。组件随机选一个秘密的 $k$，只告诉你 $Q = kG$，然后用两种方法去找 $k$。
+
+<Widget title="已知公钥 Q = kG，找回 k" desc="正向（倍加法）只要几十步。反向：逐个试平均要 n/2 步；Pollard rho 约 √n 步。拉大 n，看三者怎样拉开差距。">
+  <EcdlpRace client:visible initialIndex={3} />
+</Widget>
+
+把滑块拉到最右（$n \approx 6.7 \times 10^{7}$）：逐个试平均要三千多万步，在浏览器里要等十几秒（可以随时停止）；Pollard rho 只走一万步左右，几毫秒。但注意，**$\sqrt{n}$ 仍然随 $n$ 增长**：$n$ 每大 16 倍，rho 的步数就大 4 倍。$n$ 到了 $2^{256}$，$\sqrt{n}$ 就是 $2^{128}$。
+
+## 256 位的账
+
+比特币曲线的群的大小 $n \approx 2^{256}$，于是 Pollard rho 约要
+
+$$
+\sqrt{n} \approx 2^{128} \approx 3.4 \times 10^{38} \ \text{步}.
+$$
+
+按第 2.6 节同样慷慨的假设：把全世界比特币矿机都拿来，并假设一次点加法和矿机算一次哈希一样快（实际上慢得多）。
+
+<Box kind="asof" date="2026-12" source="Hashrate Index 周报（2026-12-14）：全网算力 7 日均值约 991 EH/s">
+
+比特币全网算力约 1 ZH/s，即每秒约 $10^{21}$ 次哈希。
+
+</Box>
+
+一年约 $3.16 \times 10^{7}$ 秒，需要
+
+$$
+\frac{3.4 \times 10^{38}}{10^{21} \times 3.16 \times 10^{7}} \approx 1.1 \times 10^{10} \ \text{年},
+$$
+
+约 108 亿年，接近宇宙年龄（$1.38 \times 10^{10}$ 年）。这还是对**一个**公钥的期望时间。
+
+按第 2.6 节的说法：“$k$ 位安全”是指用已知最好的方法破解约需 $2^k$ 步。所以 256 位的椭圆曲线约是 **128 位安全**。
+
+<Box kind="asof" date="2026-12" source="Bos、Kaihara、Kleinjung、Lenstra、Montgomery 的 112 位纪录论文；维基百科“Discrete logarithm records”汇总的公开记录">
+
+公开报道中，用通用方法（并行 Pollard rho）在一般的素数域曲线上解出的最大纪录是 112 位（曲线 secp112r1）：2009 年 1 月到 7 月，用约 215 台 PlayStation 3 算了约半年。（2017 年还有人在一条特殊的 114 位 BN 曲线上借助它额外的对称性解出过，那不算一般情形。）256 位的 $\sqrt{n}$ 比 112 位的大 $2^{72} \approx 4.7 \times 10^{21}$ 倍。
+
+</Box>
+
+## 为什么椭圆曲线暂无实用的捷径
+
+第 2.6 节说过：模 $p$ 的乘法群有专门的捷径，256 位的 $p$ 很容易破，所以那里要 2048 位以上。
+
+那些捷径（统称“指标演算”，index calculus）利用的是**整数能分解成小质数的乘积**：先收集很多“由小质数拼成”的关系，再拼出答案。椭圆曲线上的点没有这样现成的“小质数”结构。几十年来，没人找到在实际大小上管用的类似结构；2026 年有预印本声称在渐近意义上找到了（见下面的时效框）。所以对现用大小、精心挑选的曲线，**已知最快的攻击仍是 Pollard rho 这类约 $\sqrt{n}$ 步的方法**。这正是 256 位椭圆曲线能抵 3072 位模 $p$ 的原因。
+
+两点保留：
+
+- **“已知”二字很重要。** 这不是数学证明，而是几十年来大量研究者都没找到在实际大小上更好的办法这一经验事实。也有一些特殊的“坏曲线”存在捷径（4.3 节的异常曲线就是一例），所以曲线参数必须经过检查（4.6 节）。
+- **最笨的办法是逐个试；只要群够大，用已知最好的算法也远超人类算力。** 这句话对 secp256k1 成立，前提是群的大小够大、曲线没有已知弱点。
+
+<Box kind="asof" date="2026-12" source="IACR ePrint 2026/3187、2026/3020 的摘要；PostQuantum.com 对这几篇论文的综述">
+
+2026 年下半年，有几篇尚未经同行评审的预印本声称：对素数域上的椭圆曲线，找到了渐近意义上比 $\sqrt{n}$ 增长得更慢（“次指数”）的经典算法。其中 ePrint 2026/3187 用的正是指标演算的思路（用随机哈希构造“因子基”），2026/3020 给出了确定性的版本。
+
+两点限制：(1) 这些结果都依赖 2026 年另一个同样未经审查的算法（OpenAI 的一个张量网络收缩算法），属于**有条件**的结论；(2) 这是“当群大到天文数字时”的渐近结论，2026/3187 的作者自己估计，要在远大于 P-256、Ed25519 等现用曲线的群上才会快过 Pollard rho。没有一篇声称对 secp256k1 这类 256 位曲线构成实际威胁。
+
+</Box>
+
+<Box kind="asof" date="2026-12" source="Google Quantum AI 等，Securing Elliptic Curve Cryptocurrencies against Quantum Vulnerabilities（IACR ePrint 2026/625，2026-03）">
+
+另一个例外是量子计算机：**Shor 算法**（Shor's algorithm）在足够大的量子计算机上能高效求解 ECDLP。谷歌量子 AI 团队 2026 年 3 月的白皮书估计，对 secp256k1 运行它需要约 1200 个“逻辑量子比特”的容错量子计算机，并把这种机器的出现称为“预期中”的事。[第 30 章](../../../protocols/30-frontiers/)再谈它对比特币的影响。
+
+</Box>
+
+## 自测
+
+**1.** 某条曲线的群的大小 $n \approx 2^{160}$。用 Pollard rho 破解大约要多少步？它大约是几位安全？
+
+<Reveal>
+
+约 $\sqrt{2^{160}} = 2^{80}$ 步，约 **80 位安全**。（这也是为什么常用的曲线多是 256 位左右：要 128 位安全，$n$ 得约有 $2^{256}$。）
+
+</Reveal>
+
+**2.** 为什么逐个试平均要约 $n/2$ 次？
+
+<Reveal>
+
+秘密的 $k$ 在 $1$ 到 $n - 1$ 之间均匀随机。逐个试时，第 $k$ 次才试到它；$k$ 的平均值约为 $n/2$。
+
+</Reveal>
+
+**3.** 假设有人造出了比全世界比特币矿机总和快 1000 倍的机器，专门跑 Pollard rho 破解一个 secp256k1 公钥。大约要多久？
+
+<Reveal>
+
+$1.1 \times 10^{10}$ 年 $\div 1000 \approx 1.1 \times 10^{7}$ 年，约一千一百万年。$1000 \approx 2^{10}$，快 1000 倍只相当于把 128 位安全削掉约 10 位。
+
+</Reveal>
+
+<Box kind="summary">
+
+已知 $kG$ 求 $k$ 是椭圆曲线离散对数问题：逐个试平均要 $n/2$ 步；对现用大小的曲线，已知最快的仍是 Pollard rho，它利用生日悖论约需 $\sqrt{n}$ 步；比特币曲线 $n \approx 2^{256}$，约 $2^{128}$ 步，全世界矿机一起算也要上百亿年，这就是“公钥推不回私钥”的原因。
+
+</Box>
+
+## 来源与延伸阅读
+
+- 维基百科：[Pollard's rho algorithm for logarithms](https://en.wikipedia.org/wiki/Pollard%27s_rho_algorithm_for_logarithms)，[Discrete logarithm records](https://en.wikipedia.org/wiki/Discrete_logarithm_records)
+- Joppe W. Bos、Marcelo E. Kaihara、Thorsten Kleinjung、Arjen K. Lenstra、Peter L. Montgomery，*Solving a 112-bit Prime Elliptic Curve Discrete Logarithm Problem on Game Consoles using Sloppy Reduction*（112 位纪录的原始论文）：[infoscience.epfl.ch](https://infoscience.epfl.ch/record/164550/files/164550.pdf)
+- Akshima 等，*A Subexponential Time Algorithm for Elliptic Curve Discrete Logarithm*（2026，预印本）：[eprint.iacr.org/2026/3187](https://eprint.iacr.org/2026/3187)；确定性版本：[eprint.iacr.org/2026/3020](https://eprint.iacr.org/2026/3020)；综述：[PostQuantum.com](https://postquantum.com/security-pqc/subexponential-ecdlp-attacks/)
+- Google Quantum AI 等，*Securing Elliptic Curve Cryptocurrencies against Quantum Vulnerabilities: Resource Estimates and Mitigations*（2026）：[eprint.iacr.org/2026/625](https://eprint.iacr.org/2026/625)
+- Hashrate Index，[Hashrate Index Weekly Roundup (December 14, 2026)](https://hashrateindex.com/blog/hashrate-index-roundup-december-14-2026/)（比特币全网算力）

@@ -101,7 +101,7 @@ $$
 数学家找到了比逐个试聪明得多的算法，所以真实系统要把群选得足够大。先记一个常用说法：**“$k$ 位安全”大约是说：用已知最好的方法破解，也要约 $2^k$ 步。**
 
 - **模 $p$ 的乘法群**：有专门的捷径，比逐个试快得多。256 位的 $p$ 其实**很容易破**，所以真实系统里 $p$ 至少要 2048 位。按美国 NIST 的对照表，2048 位的 $p$ 约等于 112 位安全，3072 位约等于 128 位安全。
-- **椭圆曲线群**（第 4 章）：这些捷径不管用。已知最好的方法大约要 $\sqrt{n}$ 步，这里 $n$ 是群的大小（元素个数，第 2.4 节）。比特币曲线的 $n \approx 2^{256}$，所以约 $2^{128}$ 步，即 128 位安全。按上面同样慷慨的假设，全网矿机一起算也要约 $1.1 \times 10^{10}$ 年（约 108 亿年）。
+- **椭圆曲线群**（第 4 章）：这些捷径对现用大小的曲线不管用（2026 年有未经审查的预印本声称在渐近意义上有突破，见[第 4.5 节](../../04-elliptic-curves/05-ecdlp/)）。对现用大小的曲线，已知最快的方法大约要 $\sqrt{n}$ 步，这里 $n$ 是群的大小（元素个数，第 2.4 节）。比特币曲线的 $n \approx 2^{256}$，所以约 $2^{128}$ 步，即 128 位安全。按上面同样慷慨的假设，全网矿机一起算也要约 $1.1 \times 10^{10}$ 年（约 108 亿年）。
 
 这正是比特币选择椭圆曲线的原因：**256 位的密钥，就有模 $p$ 要 3072 位才有的安全强度**。第 4 章会细讲。
 
@@ -179,5 +179,5 @@ $$
 
 - 维基百科：[离散对数](https://zh.wikipedia.org/wiki/离散对数)，[Diffie–Hellman key exchange](https://en.wikipedia.org/wiki/Diffie%E2%80%93Hellman_key_exchange)，[One-way function](https://en.wikipedia.org/wiki/One-way_function)
 - NIST SP 800-57 Part 1 Rev. 5，表 2（各种算法的密钥长度与安全强度对照）：[csrc.nist.gov](https://csrc.nist.gov/pubs/sp/800/57/pt1/r5/final)
-- Hashrate Index，[Hashrate Index Roundup (December 14, 2026)](https://hashrateindex.com/blog/hashrate-index-roundup-december-14-2026/)（比特币全网算力）
+- Hashrate Index，[Hashrate Index Weekly Roundup (December 14, 2026)](https://hashrateindex.com/blog/hashrate-index-roundup-december-14-2026/)（比特币全网算力）
 - Dan Boneh、Victor Shoup，*A Graduate Course in Applied Cryptography*（免费电子书），第 10.4 节“Diffie–Hellman 密钥交换”：[toc.cryptobook.us](https://toc.cryptobook.us/)

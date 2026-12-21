@@ -1,0 +1,176 @@
+---
+title: 4.3　搬到有限域：散点上的群
+description: 把坐标换成模 p 的数，椭圆曲线变成一片散点，几何图像消失了，但点加法公式照用（除法换成乘模逆元），点仍然构成一个群。玩具曲线 y² = x³ + 7（mod 97）一共有 79 个元素。
+sidebar:
+  label: 4.3　搬到有限域
+  order: 3
+---
+import Box from "~/components/Box.astro";
+import Reveal from "~/components/Reveal.astro";
+import Widget from "~/components/Widget.astro";
+import FieldCurve from "~/widgets/ecfield/FieldCurve.svelte";
+
+实数上的曲线好看，但不能直接用于密码学：计算机存不准实数，数字还会越算越长（第 2.5 节的表格）。解决办法是把坐标换成**有限域 $\mathbb{F}_p$ 里的数**，也就是“模质数 $p$ 的余数”。
+
+这一节用一条小小的玩具曲线，看看搬家之后什么变了、什么没变。
+
+## 曲线变成了一片点
+
+<Box kind="definition" title="有限域上的椭圆曲线">
+
+取一个质数 $p$。所有满足
+
+$$
+y^2 \equiv x^3 + ax + b \pmod p
+$$
+
+的点 $(x, y)$（其中 $x, y$ 都取 $0, 1, \ldots, p - 1$），再加上无穷远点 $O$，组成 $\mathbb{F}_p$ 上的椭圆曲线。
+
+</Box>
+
+本节的玩具曲线：$p = 97$，$a = 0$，$b = 7$。方程和比特币一模一样，只是 $p$ 小得多。
+
+找一个点试试。取 $x = 1$：右边 $1^3 + 7 = 8$。哪个 $y$ 满足 $y^2 \equiv 8 \pmod{97}$？逐个试可以找到 $y = 28$：
+
+$$
+28^2 = 784 = 8 \times 97 + 8 \equiv 8 .
+$$
+
+所以 $(1, 28)$ 在曲线上。另一个解是 $y = 97 - 28 = 69$（$69 \equiv -28$，平方相同）。
+
+对 $x = 0, 1, \ldots, 96$ 全部这样检查，一共找到 **78 个点**。把它们画出来，就是下面组件里的散点图。
+
+## 什么变了，什么没变
+
+**变了：** 连续的曲线不见了，点看起来像随手撒的。“直线”“切线”“第三个交点”这些几何图像也失去了直观意义。
+
+**没变：**
+
+1. **对称性还在。** $(x, y)$ 在曲线上，$(x, p - y)$ 也在，因为 $p - y \equiv -y$。图上表现为关于水平线 $y = p/2$ 上下对称。
+2. **每个 $x$ 对应 0 个或 2 个点。** 这条曲线上恰好没有 $y = 0$ 的点，所以 78 个点来自 39 个不同的 $x$，每个 $x$ 两个点。
+3. **点加法的公式照用。** 这是最重要的一条。
+
+## 公式照用，除法换成乘逆元
+
+4.2 节的公式只有加减乘除。在 $\mathbb{F}_p$ 里，加减乘就是“算完取余”；除以 $d$ 就是**乘以 $d$ 的模逆元** $d^{-1}$（第 2.2 节）。
+
+**例 1：$(1, 28) + (5, 36)$。** 斜率
+
+$$
+\lambda \equiv \frac{36 - 28}{5 - 1} = \frac{8}{4} \equiv 8 \times 4^{-1} \pmod{97} .
+$$
+
+$4^{-1} \equiv 73$（因为 $4 \times 73 = 292 = 3 \times 97 + 1$），所以 $\lambda \equiv 8 \times 73 = 584 \equiv 2$。和直接算 $8 \div 4 = 2$ 一致。接着：
+
+$$
+\begin{aligned}
+x_3 &\equiv 2^2 - 1 - 5 = -2 \equiv 95 ,\\
+y_3 &\equiv 2 \times (1 - 95) - 28 = -216 \equiv 75 .
+\end{aligned}
+$$
+
+所以 $(1, 28) + (5, 36) = (95, 75)$。验算：$75^2 = 5625 \equiv 96$，$95^3 + 7 \equiv (-2)^3 + 7 = -1 \equiv 96$。在曲线上。
+
+**例 2：倍点 $2 \times (1, 28)$。** 切线斜率
+
+$$
+\lambda \equiv \frac{3 \times 1^2 + 0}{2 \times 28} = \frac{3}{56} \pmod{97} .
+$$
+
+用扩展欧几里得算出 $56^{-1} \equiv 26$（验算：$56 \times 26 = 1456 = 15 \times 97 + 1$）。于是 $\lambda \equiv 3 \times 26 = 78$。
+
+$$
+\begin{aligned}
+x_3 &\equiv 78^2 - 1 - 1 = 6082 \equiv 68 ,\\
+y_3 &\equiv 78 \times (1 - 68) - 28 = -5254 \equiv 81 .
+\end{aligned}
+$$
+
+所以 $2 \times (1, 28) = (68, 81)$。验算：$81^2 = 6561 \equiv 62$，$68^3 + 7 = 314439 \equiv 62$。
+
+（取余的细节：$6082 = 62 \times 97 + 68$；$-5254 + 55 \times 97 = 81$。）
+
+<Widget title="有限域上的点加法" desc="点散点图选 P、Q（会吸附到最近的点）。右边一步步列出斜率、模逆元和结果。浅蓝色格子是“直线” y ≡ λx + c 经过的位置。">
+  <FieldCurve client:visible mode="add" initialP={97} />
+</Widget>
+
+## “直线”变成了什么
+
+在组件里看浅蓝色的格子：它们是满足 $y \equiv \lambda x + c \pmod{97}$ 的全部 97 个格点。在实数里这是一条直线；模 97 之后，每当 $y$ 超过 96 就“绕回”底部，于是变成一组平行的斜条纹。
+
+可是 $P$、$Q$ 和空心圈（第三个交点 $-(P + Q)$）**仍然都在这组格子上**。几何图像没了，代数关系一点没变。这就是有限域的好处：图不好看，但每一步都是精确的整数运算。
+
+## 群的大小
+
+这条玩具曲线上有 78 个点，加上 $O$，一共 **79 个元素**。4.2 节的群规则在 $\mathbb{F}_p$ 里同样成立（封闭、$O$ 是单位元、$-P = (x, p - y)$ 是逆元、结合律），所以这 79 个元素构成一个群。
+
+<Box kind="definition" title="群的大小（英文 order）">
+
+群里一共有多少个元素，本书叫**群的大小**（第 2.4 节）。
+
+英文资料（包括比特币所用曲线的标准文档）常把它叫 **order**，中文直译“阶”；secp256k1 的参数 $n$ 就是这个数（4.6 节）。**英文资料叫 order（阶），本书叫群的大小，二者是一回事。** 本书说“阶”时，只指单个元素“绕一圈回到起点的步数”。
+
+</Box>
+
+群的大小 79 是一个**质数**，这带来一个很好的性质。第 2.4 节说过：元素的阶一定整除群的大小。79 的因数只有 1 和 79；阶为 1 的只有 $O$。所以：
+
+**除 $O$ 以外，每一个点的阶都是 79，每一个点都是生成元。**
+
+从任何一个点 $G$ 出发反复加 $G$，都会走遍全部 79 个元素再回到 $O$。下一节就来走这一圈。
+
+<Box kind="theorem" title="点数大约是 p（哈塞定理，Hasse's theorem）">
+
+$\mathbb{F}_p$ 上椭圆曲线的元素个数（含 $O$）记作 $N$，则
+
+$$
+p + 1 - 2\sqrt{p} \ \le\ N \ \le\ p + 1 + 2\sqrt{p} .
+$$
+
+</Box>
+
+大白话：点数总是在 $p$ 附近，误差不超过 $2\sqrt{p}$。玩具曲线：$p = 97$ 时范围是约 $78.3$ 到 $117.7$，$N = 79$ 在范围内。比特币的曲线 $p \approx 1.16 \times 10^{77}$，所以群的大小也约为 $1.16 \times 10^{77}$。
+
+<Box kind="pitfall" title="不是每条曲线都能用">
+
+点数是多少、有什么结构，决定了曲线安不安全。一个反例：$\mathbb{F}_{61}$ 上的 $y^2 = x^3 + 7$ 恰好有 61 个元素，**点数等于 $p$**。这类曲线叫“异常曲线”（anomalous curve），已知有很快的攻击方法，它上面的离散对数问题很容易解。所以实际使用的曲线参数都要经过一系列专门检查（4.6 节）。
+
+</Box>
+
+## 自测
+
+**1.** 在 $\mathbb{F}_{13}$ 上，点 $(7, 5)$ 在曲线 $y^2 = x^3 + 7$ 上吗？
+
+<Reveal>
+
+在。左边 $5^2 = 25 = 13 + 12 \equiv 12$；右边 $7^3 + 7 = 350 = 26 \times 13 + 12 \equiv 12$。两边相等。（组件里切到 $\mathbb{F}_{13}$ 能看到这条曲线的全部 6 个点。）
+
+</Reveal>
+
+**2.** 在 $\mathbb{F}_{97}$ 的玩具曲线上，$(5, 36)$ 的逆元 $-(5, 36)$ 是哪个点？
+
+<Reveal>
+
+$(5, 97 - 36) = (5, 61)$。验算：$(5, 36) + (5, 61)$ 的两点 $x$ 相同、$y$ 相加 $= 97 \equiv 0$，是“竖直线”，结果是 $O$。
+
+</Reveal>
+
+**3.** $\mathbb{F}_{13}$ 上 $y^2 = x^3 + 7$ 一共有 7 个元素（6 个点加 $O$）。为什么不用一个个检查，就知道每个普通点都是生成元？
+
+<Reveal>
+
+群的大小 7 是质数。每个元素的阶都整除 7，只能是 1 或 7；阶为 1 的只有 $O$。所以其余 6 个点的阶都是 7，都能走遍整个群，都是生成元。
+
+</Reveal>
+
+<Box kind="summary">
+
+把坐标换成模 $p$ 的数，椭圆曲线变成一片散点，但点加法公式照用（除法换成乘模逆元），点和 $O$ 仍构成一个群；群的大小（英文 order）约等于 $p$，群的大小是质数时，每个非 $O$ 的点都是生成元。
+
+</Box>
+
+## 来源与延伸阅读
+
+- Andrea Corbellini，[Elliptic Curve Cryptography: finite fields and discrete logarithms](https://andrea.corbellini.name/2015/05/23/elliptic-curve-cryptography-finite-fields-and-discrete-logarithms/)，以及[有限域点加法在线工具](https://andrea.corbellini.name/ecc/interactive/modk-add.html)
+- 维基百科：[Hasse's theorem on elliptic curves](https://en.wikipedia.org/wiki/Hasse%27s_theorem_on_elliptic_curves)
+- SafeCurves：[Transfers](https://safecurves.cr.yp.to/transfer.html)（为什么点数等于 $p$ 的“异常曲线”不安全）
+- Certicom（SECG），*SEC 2*，第 2.4.1 节（secp256k1 的群的大小 $n$，原文写作 order）：[secg.org/sec2-v2.pdf](https://www.secg.org/sec2-v2.pdf)

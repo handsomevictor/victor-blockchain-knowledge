@@ -1,0 +1,198 @@
+---
+title: 4.6　secp256k1：比特币的曲线
+description: 比特币和以太坊用的曲线由六个公开参数 (p, a, b, G, n, h) 确定。私钥是 1 到 n − 1 的随机整数，公钥是 kG。它的常数小而简单，设计者几乎没有“暗中挑选”的余地；对比 NIST P-256 的种子争议。
+sidebar:
+  label: 4.6　secp256k1
+  order: 6
+---
+import Box from "~/components/Box.astro";
+import Reveal from "~/components/Reveal.astro";
+import Widget from "~/components/Widget.astro";
+import Flow from "~/components/diagram/Flow.astro";
+import Secp256k1Demo from "~/widgets/secp/Secp256k1Demo.svelte";
+
+前五节用的都是小小的玩具曲线。这一节换成真家伙：比特币从 2009 年第一个区块起就在用、以太坊账户也在用的曲线 **secp256k1**。
+
+它和 $\mathbb{F}_{97}$ 上的玩具曲线**方程完全相同**，都是 $y^2 = x^3 + 7$，区别只是 $p$ 从 97 变成了一个 78 位的十进制数。
+
+## 名字怎么读
+
+secp256k1 出自 SECG（高效密码学标准组织）的标准文档 *SEC 2*。名字可以拆开读：
+
+- **sec**：出自 SEC 标准
+- **p**：坐标在模质数 $p$ 的有限域 $\mathbb{F}_p$ 里
+- **256**：$p$ 约 256 位
+- **k**：Koblitz 曲线（一类常数特别简单的曲线，下面会讲）
+- **1**：这一类里的第 1 条
+
+## 六个参数
+
+一条密码学曲线由六个数完全确定，写成 $(p, a, b, G, n, h)$：
+
+| 参数 | secp256k1 的值 |
+|---|---|
+| $p$：有限域的大小 | $2^{256} - 2^{32} - 977$ |
+| $a$、$b$：方程的常数 | $a = 0$，$b = 7$ |
+| $G$：规定好的生成元（基点） | 见下方 |
+| $n$：群的大小（英文 order） | 约 $1.158 \times 10^{77}$ |
+| $h$：余因子（cofactor） | $1$ |
+
+完整的十六进制值（来自 SEC 2 第 2.4.1 节，每 8 位一组）：
+
+```text
+p =
+FFFFFFFF FFFFFFFF FFFFFFFF FFFFFFFF
+FFFFFFFF FFFFFFFF FFFFFFFE FFFFFC2F
+
+G 的 x 坐标 =
+79BE667E F9DCBBAC 55A06295 CE870B07
+029BFCDB 2DCE28D9 59F2815B 16F81798
+
+G 的 y 坐标 =
+483ADA77 26A3C465 5DA4FBFC 0E1108A8
+FD17B448 A6855419 9C47D08F FB10D4B8
+
+n =
+FFFFFFFF FFFFFFFF FFFFFFFF FFFFFFFE
+BAAEDCE6 AF48A03B BFD25E8C D0364141
+```
+
+这些都是**公开参数**，写在标准里，所有比特币软件都用同一组。逐个看：
+
+- **$p$**：一个紧贴 $2^{256}$ 的质数，十进制有 78 位。它“几乎全是 1”的形状让取余运算可以算得特别快。
+- **$G$**：所有人共用的起点。私钥 $k$ 对应的公钥就是这个 $G$ 的 $k$ 倍。
+- **$n$**：$G$ 走一圈回到 $O$ 的步数，即 $nG = O$。它是一个质数，比 $p$ 略小一点：两者在十进制前 38 位都相同，差约 $4.3 \times 10^{38}$，正落在 4.3 节哈塞定理允许的 $2\sqrt{p} \approx 6.8 \times 10^{38}$ 以内。
+- **$h$**：曲线上的元素总数 $= h \times n$。$h = 1$ 说明整条曲线（连同 $O$）恰好就是 $G$ 生成的那个群，没有多余的点。
+
+<Box kind="definition" title="n：群的大小，英文资料叫 order">
+
+SEC 2 原文把 $n$ 叫做“the order $n$ of $G$”（$G$ 的阶）。英文资料（和很多中文资料）常说 secp256k1 的 order。**英文资料叫 order（阶），本书叫群的大小，二者是一回事**：因为 $h = 1$，$G$ 生成整个群，$G$ 绕一圈的步数就等于群里元素的个数。
+
+和 4.3 节的玩具曲线一样，群的大小 $n$ 是质数，所以**除 $O$ 外每个点都是生成元**。
+
+</Box>
+
+## 私钥与公钥
+
+现在可以给出本章开头那句话的精确版本：
+
+<Box kind="definition" title="secp256k1 上的密钥对">
+
+- **私钥**：从 $1$ 到 $n - 1$ 中**均匀随机**选的一个整数 $k$。
+- **公钥**：曲线上的点 $K = kG$，用倍加法算出（4.4 节）。
+
+</Box>
+
+<Flow
+  width={370} height={330}
+  caption="私钥是随机整数，公钥是曲线上的点。正向用倍加法，几百步；反向是 ECDLP，约 2¹²⁸ 步。地址怎么从公钥来是第 5 章的事，怎么用私钥签名是第 6 章的事。"
+  nodes={[
+    { id: "rng", x: 0, y: 0, w: 170, label: "随机数生成器", sub: "要真随机", tone: "muted" },
+    { id: "k", x: 0, y: 125, w: 170, label: "私钥 k", sub: "1 到 n − 1 的整数", tone: "accent" },
+    { id: "K", x: 0, y: 270, w: 170, label: "公钥 K = kG", sub: "曲线上的点 (x, y)", tone: "def" },
+    { id: "hard", x: 190, y: 190, w: 180, label: "ECDLP：已知 K 求 k", sub: "约 2¹²⁸ 步，做不到", tone: "warn" },
+  ]}
+  edges={[
+    { from: "rng", to: "k" },
+    { from: "k", to: "K", label: "倍加法\n约 380 步" },
+    { from: "K", to: "hard", dashed: true },
+    { from: "hard", to: "k", dashed: true },
+  ]}
+/>
+
+几点说明：
+
+- **为什么在 $1$ 到 $n - 1$ 之间？** $k = 0$ 得到 $O$，不是一个能用的点；$k \ge n$ 和 $k \bmod n$ 得到同一个公钥（4.4 节“绕一圈”）。
+- **会不会和别人撞上？** 私钥有约 $1.16 \times 10^{77}$ 种。由生日悖论（第 3.3 节），全世界要随机生成约 $2^{128}$ 个私钥，才有可观的概率出现两个相同的。前提是随机数真的随机，这一点第 5 章再谈。
+- **公钥是一个点**，有 $x$、$y$ 两个 256 位坐标。它怎样被压缩、怎样变成以 `1`、`3`、`bc1` 开头的地址，留给[第 5 章](../../05-keys-addresses-wallets/)；怎样用私钥签名而不泄露它，留给[第 6 章](../../06-signatures/)。
+
+下面在你的浏览器里真的生成一对。
+
+<Widget title="在浏览器里生成一对 secp256k1 密钥" desc="私钥用浏览器的安全随机数（crypto.getRandomValues）在 1 到 n − 1 之间随机生成，公钥用经过审计的 @noble/curves 库计算，并与本书自写的倍加法交叉核对。">
+  <Secp256k1Demo client:visible />
+</Widget>
+
+## 参数为什么“没有藏东西”
+
+一个合理的担心：**参数是别人选的，会不会故意选了一条只有设计者知道怎么破的“坏曲线”？**
+
+4.3 节说过，确实存在少数有捷径的坏曲线。如果设计者能从海量候选里随意挑，就有可能挑中一条带有“只有自己知道的弱点”的曲线。所以人们看重曲线的选法是否**刚性**（rigid）：选法越固定、越没有自由度，“暗中挑选”的空间就越小。
+
+**secp256k1 的常数小而简单。** $a = 0$、$b = 7$ 都是很小的数，$p$ 是一个形状特殊、紧贴 $2^{256}$ 的质数。标准没有完整解释每一个选择，但这样的选法留给设计者的自由度很少。研究曲线安全性的 SafeCurves 项目把它评为“比较刚性”（somewhat rigid）：选法没有完全解释，但未解释的部分给不了设计者多少挑选空间。
+
+**对比 NIST P-256（secp256r1）。** 它的 $b$ 是一个 256 位的大数，由一个 160 位的“种子”经过 SHA-1 哈希算出：
+
+```text
+种子 =
+C49D3608 86E70493 6A6678E1 139D26B7
+819F7E90
+```
+
+用哈希的本意是证明“$b$ 不是故意挑的”（只要哈希不可逆，就没法先选好 $b$ 再倒推种子）。问题是：**种子本身从哪来，标准没有解释。** 如果生成者可以随意试很多种子，仍然可以在海量曲线里挑。SafeCurves 因此把 P-256 评为“可被操纵”（manipulatable）。2013 年曝光的另一个 NIST 标准 Dual_EC_DRBG 被认为藏有后门，更加重了这种疑虑。
+
+必须说清楚：**至今没有人发现 P-256 有任何可利用的弱点**，它仍是网站 HTTPS、安全芯片等最常用的曲线之一。争议在于“无法验证没有藏东西”，而不是“已知藏了东西”。
+
+<Box kind="asof" date="2026-12" source="Anthropic Frontier Red Team，《ECDSA curve origins》（2026-10-16）；Filippo Valsorda，《Bounty to recover NIST’s elliptic curve seeds》">
+
+2026 年 10 月，有研究者报告复现了 P-256 等 NIST 曲线的种子的生成过程：P-256 的种子是 1997 年一次普通伪随机数生成器运行中的一个输出。报告认为这让“暗中挑选”的担心小了很多，但基点 $G$ 的来历等部分仍未解释，所以并没有完全了结这个问题。
+
+</Box>
+
+至于中本聪为什么选了当时很少有人用的 secp256k1，他没有留下解释。
+
+<Box kind="math" title="Koblitz 曲线的“三重对称”">
+
+secp256k1 的 $a = 0$，而且 $p$ 除以 3 余 1。这时有限域里存在一个 $\beta \neq 1$ 满足 $\beta^3 \equiv 1 \pmod p$。如果 $(x, y)$ 在曲线上，那么
+
+$$
+(\beta x)^3 + 7 = \beta^3 x^3 + 7 \equiv x^3 + 7 \equiv y^2 ,
+$$
+
+所以 $(\beta x, y)$ 和 $(\beta^2 x, y)$ 也在曲线上：**同一个 $y$ 对应三个 $x$**。
+
+玩具曲线也有这个性质（$97$ 除以 3 余 1，$\beta = 35$，因为 $35^3 = 42875 = 442 \times 97 + 1$）：$(1, 28)$、$(35, 28)$、$(61, 28)$ 都在曲线上。
+
+这个对称性能让签名验证等计算加速。代价是攻击者也能用它给 Pollard rho 提速：理论上最多约 $\sqrt{3} \approx 1.7$ 倍，实际略低（Duursma–Gaudry–Morain 1999；Bos–Costello–Miele 2014）。128 位安全少了不到 1 位，数量级不变。
+
+</Box>
+
+## 自测
+
+**1.** 为什么 secp256k1 的私钥不能取 $0$？若 $1 \le k \le n - 1$，取 $n + k$ 又等于取几？
+
+<Reveal>
+
+$0 \cdot G = O$ 是无穷远点，不是一个能用的公钥。$nG = O$，所以 $(n + k)G = nG + kG = kG$，取 $n + k$ 和取 $k$ 是同一个私钥。这就是私钥要在 $1$ 到 $n - 1$ 之间的原因。
+
+</Reveal>
+
+**2.** secp256k1 上（连同 $O$）一共有多少个元素？
+
+<Reveal>
+
+$h \times n = 1 \times n = n$ 个，约 $1.158 \times 10^{77}$。$h = 1$ 说明整条曲线就是 $G$ 生成的群。
+
+</Reveal>
+
+**3.** P-256 的种子曾经来历不明、选法至今无法完全验证。这是否意味着 P-256 已经被攻破？
+
+<Reveal>
+
+不是。至今没有发现 P-256 有可利用的弱点。问题在于**无法从选法上完全验证**设计者没有暗中挑选；secp256k1 的常数小而简单，这方面的疑虑小得多。两者的 ECDLP 难度都约为 $2^{128}$ 步。
+
+</Reveal>
+
+<Box kind="summary">
+
+secp256k1 是 $\mathbb{F}_p$ 上的 $y^2 = x^3 + 7$，由公开参数 $(p, a, b, G, n, h)$ 确定，群的大小 $n$（英文 order）是约 $1.16 \times 10^{77}$ 的质数、$h = 1$；私钥是 $1$ 到 $n - 1$ 的随机整数 $k$，公钥是 $kG$；它的常数小而简单，设计者几乎没有暗中挑选的余地。
+
+</Box>
+
+## 来源与延伸阅读
+
+- Certicom（SECG），*SEC 2: Recommended Elliptic Curve Domain Parameters*（2010），第 2.4.1 节 secp256k1、第 2.4.2 节 secp256r1：[secg.org/sec2-v2.pdf](https://www.secg.org/sec2-v2.pdf)
+- Bitcoin Wiki：[Secp256k1](https://en.bitcoin.it/wiki/Secp256k1)
+- SafeCurves：[Rigidity](https://safecurves.cr.yp.to/rigid.html)（secp256k1 与 P-256 的“刚性”评级）
+- Filippo Valsorda，[Bounty to recover NIST’s elliptic curve seeds](https://words.filippo.io/seeds-bounty/)（2023）；Anthropic，[ECDSA curve origins](https://www.anthropic.com/research/ecdsa-curve-origins)（2026）
+- 维基百科：[Dual_EC_DRBG](https://en.wikipedia.org/wiki/Dual_EC_DRBG)
+- Joppe W. Bos、Craig Costello、Andrea Miele，*Elliptic and Hyperelliptic Curves: a Practical Security Analysis*（PKC 2014，含利用自同构给 Pollard rho 提速）：[eprint.iacr.org/2013/644](https://eprint.iacr.org/2013/644)
