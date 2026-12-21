@@ -1,0 +1,177 @@
+---
+title: 14.8　稳定性、客户端与生态
+description: Solana 主网在 2020–2024 年间整网停摆过七次，前期多因机器人刷爆网络，后期多因客户端 bug；之后陆续加上 QUIC、按质押加权的服务质量、优先费和本地费用市场。2024-02-06 之后截至 2026-12 没有再整网停摆。客户端方面，Agave 及其衍生版本（Jito、BAM、Harmonic）仍占大多数质押，独立重写的 Firedancer 2025-12 上主网，约占一到两成；一个客户端占比过高，一个 bug 就能让全网停下。最后是 Solana 生态一览和后续章节的预告。
+sidebar:
+  label: 14.8　稳定性与客户端
+  order: 8
+---
+import Box from "~/components/Box.astro";
+import Reveal from "~/components/Reveal.astro";
+import Flow from "~/components/diagram/Flow.astro";
+
+## “Solana 又宕机了”
+
+如果你 2021–2022 年就在用 Solana，大概记得那段时间：钱包转圈、浏览器不出新块、推特上一片“又宕机了”。这一节把历次停摆捋一遍：**为什么停、停了会怎样、后来改了什么**。
+
+先说清楚“停摆”意味着什么：链**不再出新块**，所有人都不能交易；但已经确认的余额**不会丢**，也没有人能趁机改写历史。BFT 类共识在“凑不够票”时选择停下来，而不是冒险分叉（[9.4 节](../../../foundations/09-consensus-theory/04-quorum/)）。停下之后怎么重启？验证者们在链外（Discord）协调，选定一个大家都认可的 slot，从那里的快照一起重新启动。这需要人工协调，是 Solana 常被批评的一点。
+
+## 历次整网停摆
+
+<Box kind="asof" date="2026-12" source="Helius“Solana Outages: Complete History”；status.solana.com；Solana Compass（2026-08-10、2026-08-12）">
+
+| 日期 | 停了多久 | 原因 | 之后改了什么 |
+|---|---|---|---|
+| 2020-12-04 | 约 6 小时 | Turbine 的 bug：同一个 slot 出现两个块时，节点按 slot 号而不是块的哈希来区分，网络分裂 | 改按块哈希追踪 |
+| 2021-09-14 | 约 17 小时 | Grape 代币发售，机器人狂发交易，部分验证者每秒收到超过 30 万笔，领导者被淹没，投票也挤不进去 | 限流、投票优先；为后来的 QUIC 铺路 |
+| 2022-04-30 | 约 8 小时 | NFT 铸造机器人刷单，部分节点每秒收到约 600 万次请求、流量超过 100 Gbps，验证者内存耗尽 | QUIC、按质押加权的服务质量、优先费（2022–2023 陆续上线） |
+| 2022-06-01 | 约 4.5 小时 | durable nonce 的 bug 让同一笔交易可能被处理两次，验证者意见不一 | 暂停该功能，修复后恢复 |
+| 2022-09-30 | 约 8.5 小时 | 一个验证者把主备两台机器配成同一个身份，产生了重复的块；分叉选择的 bug 让其他节点切不过去 | 修复分叉选择 |
+| 2023-02-25 | 约 19 小时 | 一个异常的转发服务发出一个超大的块，把 Turbine 堵死 | Turbine 去重和过滤；领导者丢弃过大的块 |
+| 2024-02-06 | 约 5 小时 | 旧版程序加载器的即时编译缓存陷入无限循环；超过 95% 的质押用的是同一个客户端版本 | 修复并重启；停用旧加载器 |
+
+另外：2022-01 有过几次严重拥堵（未整网停摆）；2024-08 曾私下协调修补一个可能导致停摆的漏洞，再公开披露。**2024-02-06 之后，截至 2026-12 没有再出现整网停摆**（Solana Compass 2026-08 统计已连续 30 个月）。2026-08-12 一次机房网络故障让持有约 28.8% 质押的约 90 个验证者失联约 33 分钟，链照常出块和确认，离当时 1/3 的停摆门槛只差约 4.5 个百分点。
+
+</Box>
+
+这七次可以分成两类：
+
+<Flow
+  width={500} height={330}
+  caption="两类停摆原因。左：机器人用海量交易刷爆网络（2021–2022），对策是让领导者能识别、限流、按价收费。右：客户端软件的 bug（几乎每年一次），对策是更多独立的客户端。"
+  nodes={[
+    { id: "o", x: 140, y: 0, w: 220, label: "整网停摆", tone: "warn" },
+    { id: "spam", x: 0, y: 120, w: 230, label: "被刷爆", sub: "2021-09、2022-04", tone: "def" },
+    { id: "bug", x: 270, y: 120, w: 230, label: "客户端 bug", sub: "2020–2024 共 5 次", tone: "def" },
+    { id: "f1", x: 0, y: 250, w: 230, label: "QUIC、按质押分带宽", sub: "优先费、本地费用市场", tone: "accent" },
+    { id: "f2", x: 270, y: 250, w: 230, label: "客户端多样性", sub: "Firedancer 等独立实现", tone: "accent" },
+  ]}
+  edges={[
+    { from: "o", to: "spam" },
+    { from: "o", to: "bug" },
+    { from: "spam", to: "f1" },
+    { from: "bug", to: "f2" },
+  ]}
+/>
+
+<Box kind="intuition" title="为什么早期的 Solana 特别容易被刷爆">
+
+把前面几节串起来：交易**不收拥堵费**（基础费固定 5000 lamports，那时也几乎没人用优先费），入口是**发了就不管的 UDP**，没有内存池可以排队，热门账户的交易又**挤在同一个队里**。机器人发一笔交易几乎不花钱，抢到一个 NFT 却能赚很多，于是每秒发几十万笔交易、几百万次请求。后来的修补正好一一对应：QUIC 让领导者知道是谁在刷并能限流；按质押分配带宽，让无质押的来源只能用一小部分入口；优先费让“抢”要花真钱；每账户 CU 上限和本地费用市场让热点不拖垮整块。
+
+</Box>
+
+## 客户端：同一套规则，几份独立的软件
+
+**客户端**就是验证者运行的软件。规则只有一套（协议），实现可以有很多份。Solana 截至 2026-12 的主要客户端：
+
+| 客户端 | 谁开发 | 是什么 |
+|---|---|---|
+| **Agave** | Anza（从 Solana Labs 分出的团队） | 参考实现，Rust 编写；原来的“Solana Labs 客户端” |
+| **Jito-Solana** | Jito Labs | Agave 的改版，加了 bundle 与小费拍卖（12.7 节）；新版 **BAM**（区块组装市场）也基于它 |
+| **Harmonic** 等 | 多家 | 改动出块调度的 Agave 衍生版本，也有基于 Firedancer 的版本 |
+| **Firedancer** | Jump Crypto | 用 C 语言**从零重写**的独立客户端，2025-12 上主网；2026-10-21 切换到 Alpenglow 时只支持 Agave 系 v4.3.2 及以上，Firedancer 没有参与切换本身；之后的 Firedancer 版本才支持 Alpenglow |
+| Frankendancer | Jump Crypto | 过渡版本：Firedancer 的网络层 + Agave 的执行与共识；Alpenglow 上线后停止支持 |
+
+<Box kind="asof" date="2026-12" source="Solana Compass 转引 Fidelity FCAT 报告（2026-10-17，Sonda 数据，Alpenglow 之前）；Solana Compass（2026-11-15，BAM）；The Block（2025-12-12，Firedancer 上主网）；Chainstack 文档与 Solana Compass（2026-10-21，Alpenglow 切换时支持的客户端）">
+
+统计口径并不统一（BAM、Harmonic 都是 Agave 系上的一层，分类会重叠），大致情况：
+
+- **Agave 代码系**（Agave、Jito、BAM、Harmonic 的 Agave 版本）合计约占质押的**八成以上**（由下面 Firedancer 系约 15% 推算）；其中 Jito 的 BAM 截至 2026-11-15 已超过 **40%**。
+- **Firedancer 系**（完整 Firedancer 及基于它的变体）约 **15%**（2026-10 Alpenglow 之前的统计）。
+- Alpenglow 之后的完整客户端分布，截至 2026-12 尚无可靠的公开统计。
+
+</Box>
+
+## 为什么客户端多样性这么重要
+
+[11.7 节](../../11-ethereum-pos/07-deposits-exits/)讲过以太坊的同一个问题：**一个客户端的 bug，会让所有用它的验证者同时出错**，效果等于这么多质押同时掉线或作恶。套用 Alpenglow 的门槛（14.5 节）：
+
+| 有 bug 的客户端占比 | bug 让节点崩溃（掉线） | bug 让节点投错票 |
+|---|---|---|
+| 不到 20% | 链照常运行 | 安全仍有保证 |
+| 20%–40% | 一般仍能运行（白皮书：无人作恶时容忍不到 40% 离线） | **安全不再有保证**：相当于 20% 以上作恶 |
+| 超过 40% | 链会停下 | 同上 |
+
+2024-02-06 的停摆就是例子：超过 95% 的质押跑同一个客户端版本，一个 bug 让整条链停了 5 小时。理想状态是每个客户端都不超过 20%，至少主流客户端都低于 40%。截至 2026-12，Agave 代码系仍占八成以上，离这个目标还很远；Firedancer 的意义正在于此：它是另一个团队、另一种语言、从零写的，和 Agave 同时出同一个 bug 的概率要小得多。
+
+<Box kind="pitfall" title="“Firedancer 让 Solana 每秒处理 100 万笔”">
+
+这是 Firedancer 在测试环境里的演示数字，不是主网的处理能力。主网每秒能处理多少，取决于协议规定的区块上限（14.6 节），所有客户端都要遵守同一个上限；更快的客户端让验证者**更从容**，也让将来提高上限更有底气。
+
+</Box>
+
+## Solana 生态一览
+
+你在 Solana 上用过的东西，都在这一章讲的系统之上：
+
+<Flow
+  width={500} height={460}
+  caption="Solana 生态的几层（只举例，不是排名）。箭头表示“用到”：meme 币在发射台“毕业”后进入 DEX 的池子；稳定币和流动性质押代币常被存进借贷协议当抵押品或借出；DEX、借贷依赖 RPC、预言机等基础设施；钱包直接和主网打交道。所有代币（稳定币、LST、meme 币）本身都是主网上的 SPL 代币账户（14.2 节）。括号里是本书讲它们的章节。"
+  nodes={[
+    { id: "meme", x: 0, y: 0, w: 155, label: "Meme 发射台", sub: "pump.fun（26 章）", tone: "def" },
+    { id: "stable", x: 172, y: 0, w: 155, label: "稳定币", sub: "USDC 等（23 章）", tone: "def" },
+    { id: "stake", x: 345, y: 0, w: 155, label: "流动性质押", sub: "jitoSOL 等（24 章）", tone: "def" },
+    { id: "dex", x: 0, y: 130, w: 155, label: "DEX", sub: "Jupiter 等（20 章）", tone: "def" },
+    { id: "lend", x: 172, y: 130, w: 155, label: "借贷", sub: "Kamino（22 章）", tone: "def" },
+    { id: "infra", x: 0, y: 260, w: 240, label: "基础设施", sub: "RPC、Jito、预言机" },
+    { id: "wallet", x: 260, y: 260, w: 240, label: "钱包", sub: "Phantom 等（5.7 节）" },
+    { id: "chain", x: 0, y: 390, w: 500, h: 60, label: "Solana 主网", sub: "账户、Sealevel、Alpenglow、手续费（本章）", tone: "accent" },
+  ]}
+  edges={[
+    { from: "meme", to: "dex" },
+    { from: "stable", to: "lend" },
+    { from: "stake", to: "lend" },
+    { from: "dex", to: "infra" },
+    { from: "lend", to: "infra" },
+    { from: "infra", to: "chain" },
+    { from: "wallet", to: "chain" },
+  ]}
+/>
+
+- **钱包**：Phantom 这样的钱包管着你的 Ed25519 密钥（[5.7 节](../../../foundations/05-keys-addresses-wallets/07-what-is-a-wallet/)），替你构造、模拟、签名交易（14.3 节）。
+- **DEX**：Jupiter 是聚合器，一笔交易里路由多个池子（组合性，14.1 节）；Raydium、Orca、Meteora 等提供池子。原理在[第 20 章](../../../protocols/20-dex/)。
+- **借贷**：Kamino 等，见[第 22 章](../../../protocols/22-lending/)。
+- **稳定币**：USDC、USDT 都是 SPL 代币（14.2 节），稳定机制见[第 23 章](../../../protocols/23-stablecoins/)。
+- **流动性质押**：jitoSOL、mSOL 等（14.7 节），见[第 24 章](../../../protocols/24-staking-restaking/)。
+- **Meme 发射台**：pump.fun 的联合曲线定价，见[第 26 章](../../../protocols/26-meme-launchpads/)；新币的代币经济见[第 19 章](../../../protocols/19-tokens-tokenomics/)。
+- **自己做一个**：Solana 程序一般用 Rust 和 Anchor 框架编写，见[第 28 章](../../../protocols/28-build-a-dapp/)。
+
+下一章换一条“把 L1 做快”的链：Hyperliquid 把整个订单簿交易所搬到了自己的链上（[第 15 章](../../15-hyperliquid/)）。
+
+## 自测
+
+**1.** 2021–2022 年那几次因“被刷爆”导致的停摆，各自对应了后来的哪项修补？
+
+<Reveal>
+
+入口用 UDP、无法识别和限制刷单者 → 改用 QUIC，能按连接限流；无质押的来源能占满入口 → 按质押加权的服务质量；刷交易几乎免费 → 优先费，抢得越凶付得越多；热门账户拖垮整个区块 → 每个可写账户每块的 CU 上限与本地费用市场。
+
+</Reveal>
+
+**2.** 链“停摆”时，你钱包里的钱会丢吗？为什么 Solana 选择停下来而不是继续出块？
+
+<Reveal>
+
+不会丢。停摆只是不再出新块、暂时不能交易，已经确认的状态不变，也没人能改写历史。BFT 类共识要凑够足够比例的质押投票才能确认；凑不够时停下来，是为了避免出现两个互相冲突的确认（选择安全而非活性）。重启时验证者从一个共同认可的快照继续。
+
+</Reveal>
+
+**3.** 假设某客户端占 30% 质押，它的一个 bug 让所有使用它的节点**投错票**（给两个冲突的块都投票）。按 Alpenglow 的门槛，这为什么比“让这些节点崩溃”更危险？
+
+<Reveal>
+
+崩溃相当于 30% 离线：白皮书表示在没有作恶者、网络条件较好时，不到 40% 离线都能容忍，链大概率继续运行。投错票相当于 30% 作恶，超过了 20% 的安全门槛：两个冲突的块各需 60% 票、至少重叠 20%，这 30% 足以填满重叠部分，可能出现两个冲突的最终确认。
+
+</Reveal>
+
+<Box kind="summary">
+
+Solana 主网 2020–2024 年整网停摆七次，前期多因机器人刷爆网络（对策：QUIC、按质押分带宽、优先费、每账户 CU 上限与本地费用市场），后期多因客户端 bug；2024-02-06 之后截至 2026-12 没有再停摆。截至 2026-12，Agave 代码系（含 Jito、BAM、Harmonic）仍占八成以上质押，从零重写的 Firedancer 2025-12 上主网、约占一到两成；按 Alpenglow 的门槛，理想是每个客户端低于 20%。钱包、DEX、借贷、流动性质押、meme 发射台都建在这条链上，后面各章细讲。
+
+</Box>
+
+## 来源与延伸阅读
+
+- Helius，“Solana Outages: Complete History”：[helius.dev/blog/solana-outages-complete-history](https://www.helius.dev/blog/solana-outages-complete-history)；Solana 状态页：[status.solana.com](https://status.solana.com/)
+- Solana Compass，“Teraswitch Routing Failure Brought Solana Within 4.5 Points of a Finality Halt”（2026-08-12）：[solanacompass.com/news/…](https://solanacompass.com/news/teraswitch-routing-failure-brought-solana-within-45-points-of-a-finality-halt)
+- Solana Compass，“Fidelity's FCAT Finds Solana More Reliable…”（2026-10-17，客户端份额）：[solanacompass.com/news/…](https://solanacompass.com/news/fidelitys-fcat-finds-solana-more-reliable-with-stake-hosting-and-client-software-still-concentrated)；“Jito's BAM Crosses 40% of Solana Stake”（2026-11-15）：[solanacompass.com/news/…](https://solanacompass.com/news/jitos-bam-crosses-40-of-solana-stake-with-1736m-sol-across-380-validators)
+- The Block，“Jump Crypto's Firedancer hits Solana mainnet”（2025-12-12）：[theblock.co/post/382411/…](https://www.theblock.co/post/382411/jump-cryptos-firedancer-hits-solana-mainnet-as-the-network-aims-to-unlock-1-million-tps)；Firedancer 文档：[docs.firedancer.io](https://docs.firedancer.io/)

@@ -1,0 +1,182 @@
+---
+title: 14.5　共识与确认：从 TowerBFT 到 Alpenglow
+description: Solana 用质押加权的投票达成一致。2020 年到 2026-10 用的是 TowerBFT：每投一票就“锁定”一段时间，锁定随后续投票翻倍，叠满 32 票才算最终（400 毫秒 slot 时约 12.8 秒）。2026-10-21 起改用 Alpenglow 的 Votor：投票不再上链，一轮拿到 80% 质押即最终确认，或两轮各 60%；目标约 150 毫秒（协议内的模拟值）；第三方从 RPC 抽样的中位数约 400 毫秒（含传播延迟）。钱包里的 processed / confirmed / finalized 含义随之变化。截至 2026-12 Solana 协议层仍没有罚没。
+sidebar:
+  label: 14.5　共识与确认
+  order: 5
+---
+import Box from "~/components/Box.astro";
+import Reveal from "~/components/Reveal.astro";
+import Flow from "~/components/diagram/Flow.astro";
+
+## 先回顾两个问题
+
+[9.6 节](../../../foundations/09-consensus-theory/06-sybil-vs-consensus/)把共识拆成两个问题：**谁有资格投票**（抗女巫）和**怎样达成一致**（共识协议）。Solana 的第一个答案一直没变：**PoS**，按质押的 SOL 加权。第二个答案在 2026 年换了一次：
+
+<Flow
+  width={500} height={250}
+  caption="Solana 共识的两个时代。2026-10-21 在 slot 459,653,000 切换。PoH 在 TowerBFT 时代是共识的钟，Alpenglow 用本地计时器代替了它（14.4 节）。"
+  nodes={[
+    { id: "pos", x: 140, y: 0, w: 220, label: "PoS：按质押加权", sub: "谁有资格投票（一直没变）", tone: "def" },
+    { id: "t", x: 0, y: 140, w: 230, label: "TowerBFT", sub: "2020 – 2026-10-21", tone: "muted" },
+    { id: "a", x: 270, y: 140, w: 230, label: "Alpenglow（Votor）", sub: "2026-10-21 起", tone: "accent" },
+  ]}
+  edges={[
+    { from: "pos", to: "t" },
+    { from: "pos", to: "a" },
+    { from: "t", to: "a", label: "替换" },
+  ]}
+/>
+
+## TowerBFT：越投越难反悔（2020–2026）
+
+TowerBFT 时代，验证者对每个块投票，**每张票都是一笔链上交易**。它的核心是“锁定”（lockout）：
+
+- 你投票支持某个块，就承诺在接下来 **2 个 slot** 内不去支持与它冲突的分叉。
+- 之后你每在它上面再投一票，前面每张票的锁定期都**翻倍**：2、4、8、16……
+- 一个块上面叠满 **32 票**后，锁定期长到 $2^{32}$ 个 slot（按 400 毫秒约 54 年），实际上再也不会反悔，这个块就算**最终确定**（rooted / finalized）。
+
+<Box kind="intuition" title="为什么叫“塔”">
+
+把每张票想象成塔里的一层砖：新票压在上面，越往下的砖被压得越死（锁定越久）。塔高 32 层时，最底下那块砖就永远搬不动了。在 400 毫秒的 slot 下，叠满 32 层约需 $32 \times 0.4 = 12.8$ 秒。
+
+</Box>
+
+TowerBFT 时代钱包常用的是“**confirmed**”：只要 2/3 质押已经投票支持这个块（不必叠满 32 层），一般不到 1 秒就能看到。理论上它还可能被推翻，但历史上没有发生过。
+
+TowerBFT 的问题：
+
+- **投票太占地方。** 每个验证者每个 slot 都发一笔投票交易，投票约占全部链上交易的六成以上，也给每个验证者带来约每天 1 SOL 的投票手续费（400 毫秒 slot 时：5000 lamports × 每天约 216,000 个 slot ≈ 1.08 SOL）。
+- **真正的最终确认太慢**（约 12.8 秒，比“confirmed”慢一个数量级）。
+
+## Alpenglow 的 Votor：一轮 80% 或两轮 60%
+
+2026-10-21，Solana 切换到 **Alpenglow** 的投票部分 **Votor**。和 9.6 节说的一样：
+
+<Box kind="definition" title="Votor 的规则（简化）">
+
+每个 slot，验证者收到块后**直接互相发投票消息**（不再写成链上交易），一组票用 BLS 签名（[6.6 节](../../../foundations/06-signatures/06-across-chains/)，以太坊共识层也用它）聚合成一张“证书”（certificate）：
+
+- **快路径**：第一轮就拿到 **80%** 质押的票 → 立即**最终确认**。
+- **慢路径**：第一轮拿到 **60%**（不到 80%）→ 再投第二轮，又拿到 **60%** → 最终确认。
+- **跳过**：块没在本地计时器的截止时间内到达、或者块无效，验证者就投“跳过”；**60%** 投跳过 → 这个 slot 正式作废。
+
+</Box>
+
+<Flow
+  width={500} height={430}
+  caption="Votor 的三条出路：一轮 80% 的快路径；60% 加第二轮 60% 的慢路径；超时则投票跳过。两条确认路径同时进行，谁先凑够算谁。"
+  nodes={[
+    { id: "blk", x: 150, y: 0, w: 200, label: "领导者的块到达", sub: "本地计时器开始计时", tone: "def" },
+    { id: "v1", x: 150, y: 110, w: 200, label: "第一轮投票" },
+    { id: "fast", x: 0, y: 230, w: 150, label: "≥ 80%", sub: "最终确认（快）", tone: "accent" },
+    { id: "slow", x: 175, y: 230, w: 150, label: "≥ 60%", sub: "进入第二轮" },
+    { id: "skip", x: 350, y: 230, w: 150, label: "超时 / 无效", sub: "投“跳过”", tone: "warn" },
+    { id: "v2", x: 175, y: 350, w: 150, label: "第二轮 ≥ 60%", sub: "最终确认（慢）", tone: "accent" },
+    { id: "sk", x: 350, y: 350, w: 150, label: "≥ 60% 跳过", sub: "slot 作废", tone: "muted" },
+  ]}
+  edges={[
+    { from: "blk", to: "v1" },
+    { from: "v1", to: "fast" },
+    { from: "v1", to: "slow" },
+    { from: "v1", to: "skip" },
+    { from: "slow", to: "v2" },
+    { from: "skip", to: "sk" },
+  ]}
+/>
+
+用 [9.4 节](../../../foundations/09-consensus-theory/04-quorum/)数人头的方法看门槛（9.6 节已给出直觉）：
+
+- **安全**：同一个 slot 的两个冲突的块，各要拿到至少 60% 的票，两组至少重叠 $60\% + 60\% - 100\% = 20\%$。作恶质押**严格少于 20%** 时，重叠里一定有诚实验证者，而诚实者不会给两个冲突的块都投票。
+- **活性**：按白皮书，在更强的网络假设下还能**额外**容忍至多 20% 离线：$100\% - 20\%（作恶）- 20\%（离线）= 60\%$，刚好够走慢路径。
+
+代价是能容忍的作恶比例从 BFT 常见的“不到 1/3”降到了 20%（9.6 节的“Solana 的门槛为什么不是 1/3”）。
+
+<Box kind="asof" date="2026-12" source="Solana Compass（2026-10-21）；Helius（2026-10 更新）；SIMD-0326；Anza 博客与 Alpenglow 白皮书 v1.2 的模拟值；crypto.news（2026-10-27，转引 openchainbench 抽样）">
+
+- 2026-10-21 约 13:55 UTC，在 slot **459,653,000**（epoch 1064）切换，没有报告用户交易中断。
+- **最终确认要多快？** 150 毫秒是**目标值**：Anza 博客按模拟给出中位数约 150 毫秒（最快约 100 毫秒），白皮书 v1.2 的模拟中位数约 110–130 毫秒；两者都**不含执行交易的时间**。主网上截至 2026-12 尚无官方统计；第三方从 RPC 抽样（2026-10-23 前 24 小时）中位数约 400 毫秒（p90 约 579、p99 约 765 毫秒），包含传播延迟，属于网络边缘视角；150 毫秒是协议内的目标/模拟值。
+- 负责传播区块的 **Rotor** 尚未上线，区块仍由 Turbine 传播（14.4 节）。
+- 投票不再是链上交易。原来的投票手续费换成了“验证者入场券”（VAT）：每个投票账户每个 epoch 固定**销毁** 0.8 SOL（200 毫秒 slot 下的数值；400 毫秒时是 1.6 SOL）。
+
+</Box>
+
+## 钱包里的三种确认级别
+
+Phantom、浏览器和 DApp 都会说“已确认”，背后其实有三种**确认级别**（commitment），它们的含义在 Alpenglow 前后不一样：
+
+| 级别 | TowerBFT 时代（至 2026-10） | Alpenglow 之后 |
+|---|---|---|
+| processed | 你连接的节点**自己**执行了包含它的块；这个块可能在一条会被放弃的分叉上 | 同左，仍是“本地刚执行”的临时信号 |
+| confirmed | 已有 2/3 质押投票支持这个块；一般不到 1 秒 | 与 finalized **合二为一**：都指向最新一个拿到最终确认证书的块 |
+| finalized | 叠满 32 票、再也不会回滚；约 12.8 秒（400 毫秒 slot） | 拿到最终确认证书（快路径或慢路径） |
+
+<Box kind="pitfall" title="“processed”不是“成功了”">
+
+只看到 processed 就把东西发货、给对方记账是有风险的：那个块可能还会被跳过、作废。大额收款要等 confirmed / finalized（Alpenglow 之后两者一样）。
+
+</Box>
+
+<Box kind="intuition" title="和以太坊比一比">
+
+以太坊的最终确认要 2 个 epoch，约 12.8 **分钟**（[11.3 节](../../11-ethereum-pos/03-gasper/)）；Solana 的 TowerBFT 是约 12.8 **秒**（巧合的数字）；Alpenglow 的目标是零点一几秒。差别来自两件事：以太坊为了让普通电脑也能当验证者，验证者数量庞大，只能分批投票再聚合；Solana 只有几百个机房级验证者，每个 slot 人人都能直接投票。
+
+</Box>
+
+## 没有罚没，靠什么约束
+
+<Box kind="asof" date="2026-12" source="SIMD 仓库（PR #212 于 2026-01 关闭；SIMD-0204 评审中）；Everstake“Solana Slashing”（2026-10 更新）；与 9.6 节一致">
+
+截至 2026-12，Solana 协议层**尚无罚没**（slashing）：原罚没提案 SIMD-0212 已于 2026-01 关闭、未合并；SIMD-0204（只验证并记录违规，不动质押）仍在评审。Alpenglow 把“同一个 slot 投两个冲突的块”定义为可证明的违规，但目前没有规定惩罚。
+
+</Box>
+
+没有罚没，不等于作恶没有代价。现有的约束主要是：
+
+- **少赚或不赚**：不投票、投错票的验证者拿不到投票奖励；长期不投票会被标成“失联”（delinquent），委托人看得见。
+- **进不了投票名单**：Alpenglow 下，每个 epoch 开始时，投票账户里的钱付不起入场券的验证者，下一个 epoch 就不能参与投票、也拿不到投票奖励（名单最多 2,000 个，超出时按质押从大到小取）。
+- **委托人用脚投票**：质押是委托来的（14.7 节），委托人可以随时改投别人；基金会的委托计划也会收回对表现差的验证者的委托。
+- **社会层**：大规模作恶被证明后，社区可以协调升级处理。
+
+这些约束都比“自动没收押金”弱。所以评估 Solana 的安全，要同时看“作恶门槛 20%”和“作恶的经济代价目前主要是声誉与收入”这两面。
+
+## 自测
+
+**1.** 在 Votor 里，假设作恶的验证者有 25% 质押。为什么安全不再有保证？
+
+<Reveal>
+
+两个冲突的块各需 60% 的票，两组至少重叠 20%。作恶者有 25% 时，重叠部分可以全部是作恶者：他们给两个块都投票，再各配上 35% 的诚实票（两边的诚实者看到的块不同），两个块都可能凑够 60%，出现冲突的确认。作恶严格少于 20% 才能保证重叠里有诚实者。
+
+</Reveal>
+
+**2.** TowerBFT 时代，为什么叠满 32 票才算最终？按 400 毫秒的 slot 大约多久？
+
+<Reveal>
+
+每张票的锁定期随后续投票翻倍，叠满 32 票时最早那张票的锁定期达到 $2^{32}$ 个 slot，实际上永远不会再反悔，所以协议把它当作最终确定。叠 32 票约需 32 个 slot，$32 \times 0.4 = 12.8$ 秒。
+
+</Reveal>
+
+**3.** 2026-10-21 之后，钱包里 confirmed 和 finalized 有什么区别？processed 呢？
+
+<Reveal>
+
+Alpenglow 之后 confirmed 和 finalized 合二为一，都指向最新一个拿到最终确认证书的块（80% 一轮或 60% 两轮）。processed 只表示你连接的节点已经在本地执行了它，块仍可能被跳过作废，不能当作最终结果。
+
+</Reveal>
+
+<Box kind="summary">
+
+Solana 用质押加权投票达成一致：2020 至 2026-10 用 TowerBFT，每票的锁定随后续投票翻倍、叠满 32 票才最终（400 毫秒 slot 下约 12.8 秒），投票本身是链上交易；2026-10-21 起改用 Alpenglow 的 Votor，投票不再上链、聚合成证书，一轮 80% 或两轮各 60% 即最终确认，作恶严格少于 20% 时安全，目标约 150 毫秒（模拟值；截至 2026-12 尚无官方统计，第三方 RPC 抽样中位数约 400 毫秒，含传播延迟），钱包里 confirmed 与 finalized 合二为一；协议层截至 2026-12 仍无罚没，约束靠奖励、踢出活跃集合和委托人用脚投票。
+
+</Box>
+
+## 来源与延伸阅读
+
+- Solana Compass，“Solana Alpenglow Is Live on Mainnet as Anza Retires TowerBFT at Slot 459,653,000”（2026-10-21）：[solanacompass.com/news/…](https://solanacompass.com/news/solana-alpenglow-is-live-on-mainnet-as-anza-retires-towerbft-at-slot-459653000)
+- Helius，“Alpenglow: Solana's Great Consensus Rewrite”（2026-10 更新）：[helius.dev/blog/alpenglow](https://www.helius.dev/blog/alpenglow)；SIMD-0326：[github.com/solana-foundation/…/0326-alpenglow.md](https://github.com/solana-foundation/solana-improvement-documents/blob/main/proposals/0326-alpenglow.md)
+- crypto.news，“Solana's faster finality is live: what changes for users”（2026-10-27，第三方抽样的最终确认延迟）：[crypto.news/solanas-faster-finality-is-live-what-changes-for-users/](https://crypto.news/solanas-faster-finality-is-live-what-changes-for-users/)
+- Chainstack 文档，“Solana Alpenglow consensus”（确认级别的变化）：[docs.chainstack.com/docs/solana-alpenglow-consensus](https://docs.chainstack.com/docs/solana-alpenglow-consensus)
+- Solana 文档，“Transaction Confirmation & Expiration”（commitment 级别）：[solana.com/developers/guides/advanced/confirmation](https://solana.com/developers/guides/advanced/confirmation)
+- Everstake，“Solana Slashing”（2026-10 更新）：[everstake.one/resources/blog/solana-slashing-validators-delegators](https://everstake.one/resources/blog/solana-slashing-validators-delegators)；SIMD-0212（已关闭）：[github.com/solana-foundation/solana-improvement-documents/pull/212](https://github.com/solana-foundation/solana-improvement-documents/pull/212)

@@ -64,13 +64,13 @@ import Flow from "~/components/diagram/Flow.astro";
 
 ## 各条链的组合
 
-<Box kind="asof" date="2026-12" source="ethereum.org；solana.com/upgrades/alpenglow 与 Solana Compass（2026-10-21 激活）；Hyperliquid 官方文档；CometBFT 文档">
+<Box kind="asof" date="2026-12" source="ethereum.org；solana.com/upgrades/alpenglow 与 Solana Compass（2026-10-21 激活）；crypto.news（2026-10-27，第三方抽样）；Hyperliquid 官方文档；CometBFT 文档">
 
 | 链（详见） | 谁有资格 + 怎么一致 | 最终性（约） |
 |---|---|---|
 | 比特币（[第 8 章](../../08-bitcoin-blocks-mining/)） | PoW + 最多工作量链 | 概率性，6 块约 1 小时 |
 | 以太坊（[第 11 章](../../../chains/11-ethereum-pos/)） | PoS + Gasper（LMD-GHOST + Casper FFG） | 2 个 epoch，约 12.8 分钟 |
-| Solana（[第 14 章](../../../chains/14-solana/)） | PoS + Alpenglow（Votor），取代 TowerBFT | 目标约 150 毫秒（模拟值，尚无主网实测） |
+| Solana（[第 14 章](../../../chains/14-solana/)） | PoS + Alpenglow（Votor），取代 TowerBFT | 目标约 150 毫秒（模拟值；第三方 RPC 抽样中位数约 400 毫秒） |
 | Hyperliquid（[第 15 章](../../../chains/15-hyperliquid/)） | PoS + HyperBFT（HotStuff 的变体） | 一轮投票即最终 |
 | Cosmos 系（[第 16 章](../../../chains/16-other-chains/)） | PoS + CometBFT（Tendermint 系） | 出块即最终，几秒 |
 
@@ -80,7 +80,7 @@ import Flow from "~/components/diagram/Flow.astro";
 
 - **比特币**：第 8 章已经讲透：抽签出块，跟随工作量最多的有效链，确认越多越放心。
 - **以太坊**：每 12 秒一个时隙（slot），抽一个验证者出块，一部分验证者（委员会）投票，每个验证者每个 epoch 投一次。投票同时喂给两套规则：**LMD-GHOST**（Latest Message Driven GHOST，按每个验证者“最新一票”的权重选链头）负责一直出块，像最长链；**Casper FFG**（Friendly Finality Gadget）每 32 个时隙（一个 epoch）做一次 2/3 投票，把检查点“最终确认”，像 BFT。两者合称 **Gasper**。
-- **Solana**：2026 年 10 月 21 日（slot 459,653,000，epoch 1064）在主网激活 **Alpenglow** 的投票部分 **Votor**，取代了自 2020 年起使用的 TowerBFT。它**同时走两条路，谁先到算谁**：一轮拿到 **80%** 质押的票就立即最终确认（快路径）；拿到 **60%** 的票、再投一轮又拿到 60%，也最终确认（慢路径）。按白皮书，作恶质押**严格少于 20%** 时既安全又有活性；在更强的网络假设下，还能**额外**容忍至多 20% 的节点离线（如果只有宕机、没人作恶，不到 40% 都能容忍）。负责传播区块的 **Rotor** 尚未上线，区块仍用原来的 Turbine 传播。150 毫秒是**目标值**：Anza 博客按模拟给出中位数约 150 毫秒（最快约 100 毫秒），白皮书 v1.2 的模拟中位数约 110–130 毫秒；两者都不含执行交易的时间；截至 2026-12 还没有公开的主网实测。
+- **Solana**：2026 年 10 月 21 日（slot 459,653,000，epoch 1064）在主网激活 **Alpenglow** 的投票部分 **Votor**，取代了自 2020 年起使用的 TowerBFT。它**同时走两条路，谁先到算谁**：一轮拿到 **80%** 质押的票就立即最终确认（快路径）；拿到 **60%** 的票、再投一轮又拿到 60%，也最终确认（慢路径）。按白皮书，作恶质押**严格少于 20%** 时既安全又有活性；在更强的网络假设下，还能**额外**容忍至多 20% 的节点离线（如果只有宕机、没人作恶，不到 40% 都能容忍）。负责传播区块的 **Rotor** 尚未上线，区块仍用原来的 Turbine 传播。150 毫秒是**目标值**：Anza 博客按模拟给出中位数约 150 毫秒（最快约 100 毫秒），白皮书 v1.2 的模拟中位数约 110–130 毫秒；两者都不含执行交易的时间。主网上截至 2026-12 尚无官方统计；第三方从 RPC 抽样（2026-10-23 前 24 小时）中位数约 400 毫秒（p90 约 579、p99 约 765 毫秒），包含传播延迟，属于网络边缘视角；150 毫秒是协议内的目标/模拟值。
 - **Hyperliquid**：**HyperBFT** 是 HotStuff 的变体，法定人数是“超过 2/3 的质押”，按轮次推进，一轮被提交就是最终的。验证者集合每约 90 分钟（10 万轮）更新一次。
 - **Cosmos 系**：用 **CometBFT**（2023 年从 Tendermint Core 分出来的继任版本），每个高度“提议 → 预投票 → 预提交”，超过 2/3 预提交即出块即最终。
 
@@ -137,6 +137,6 @@ PoW / PoS 回答的是“谁有资格、按什么算分量”（抗女巫），�
 
 - V. Buterin, V. Griffith，“Casper the Friendly Finality Gadget”，2017：[arxiv.org/abs/1710.09437](https://arxiv.org/abs/1710.09437)；V. Buterin 等，“Combining GHOST and Casper”（Gasper），2020：[arxiv.org/abs/2003.03052](https://arxiv.org/abs/2003.03052)
 - ethereum.org：[权益证明](https://ethereum.org/zh/developers/docs/consensus-mechanisms/pos/)、[Gasper](https://ethereum.org/zh/developers/docs/consensus-mechanisms/pos/gasper/)
-- Solana Foundation，Alpenglow 升级页面：[solana.com/upgrades/alpenglow](https://solana.com/upgrades/alpenglow)；Solana Compass，“Solana Alpenglow Is Live on Mainnet”（2026-10）：[solanacompass.com](https://solanacompass.com/news/solana-alpenglow-is-live-on-mainnet-as-anza-retires-towerbft-at-slot-459653000)；Helius，“Alpenglow: Solana's Great Consensus Rewrite”：[helius.dev/blog/alpenglow](https://helius.dev/blog/alpenglow)；Everstake，“Solana Slashing”（2026-10 更新）：[everstake.one](https://everstake.one/resources/blog/solana-slashing-validators-delegators)；SIMD 仓库：[SIMD-0326 Alpenglow](https://github.com/solana-foundation/solana-improvement-documents/blob/main/proposals/0326-alpenglow.md)、[SIMD-0204](https://github.com/solana-foundation/solana-improvement-documents/blob/main/proposals/0204-slashable-event-verification.md)、[SIMD-0212（已关闭）](https://github.com/solana-foundation/solana-improvement-documents/pull/212)
+- Solana Foundation，Alpenglow 升级页面：[solana.com/upgrades/alpenglow](https://solana.com/upgrades/alpenglow)；Solana Compass，“Solana Alpenglow Is Live on Mainnet”（2026-10）：[solanacompass.com](https://solanacompass.com/news/solana-alpenglow-is-live-on-mainnet-as-anza-retires-towerbft-at-slot-459653000)；Helius，“Alpenglow: Solana's Great Consensus Rewrite”：[helius.dev/blog/alpenglow](https://helius.dev/blog/alpenglow)；Everstake，“Solana Slashing”（2026-10 更新）：[everstake.one](https://everstake.one/resources/blog/solana-slashing-validators-delegators)；SIMD 仓库：[SIMD-0326 Alpenglow](https://github.com/solana-foundation/solana-improvement-documents/blob/main/proposals/0326-alpenglow.md)、[SIMD-0204](https://github.com/solana-foundation/solana-improvement-documents/blob/main/proposals/0204-slashable-event-verification.md)、[SIMD-0212（已关闭）](https://github.com/solana-foundation/solana-improvement-documents/pull/212)；crypto.news，“Solana's faster finality is live”（2026-10-27，第三方 RPC 抽样的最终确认延迟）：[crypto.news](https://crypto.news/solanas-faster-finality-is-live-what-changes-for-users/)
 - Hyperliquid 官方文档：[HyperCore 概览](https://hyperliquid.gitbook.io/hyperliquid-docs/hypercore/overview)、[Staking](https://hyperliquid.gitbook.io/hyperliquid-docs/hypercore/staking)
 - A. Kiayias 等，“Ouroboros: A Provably Secure Proof-of-Stake Blockchain Protocol”，2017：[eprint.iacr.org/2016/889](https://eprint.iacr.org/2016/889)

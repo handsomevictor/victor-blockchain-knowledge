@@ -1,0 +1,191 @@
+---
+title: 14.1　设计哲学：把一条链做成一台快机器
+description: Solana 选的是“把 L1 本身做快”这条路：全网只有一份账本、不分片、不靠 L2，让所有应用在同一个状态里互相调用；速度来自更强的硬件、更宽的网络，以及把多核 CPU 榨干的软件设计。代价是验证者门槛高得多。截至 2026-12，slot 目标 200 毫秒，本书抽样每秒约 1,900 笔交易。
+sidebar:
+  label: 14.1　设计哲学
+  order: 1
+---
+import Box from "~/components/Box.astro";
+import Reveal from "~/components/Reveal.astro";
+import Flow from "~/components/diagram/Flow.astro";
+
+## 你在 Phantom 里点“确认”之后
+
+你在 Jupiter 上换一次币，点完确认，钱包里一眨眼就变了，手续费不到一美分。同样的操作放在以太坊主网，要等十几秒出块、付几十美分到几美元；放在 L2 上便宜了，但从乐观 rollup 提款回主网要等七天（[第 13 章](../../13-scaling-l2/)）。
+
+Solana 为什么能又快又便宜？这一章就回答这一个问题。先看大方向：**它在“扩容的两条路”里选了哪一条**。
+
+## 两条路，Solana 选了第一条
+
+[13.1 节](../../13-scaling-l2/01-why-slow/)讲过，链慢的根本原因是**每个节点都要把每笔交易重算一遍**，于是整条链的速度受限于“节点跟得上多少”。扩容有两条路：
+
+<Flow
+  width={500} height={300}
+  caption="扩容的两条路。以太坊让主网求稳、把执行搬到 L2（第 13 章）；Solana 让主网本身变快：一份账本、更强的机器、更好的软件。"
+  nodes={[
+    { id: "q", x: 140, y: 0, w: 220, label: "每个节点都要重算", sub: "链的速度 = 节点跟得上多少", tone: "warn" },
+    { id: "a", x: 0, y: 115, w: 230, label: "路线一：把 L1 做快", sub: "提高节点门槛 + 并行", tone: "accent" },
+    { id: "b", x: 270, y: 115, w: 230, label: "路线二：执行搬出去", sub: "L1 求稳，L2 扩容", tone: "def" },
+    { id: "a2", x: 0, y: 230, w: 230, label: "Solana", sub: "一份账本，不分片、不靠 L2" },
+    { id: "b2", x: 270, y: 230, w: 230, label: "以太坊 + Rollup", sub: "很多条 L2，各有一份账本" },
+  ]}
+  edges={[
+    { from: "q", to: "a" },
+    { from: "q", to: "b" },
+    { from: "a", to: "a2" },
+    { from: "b", to: "b2" },
+  ]}
+/>
+
+Solana 的三个基本主张，可以这样记：
+
+1. **全网只有一份账本。** 不分片，也不把应用分散到很多条 L2 上。所有代币、所有 DEX、所有借贷协议都在**同一个状态**里，一笔交易就能同时调用好几个协议。
+2. **让硬件和带宽来扩容。** CPU 核越来越多、网络越来越快，链就应该跟着变快。Solana 的口号之一就是“提高带宽、降低延迟”。
+3. **软件要把硬件榨干。** 普通区块链一次只执行一笔交易，只用一个 CPU 核；Solana 从协议层就设计成可以**多核并行**（14.3 节）、可以**一边收交易一边执行一边广播**（14.4 节）。
+
+<Box kind="definition" title="组合性（composability）">
+
+“一个应用可以直接调用另一个应用，像搭积木一样组合起来。”例如 Jupiter 一笔交易里依次调用三四个 DEX 的池子，帮你找到最好的价格；要么全部成功，要么全部撤销。
+
+在同一份账本上，这种组合是**原子的**（atomic：要么都发生、要么都不发生）。如果两个池子分别在两条 L2 上，就得靠跨链桥、等待、承担中途失败的风险。
+
+</Box>
+
+## 系统长什么样
+
+下面这张图是一笔交易在 Solana 里的完整旅程。每个方框后面几节都会细讲，这里先建立整体印象。
+
+<Flow
+  width={500} height={720}
+  caption="一笔交易的旅程（系统结构图）。钱包把签好名的交易交给 RPC 节点；RPC 节点不放进公共内存池，而是直接用 QUIC 发给接下来要出块的领导者（Gulf Stream）；领导者验签、按读写冲突把交易分批并行执行（Sealevel），一边执行一边把结果串进 PoH 哈希链，切成小碎片用 Turbine 扩散给全网；其他验证者重放验证、投票，凑够票就确认。"
+  nodes={[
+    { id: "w", x: 140, y: 0, w: 220, label: "钱包（Phantom 等）", sub: "签名，见 14.3" },
+    { id: "rpc", x: 140, y: 100, w: 220, label: "RPC 节点", sub: "帮你转发、查询" },
+    { id: "lead", x: 140, y: 200, w: 220, label: "当值领导者", sub: "QUIC 直接收交易（14.4）", tone: "accent" },
+    { id: "exec", x: 0, y: 310, w: 230, label: "并行执行", sub: "Sealevel（14.3）", tone: "def" },
+    { id: "poh", x: 270, y: 310, w: 230, label: "PoH 哈希链", sub: "给事件打时间戳（14.4）", tone: "def" },
+    { id: "tb", x: 140, y: 420, w: 220, label: "Turbine 广播", sub: "切成碎片分层扩散（14.4）", tone: "def" },
+    { id: "val", x: 140, y: 520, w: 220, label: "其他验证者", sub: "重放验证、投票（14.5）" },
+    { id: "fin", x: 140, y: 630, w: 220, label: "确认", sub: "钱包显示成功", tone: "accent" },
+  ]}
+  edges={[
+    { from: "w", to: "rpc" },
+    { from: "rpc", to: "lead", label: "不进内存池" },
+    { from: "lead", to: "exec" },
+    { from: "lead", to: "poh" },
+    { from: "exec", to: "tb" },
+    { from: "poh", to: "tb" },
+    { from: "tb", to: "val" },
+    { from: "val", to: "fin" },
+  ]}
+/>
+
+## 和以太坊并排看
+
+| | Solana | 以太坊主网 |
+|---|---|---|
+| 扩容路线 | L1 本身做快，一份全局状态 | L1 求稳，执行交给 L2（第 13 章） |
+| 出块间隔 | 目标 **200 毫秒**（2026-10 起） | 12 秒 |
+| 执行方式 | 交易事先声明读写哪些账户，**多核并行** | 一笔接一笔顺序执行（并行执行在规划中，见 10.7 节） |
+| 交易怎么到出块者手里 | **没有公共内存池**，直接发给接下来的领导者 | 先进公共内存池，再被建块者挑走（第 12 章） |
+| 手续费 | 每个签名 5000 lamports + 可选优先费，按账户分开竞价（14.6 节） | 全网统一的 base fee + 小费（10.4 节） |
+| 节点门槛 | 机房级服务器（见下表） | 普通台式机级别 |
+
+表里的 **lamport** 是 SOL 的最小单位：1 lamport = 10⁻⁹ SOL（14.7 节）。
+
+出块间隔这一行，要先认识 **slot**（时隙）：一个出块的时间窗口，每个 slot 最多出一个块（领导者掉线时这个 slot 就空着）。Solana 2026 年刚改过 slot 的长度：从诞生起一直是 **400 毫秒**，2026-08 到 10 月分四步降到了 **200 毫秒**（提案 SIMD-0525，下一小节）。网上大部分资料还写着 400 毫秒，那是 2026-08 之前的值。
+
+<Box kind="asof" date="2026-12" source="Solana Compass、Everstake（2026-10-12）；Agave 源码 slot_params.rs">
+
+**slot（时隙）从 400 毫秒降到 200 毫秒**（SIMD-0525，每步一个功能开关）：
+
+| 目标 slot 时长 | 生效时间 |
+|---|---|
+| 350 毫秒 | 2026-08-21（epoch 1020） |
+| 300 毫秒 | 2026-08-28（epoch 1024） |
+| 250 毫秒 | 2026-09-18（epoch 1037） |
+| 200 毫秒 | 2026-10-09（epoch 1053） |
+
+每块能装的计算量同比例减半（14.6 节），所以**每秒能处理的计算总量没变**；变的是**延迟**：你的交易更早被装进块、更早被确认。200 毫秒是目标，实际平均会长一点（有时领导者掉线、slot 被跳过），见下面的抽样。
+
+</Box>
+
+## 代价：节点门槛
+
+路线一的代价写在硬件清单上。下面是两边官方文档给出的建议配置：
+
+<Box kind="asof" date="2026-12" source="Anza 文档“Validator Requirements”；ethereum.org“Run a node”（按 EIP-7870）">
+
+| | Solana 验证者（Agave 客户端） | 以太坊验证者 |
+|---|---|---|
+| CPU | ≥ 12 核 24 线程，主频 ≥ 2.8 GHz | ≥ 8 核（只跑节点 ≥ 4 核） |
+| 内存 | ≥ **256 GB**（建议主板能插到 512 GB） | 64 GB（只跑节点 32 GB） |
+| 硬盘 | NVMe：账户 1 TB + 账本 1 TB + 快照 500 GB，都要高写入寿命 | 4 TB NVMe |
+| 网络 | 有质押：≥ **2 Gbps** 对称，建议 10 Gbps | 下行 50 Mbps、上行 ≥ 25 Mbps |
+
+如果只想跑一个提供查询服务的 RPC 节点，Solana 的建议是 16 核 32 线程、512 GB 内存以上。
+
+</Box>
+
+这意味着 Solana 的验证者基本都在机房里，由专业团队运营。截至 2026-12 约有 **640 个**在线的投票验证者，而“最少几家联手就能控制 1/3 质押”的**中本聪系数**（Nakamoto coefficient）约为 18（Chainspect、Solana Compass）。这就是 13.1 节“不可能三角”里的取舍：Solana 用更高的门槛，换来了单链上的速度和组合性。
+
+<Box kind="pitfall" title="“门槛高”不等于“不能验证”">
+
+普通人跑不起 Solana 验证者，但**链上的规则仍然由每个验证者自己检查**：违反规则的区块（比如凭空给自己转钱），诚实验证者重放时会拒绝，签再多票也没用（[9.7 节](../../../foundations/09-consensus-theory/07-thresholds/)的逻辑同样适用）。门槛高损害的是“**有多少独立的人在检查**”，不是“检查本身”。
+
+</Box>
+
+## 到底有多快
+
+<Box kind="asof" date="2026-12" source="本书抽样：Solana 公共 RPC 节点 getRecentPerformanceSamples，2026-12-21 连续 60 个一分钟样本">
+
+- 平均 **约 216 毫秒一个 slot**（目标 200 毫秒，多出来的是被跳过的 slot）。
+- 平均 **约每秒 1,940 笔交易**（含失败的交易；不含投票，见下）。作为对比，13.1 节抽样以太坊主网约每秒 23 笔。
+- 实时数值可以看 [Solana Explorer](https://explorer.solana.com/) 首页或 [Solana Compass 的 TPS 页](https://solanacompass.com/statistics/tps)。
+
+</Box>
+
+读这些数字时要注意三点：
+
+- **旧数据里有投票。** 2026-10-21 之前，验证者的共识投票本身也是链上交易，约占全部交易的六成以上；那时常见的“每秒三四千笔”里大半是投票。Alpenglow 上线后投票不再上链（14.5 节），现在的数字基本都是用户交易。
+- **失败的交易也算。** Solana 上有大量套利机器人，交易失败了也会上链（并付基础费），14.3 节会讲为什么。
+- **“笔”的大小不一样。** 一笔 Solana 交易和一笔以太坊交易做的事不一定一样多，只能粗略比较数量级。
+
+## 自测
+
+**1.** Solana 和以太坊在“扩容的两条路”上分别选了哪条？Solana 的选择换来了什么、付出了什么？
+
+<Reveal>
+
+Solana 选“把 L1 本身做快”：一份全局状态，不分片、不靠 L2。换来的是速度、低费用，以及所有应用在同一个账本上原子地互相调用（组合性）。付出的是节点门槛：验证者需要 256 GB 以上内存、Gbps 级网络，只能在机房运行，独立验证者的数量（约 640 个）远少于以太坊。以太坊选“执行搬出去”：主网求稳、普通电脑可验证，扩容交给 L2。
+
+</Reveal>
+
+**2.** 2026 年 Solana 把 slot 从 400 毫秒降到 200 毫秒，每块的计算上限同时减半。那么这次改动提高了每秒处理能力吗？用户的体验变在哪里？
+
+<Reveal>
+
+每秒的计算总量没变。CU 是计算单元，相当于以太坊的 gas（14.6 节）：以前每 0.4 秒一块、每块 1 亿 CU，现在每 0.2 秒一块、每块 5000 万 CU，都是每秒 2.5 亿 CU。变的是延迟：交易等待被装进块的时间、被确认的时间都缩短了，领导者每次连续出块的时间窗口也从 1.6 秒缩到 0.8 秒。
+
+</Reveal>
+
+**3.** 有人说“2025 年 Solana 每秒处理 4000 笔交易，现在只有 2000 笔，变慢了”。这个说法错在哪？
+
+<Reveal>
+
+口径不同。2026-10-21 Alpenglow 上线之前，验证者的投票是链上交易，约占全部交易的六成以上，“4000 笔”里大半是投票；之后投票不再上链。只比较非投票交易，才是同一口径。
+
+</Reveal>
+
+<Box kind="summary">
+
+Solana 选择“把 L1 本身做快”：全网一份账本、不分片不靠 L2，所有应用原子地互相调用；速度来自更强的硬件、更宽的网络和多核并行的软件，代价是验证者要用机房级服务器（≥256 GB 内存、Gbps 网络），截至 2026-12 约 640 个；slot 在 2026-10 降到目标 200 毫秒，本书抽样约每秒 1,940 笔交易（已不含投票）。
+
+</Box>
+
+## 来源与延伸阅读
+
+- Anza 文档，“Validator Requirements”：[docs.anza.xyz/operations/requirements](https://docs.anza.xyz/operations/requirements)；ethereum.org，“Run a node”：[ethereum.org/en/developers/docs/nodes-and-clients/run-a-node/](https://ethereum.org/en/developers/docs/nodes-and-clients/run-a-node/)
+- Everstake，“Solana Block Time Explained: Why Slots Target 200ms”（2026-10-12）：[everstake.com/resources/blog/solana-block-time-200ms-slots](https://everstake.com/resources/blog/solana-block-time-200ms-slots)；SIMD-0525：[github.com/solana-foundation/solana-improvement-documents](https://github.com/solana-foundation/solana-improvement-documents/blob/main/proposals/0525-reduce-slot-times.md)
+- Anatoly Yakovenko，“Solana: A new architecture for a high performance blockchain”（白皮书，2017–2018）：[solana.com/solana-whitepaper.pdf](https://solana.com/solana-whitepaper.pdf)
+- 验证者数量与中本聪系数的实时入口：[chainspect.app/chain/solana](https://chainspect.app/chain/solana)、[solanacompass.com/statistics/decentralization](https://solanacompass.com/statistics/decentralization)

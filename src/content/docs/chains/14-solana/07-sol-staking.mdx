@@ -1,0 +1,189 @@
+---
+title: 14.7　SOL 的发行与质押
+description: SOL 每年按一个固定的时间表增发：2021 年从 8% 起步，每年降 15%，最低 1.5%；截至 2026-12 年通胀率约 3.50%。新币几乎全部发给质押者，不质押就会被稀释。普通人把 SOL 委托给验证者即可获得收益，生效和解除都以 epoch（现在约 1 天）为单位。截至 2026-12 约 4.13 亿 SOL 在质押，占总量约 65%；名义年化约 5% 多。2026-08 治理投票通过把每年的降幅加倍到 30%，截至 2026-12 尚未生效。
+sidebar:
+  label: 14.7　SOL 发行与质押
+  order: 7
+---
+import Box from "~/components/Box.astro";
+import Reveal from "~/components/Reveal.astro";
+import Flow from "~/components/diagram/Flow.astro";
+
+## SOL 从哪来，有多少
+
+SOL 的最小单位是 lamport（$1\ \text{SOL} = 10^9$ lamports，名字来自计算机科学家 Leslie Lamport）。
+
+<Box kind="asof" date="2026-12" source="本书用公共 RPC 节点查询（getSupply、getVoteAccounts、getInflationRate、getInflationGovernor），2026-12-21，epoch 1120">
+
+| 指标 | 数值 |
+|---|---|
+| 总供应量 | 约 6.396 亿 SOL |
+| 流通量 | 约 5.959 亿 SOL（其余约 4,370 万被标为非流通） |
+| 活跃质押 | 约 4.135 亿 SOL，占总量 64.6%、占流通量 69.4% |
+| 投票的验证者 | 641 个在线，另有 46 个失联 |
+| 当前年通胀率 | 约 **3.504%** |
+| 通胀参数 | 初始 8%、每年降 15%、最低 1.5% |
+
+实时数值可以在 [Solana Compass](https://solanacompass.com/) 或任何一个区块浏览器的“Supply / Staking”页面查到。
+
+</Box>
+
+## 通胀时间表
+
+和比特币“总量 2100 万、每四年减半”不同（[8.4 节](../../../foundations/08-bitcoin-blocks-mining/04-reward-supply/)），SOL **没有总量上限**，而是每年按比例增发：
+
+$$
+\text{年通胀率}(t) = \max\big(8\% \times 0.85^{\,t},\ 1.5\%\big)
+$$
+
+其中 $t$ 是从 2021-02 开始通胀算起的“年数”。用大白话说：**第一年 8%，之后每年打八五折，打到 1.5% 就不再降了**。
+
+| t（年） | 年通胀率 | t（年） | 年通胀率 |
+|---|---|---|---|
+| 0 | 8% | 5 | 3.55% |
+| 1 | 6.8% | 6 | 3.02% |
+| 2 | 5.78% | 8 | 2.18% |
+| 3 | 4.91% | 10 | 1.57% |
+| 4 | 4.18% | ≥ 10.3 | 1.5%（地板） |
+
+1.5% 的地板在 $t = \ln(1.5/8) / \ln 0.85 \approx 10.3$ 年时碰到。
+
+<Box kind="math" title="为什么已经过了将近 6 年，通胀率却只降到“第 5 年”的水平">
+
+这里的“年”不是日历年，而是**按 slot 数折算的年**：协议假设每个 slot 400 毫秒，一年 = 78,892,314.984 个 slot。可是 2021–2025 年间，实际的 slot 普遍比 400 毫秒慢，于是日历过了一年，“slot 年”还不到一年。
+
+从当前通胀率倒推：$8\% \times 0.85^{t} = 3.504\%$，得 $t = \ln(3.504/8)/\ln 0.85 \approx 5.08$ 个“slot 年”；而日历上已经过去约 5.86 年。
+
+2026 年 slot 缩短时（14.1 节），协议同比例调大了“每年的 slot 数”（200 毫秒时每年 157,784,629.968 个 slot），保证通胀按真实时间的速度不变，不会因为 slot 变快而突然加速下降。
+
+</Box>
+
+### 改时间表的几次投票
+
+通胀发多少，直接决定质押者赚多少、不质押者被稀释多少，是社区争议最大的话题之一：
+
+<Box kind="asof" date="2026-12" source="SolanaFloor（2025-03）；Decrypt（2026-08-28）；SIMD-0550 文本（状态：Review）；本书用公共 RPC 查 getInflationGovernor，taper 仍为 0.15">
+
+- **SIMD-0228**（按质押率自动调节通胀的“市场化发行”）：2025-03 治理投票，约 61.4% 赞成（只算“赞成 + 反对”，不计弃权），没达到 2/3 门槛，**未通过**。
+- **SIMD-0550**（把每年降幅从 15% 加倍到 30%）：2026-08-28 作为 Solana 第一批链上治理投票之一（SGP-0002）以约 67.0% 赞成**通过**（按同篇报道里 SGP-0003 的口径推断，这个百分比把弃权也算进了分母；只算赞成和反对约为 72.7%。和上面 SIMD-0228 的口径不同，两个数不能直接比）。按它，通胀将在 2029 年左右就降到 1.5%（原计划约 2032 年）。截至 2026-12-21 主网参数里每年降幅**仍是 15%**，它还要等另一项前置改动（SIMD-0607，整数化的通胀计算）先上线。
+
+</Box>
+
+如果从现在的 3.5% 开始改成每年降 30%：一年后约 2.45%，两年后约 1.72%，第三年就碰到 1.5% 的地板。
+
+## 新币发给谁
+
+**几乎全部发给质押者**（基金会份额已为 0）。每个 epoch 结束时，按每个质押账户“质押了多少、它委托的验证者投票表现如何”分配，验证者先抽佣金，剩下的直接加进质押账户（自动复利）。
+
+所以对 SOL 持有者来说：
+
+- **质押**：拿到新币，份额基本不被稀释。
+- **不质押**：总量每年多 3.5%，你的份额每年被稀释约 3.5%。
+
+<Box kind="intuition" title="名义收益 ≈ 通胀率 ÷ 质押率">
+
+全网一年新发约 $3.504\% \times 6.396\text{ 亿} \approx 2{,}240$ 万 SOL，分给 4.135 亿质押的 SOL：
+
+$$
+\frac{3.504\%}{64.6\%} \approx 5.4\%\ \text{（扣佣金前）}.
+$$
+
+扣掉验证者佣金、加上一点 MEV 小费，质押者拿到的名义年化大约是 **5% 多**（Solana Compass 2026-11 给出约 5.1%）。但别忘了通胀本身在稀释：相对于“占全网 SOL 的份额”，质押者每年的真实增长只有约 $(1 + 5.4\%) / (1 + 3.5\%) - 1 \approx 1.8\%$；不质押者则每年损失约 3.4%（$1 - 1/1.035$）。
+
+</Box>
+
+## 怎样质押：委托
+
+普通人不用自己运行验证者（14.1 节说过那要机房级服务器），而是把 SOL **委托**（delegate）给一个验证者：
+
+<Flow
+  width={500} height={420}
+  caption="委托质押：你创建一个质押账户（又一种账户，所有者是质押程序），把它委托给某个验证者的投票账户。SOL 始终在你的质押账户里，验证者动不了；它只获得“按这么多质押投票”的权重。每个 epoch 末，奖励加回你的质押账户。"
+  nodes={[
+    { id: "you", x: 140, y: 0, w: 220, label: "你的钱包", sub: "持有 SOL" },
+    { id: "sa", x: 140, y: 110, w: 220, label: "质押账户", sub: "你控制；不是验证者的钱", tone: "def" },
+    { id: "va", x: 140, y: 220, w: 220, label: "验证者的投票账户", sub: "获得投票权重、抽佣金", tone: "accent" },
+    { id: "rw", x: 140, y: 340, w: 220, label: "每个 epoch 的奖励", sub: "通胀 + 部分出块收入", tone: "def" },
+  ]}
+  edges={[
+    { from: "you", to: "sa", label: "存入" },
+    { from: "sa", to: "va", label: "委托" },
+    { from: "va", to: "rw", label: "投票表现" },
+    { from: "rw", to: "sa", label: "自动复利", dashed: true },
+  ]}
+/>
+
+几个关键规则：
+
+- **按 epoch 生效。** 委托在下一个 epoch 开始时生效（“预热”），解除委托也要等当前 epoch 结束（“冷却”），之后才能取回。epoch 以前约 2 天，2026-10 slot 降到 200 毫秒后约 **1 天**。
+- **全网进出有上限。** 每个 epoch 新生效或解除的质押，最多占全网活跃质押的 **9%**（2024-01 起，之前是 25%），防止质押突然大进大出。和以太坊的退出队列（[11.7 节](../../11-ethereum-pos/07-deposits-exits/)）思路一样，只是平时几乎感觉不到排队。
+- **钱一直是你的。** 验证者无法转走你的 SOL；它表现差，你随时可以解除委托、换一个。
+
+## 收益来自哪里
+
+| 来源 | 怎么到质押者手里 | 大小（截至 2026-12） |
+|---|---|---|
+| 通胀增发 | 协议按质押和投票表现自动分配，验证者先抽佣金 | 主要部分，约 4.9–5.4% |
+| 手续费 | 基础费一半 + 优先费全部先给**领导者**（14.6 节）；协议层还不会自动分给委托人（SIMD-0123 尚未激活），只有部分验证者自愿分享 | 视验证者而定 |
+| MEV 小费 | 运行 Jito 客户端的验证者，小费按 Jito 的规则分给它的质押者（扣除佣金和 Jito 的抽成） | 约 0.1% |
+
+<Box kind="asof" date="2026-12" source="Solana Compass“How does Solana staking work”（页面 2026-11-23 更新；图表实时数据取 epoch 1119，约 2026-12-20：通胀部分 4.95%、MEV 0.10%）；SIMD-0123（状态：Review）">
+
+不同验证者的佣金差别很大（0%、5% 最常见，也有收 100% 的），实际收益差可达 1 个百分点以上。挑验证者时看三样：佣金、是否经常失联、是否分享出块收入和 MEV。
+
+</Box>
+
+## 流动性质押（LST）
+
+质押后的 SOL 要冷却才能取回，也不能拿去 DeFi 里用。**流动性质押代币**（LST，liquid staking token）解决这个问题：你把 SOL 存进一个质押池，池子替你委托给一批验证者，给你一个代表份额的代币（如 jitoSOL、mSOL、bnSOL），它的价值随质押奖励慢慢上涨，可以随时在 DEX 上卖掉，也能存进 Kamino 之类的借贷协议当抵押品。
+
+<Box kind="asof" date="2026-12" source="Solana Compass（2026-11-23，约 11%）；Datawallet（2025 年四季度，约 17.6%）">
+
+流动性质押占全部质押 SOL 的比例，不同来源和口径给出约 **11%**（Solana Compass，2026-11）到约 **17%**（Datawallet，2025 年四季度）；最大的是 jitoSOL。LST 的机制和风险（合约风险、脱锚、再质押）放在[第 24 章](../../../protocols/24-staking-restaking/)。
+
+</Box>
+
+<Box kind="pitfall" title="没有罚没，不等于没有风险">
+
+Solana 协议层截至 2026-12 没有罚没（14.5 节），委托人不会因为验证者作恶被没收本金。但仍然可能：验证者经常掉线，你少拿奖励；验证者突然把佣金调到 100%，你一个 epoch 的奖励被拿光（所以要盯着）；通过 LST 质押时，承担质押池合约本身的风险。
+
+</Box>
+
+## 自测
+
+**1.** 按 $8\% \times 0.85^t$，第 4 年的通胀率是多少？如果 $t$ 一直按日历年计算，2026-12（约 5.86 年）应该是多少？实际是多少，为什么不同？
+
+<Reveal>
+
+第 4 年：$8\% \times 0.85^4 \approx 4.18\%$。按日历 5.86 年：$8\% \times 0.85^{5.86} \approx 3.09\%$。实际约 3.50%，对应约 5.08 个“slot 年”。因为协议按 slot 数（假设每个 400 毫秒）折算年数，而 2021–2025 年实际的 slot 普遍比 400 毫秒慢，所以“slot 年”走得比日历慢，通胀降得也慢。
+
+</Reveal>
+
+**2.** 质押率从 64.6% 降到 50%，通胀率不变（3.504%），扣佣金前的名义收益大约变成多少？
+
+<Reveal>
+
+$3.504\% / 50\% \approx 7.0\%$。新币总量不变，分给更少的质押者，每份就多。这也是 SIMD-0228 想做的事的反面：它想让通胀随质押率自动调整。
+
+</Reveal>
+
+**3.** 你今天发起解除委托，最快什么时候能把 SOL 取回钱包？在这期间还有收益吗？
+
+<Reveal>
+
+要等当前 epoch 结束（冷却），之后才能提取；截至 2026-12 一个 epoch 约 1 天，所以通常一天左右（如果全网同时解除的质押超过 9% 的上限，会分几个 epoch 慢慢解除）。取回钱包之后，这些 SOL 就不再有质押收益。
+
+</Reveal>
+
+<Box kind="summary">
+
+SOL 没有总量上限，年通胀率按 $\max(8\% \times 0.85^t, 1.5\%)$ 下降，$t$ 按 slot 折算，截至 2026-12 约 3.50%，总量约 6.40 亿、质押约 4.13 亿（64.6%）；新币几乎全给质押者，名义年化约 5% 多，不质押者每年被稀释约 3.5%；普通人把 SOL 委托给验证者，按 epoch（现约 1 天）生效和解除，每 epoch 进出不超过全网质押的 9%；把降幅加倍到 30% 的 SIMD-0550 已于 2026-08 投票通过但截至 2026-12 未生效；流动性质押约占 11%–17%（第 24 章）。
+
+</Box>
+
+## 来源与延伸阅读
+
+- Solana 文档，“Inflation Schedule”与“Staking”：[docs.anza.xyz/implemented-proposals/ed_overview/ed_validation_client_economics/ed_vce_state_validation_protocol_based_rewards](https://docs.anza.xyz/implemented-proposals/ed_overview/ed_validation_client_economics/ed_vce_state_validation_protocol_based_rewards)、[solana.com/staking](https://solana.com/staking)
+- Decrypt，“Solana Disinflation Vote Passes”（2026-08-28）：[decrypt.co/376825/solana-sol-disinflation-vote-passes](https://decrypt.co/376825/solana-sol-disinflation-vote-passes)；SIMD-0550：[github.com/solana-foundation/…/0550-double-disinflation.md](https://github.com/solana-foundation/solana-improvement-documents/blob/main/proposals/0550-double-disinflation.md)
+- SolanaFloor，“SIMD-0228 Rejected”（2025-03）：[solanafloor.com/news/simd-0228-rejected-biggest-crypto-governance-vote-ever](https://solanafloor.com/news/simd-0228-rejected-biggest-crypto-governance-vote-ever)
+- Solana Compass，“How does Solana staking work”（2026-11 更新）：[solanacompass.com/staking/how-does-solana-staking-work](https://solanacompass.com/staking/how-does-solana-staking-work)

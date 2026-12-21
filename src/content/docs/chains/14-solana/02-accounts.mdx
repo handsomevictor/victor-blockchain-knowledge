@@ -1,0 +1,218 @@
+---
+title: 14.2　账户模型：一切都是账户
+description: Solana 的全部状态是一张“地址 → 账户”的大表。每个账户有余额、数据、所有者三样主要东西；只有所有者程序能改它的数据。程序（合约）本身不存状态，数据放在别的账户里。你持有的每一种代币都是一个单独的代币账户，开户要存一笔“免租押金”，关户全额退回；截至 2026-12 一个代币账户押约 0.00075 SOL（2026-09 之前约 0.002 SOL）。PDA 是由程序推出来、没有私钥的地址。
+sidebar:
+  label: 14.2　账户模型
+  order: 2
+---
+import Box from "~/components/Box.astro";
+import Reveal from "~/components/Reveal.astro";
+import Flow from "~/components/diagram/Flow.astro";
+import Widget from "~/components/Widget.astro";
+import RentCalc from "~/widgets/rent/RentCalc.svelte";
+
+## 一张巨大的表
+
+你用 Phantom 收一个从没拿过的新币，钱包常常提示“需要创建代币账户，约 0.002 SOL”（2026-09 之后更少）。为什么收个币还要“开户”？答案在 Solana 记账的方式里。
+
+想象一个巨大的保险柜大厅，每个柜子有一个编号（**地址**，32 字节），柜子里放着三样主要东西：
+
+<Box kind="definition" title="账户（account）的主要字段">
+
+| 字段 | 大白话 | 例子 |
+|---|---|---|
+| lamports | 柜子里有多少 SOL（1 SOL = 10⁹ lamports） | 15 亿 lamports = 1.5 SOL |
+| data | 一段字节，存什么由所有者决定 | 代币账户里存“哪种币、归谁、有多少” |
+| owner（所有者） | **哪个程序**有权改这个柜子 | 你的钱包账户归“系统程序”管 |
+| executable | 这个柜子里是不是一段程序 | 程序账户为“是” |
+
+</Box>
+
+Solana 的**全部状态**就是这样一张“地址 → 账户”的大表。你的钱包、你持有的每一种代币、每一个 DEX 池子、每一个程序本身，都是表里的一个账户。所以官方文档的第一句话就是：**一切都是账户**。
+
+## 所有者规则：谁能动柜子
+
+每个账户都有一个 owner，它是一个**程序**的地址。规则只有两条：
+
+1. **只有所有者程序能改账户的 data，也只有它能从账户里扣 lamports。**
+2. **任何人都能往账户里加 lamports**（转账给它）。
+
+你的钱包账户（Phantom 里那个地址）的所有者是**系统程序**（System Program）。系统程序的代码规定：要从这个账户转走 SOL，必须有这个地址对应私钥的签名。地址本身就是你的 Ed25519 公钥（[5.3 节](../../../foundations/05-keys-addresses-wallets/03-ethereum-and-others/)）。
+
+## 程序没有自己的状态
+
+这是 Solana 和以太坊最大的区别。
+
+- **以太坊**：合约是一个账户，里面**既有代码又有存储**。“你有多少 USDC”记在 USDC 合约自己的存储里，是它那张“地址 → 余额”的表（[10.2 节](../../10-ethereum/02-accounts-state/)）。
+- **Solana**：程序账户**只放代码**，不放任何会变的数据。数据都放在**别的账户**里，这些账户的 owner 是这个程序。
+
+用代币来看，差别最清楚：
+
+<Flow
+  width={500} height={560}
+  caption="上：以太坊，每个代币是一个合约，余额表在合约自己的存储里（10.2 节）。下：Solana，所有普通代币共用同一个 Token 程序（只有代码）；每种代币有一个铸造账户（mint）；每个人持有的每种币，都是一个单独的代币账户，所有者都是 Token 程序。"
+  nodes={[
+    { id: "e", x: 0, y: 0, w: 500, h: 40, label: "以太坊", tone: "ghost" },
+    { id: "ec", x: 0, y: 60, w: 200, label: "USDC 合约", sub: "代码 + 存储" },
+    { id: "es", x: 300, y: 60, w: 200, label: "存储里的余额表", sub: "Alice: 100，Bob: 50 …", tone: "def" },
+    { id: "s", x: 0, y: 170, w: 500, h: 40, label: "Solana", tone: "ghost" },
+    { id: "tp", x: 140, y: 230, w: 220, label: "Token 程序", sub: "只有代码，所有代币共用", tone: "accent" },
+    { id: "mint", x: 140, y: 340, w: 220, label: "USDC 铸造账户（mint）", sub: "总量、小数位、铸币权", tone: "def" },
+    { id: "a", x: 0, y: 460, w: 230, label: "Alice 的 USDC 账户", sub: "余额 100", tone: "def" },
+    { id: "b", x: 270, y: 460, w: 230, label: "Bob 的 USDC 账户", sub: "余额 50", tone: "def" },
+  ]}
+  edges={[
+    { from: "ec", to: "es", label: "自己的存储" },
+    { from: "tp", to: "mint", label: "所有者" },
+    { from: "mint", to: "a", label: "哪种币", dashed: true },
+    { from: "mint", to: "b", dashed: true },
+  ]}
+/>
+
+（图里没有画出来的是：Alice、Bob 的代币账户的 owner 也是 Token 程序；代币账户的数据里另记着“这些币归谁”，也就是 Alice、Bob 的钱包地址。）
+
+为什么要这么拆？两个好处：
+
+- **一份代码，大家共用。** 绝大多数代币都用同一个 Token 程序，不必每发一个币就部署一份新合约，也就少了很多“每个代币合约自己写出 bug”的风险。
+- **为并行执行铺路。** Alice 转 USDC 只改 Alice 和收款人的代币账户，Carol 转 USDC 改的是另外两个账户；两笔交易碰不到同一个柜子，就能同时执行（14.3 节）。在以太坊上，所有 USDC 转账都要改同一个合约的存储。
+
+## 你的代币为什么要“开户”
+
+既然每个人持有的每种币都是一个单独的账户，那么**你第一次收某种币时，这个账户还不存在，得先创建它**。创建账户要做两件事：
+
+1. 在全网每个验证者的“大表”里多占一行（一个代币账户的数据是 **165 字节**）；
+2. 往这个新账户里存够一笔 **免租押金**（rent-exempt minimum），否则创建失败。
+
+<Box kind="definition" title="关联代币账户（ATA）">
+
+“钱包地址 + 代币种类”唯一对应的那个默认代币账户。它的地址是从“你的钱包地址、Token 程序、这种币的 mint 地址”算出来的（用下面讲的 PDA 方法），所以**任何人都能算出你的 USDC 账户在哪**，不用问你。钱包、DEX 给你转币时，都往这个地址转；如果它还不存在，就由发起交易的一方顺手创建，并垫付押金。
+
+</Box>
+
+这就是你在 Phantom、Jupiter、pump.fun 上第一次买某个币时，手续费里多出来的那一小笔：**不是手续费，是押金**。把这个代币全部卖掉后，钱包里常有“关闭空的代币账户、取回 SOL”的功能，押金**全部退回**。
+
+## 免租押金怎么算
+
+为什么要押金？因为你写进账户的每个字节，**全网每个验证者都要一直存着**。押金让“占用存储”有成本，防止有人免费塞满所有人的硬盘；而它又是可退的，你不用了就还给你。
+
+$$
+\begin{aligned}
+\text{最低余额} &= (128 + \text{数据字节数}) \\
+&\quad \times \text{每字节价格}
+\end{aligned}
+$$
+
+（单位都是 lamports。）
+
+这里的 128 是每个账户的“账户头”开销（地址、所有者、余额等元数据），不管数据多大都要算上。
+
+一个代币账户，按截至 2026-12 的价格（每字节 2575 lamports）：
+
+$$
+\begin{aligned}
+(128 + 165) \times 2575 &= 293 \times 2575 \\
+&= 754{,}475 \text{ lamports} \\
+&\approx 0.00075 \text{ SOL}.
+\end{aligned}
+$$
+
+按 2026-09 之前的价格（每字节 6960 lamports），同一个账户要 $293 \times 6960 = 2{,}039{,}280$ lamports，约 **0.00204 SOL**。这就是你印象里“开个代币账户要 0.002 SOL”的来源。
+
+<Box kind="asof" date="2026-12" source="SIMD-0194、SIMD-0437；本书用公共 RPC 节点的 getMinimumBalanceForRentExemption 查得 165 字节 → 754,475 lamports（2026-12-21）">
+
+- 以前的写法是“每字节每年 3480 lamports，存够 **2 年**的租金就免租”，$3480 \times 2 = 6960$。2026 年 SIMD-0194 把它合并成一个参数“每字节价格”= 6960。
+- **SIMD-0437** 分五步下调这个价格：6333（2026-09-03）→ 5080（2026-09-11）→ **2575（2026-12-09 起，当前）** → 1322 → 696。后两步截至 2026-12 **尚未激活**，每一步都要先评估“存储会不会涨得太快”。
+- 旧账户不受影响，只是现在允许把多余的部分取出来；关掉旧账户时，当初存的全部押金都退回。
+
+</Box>
+
+<Widget title="免租押金计算器" desc="点一个常见账户，或输入数据大小（字节）；切换“每字节价格”看 2026 年几次下调的效果。下方可以算开了很多个账户一共押着多少 SOL。SOL 美元价是可调的假设值，不是行情。">
+  <RentCalc client:visible />
+</Widget>
+
+<Box kind="intuition" title="“租金”这个名字从哪来">
+
+早期 Solana 真的会按时间向余额不够的账户“收租”，扣到零就把账户删掉。后来收租机制取消了，只剩下一条规则：**新账户必须一次存够押金**。所以今天说的“租金”，实际上是押金。
+
+</Box>
+
+## PDA：程序“持有”的地址
+
+DEX 的池子里放着大家的币，这些币总得放在某个代币账户里，而且**只能由 DEX 程序按规则转出**，任何人（包括 DEX 的开发者）都不能拿私钥直接转走。怎么做到？
+
+答案是**程序派生地址**（PDA，Program Derived Address）：用“程序的地址 + 几段自选的字节”做哈希，算出一个地址。（这几段字节官方叫 seeds，和钱包的助记词种子毫无关系，也不是秘密，通常就是“pool”这样的字符串加上两种币的 mint 地址。）
+
+<Flow
+  width={460} height={300}
+  caption="PDA 的来历：程序地址加上几段公开的字节，哈希出一个地址。这个地址特意选成“不在 Ed25519 曲线上”的点，所以世上不存在对应的私钥；只有那个程序能在运行时替它“签字”。"
+  nodes={[
+    { id: "p", x: 0, y: 0, w: 200, label: "程序地址", sub: "例如某个 DEX 程序" },
+    { id: "s", x: 260, y: 0, w: 200, label: "几段公开的字节", sub: "如 “pool” + 两个 mint" },
+    { id: "h", x: 130, y: 115, w: 200, label: "哈希（SHA-256）", sub: "必要时换个附加字节重试", tone: "def" },
+    { id: "pda", x: 130, y: 230, w: 200, label: "PDA", sub: "不在曲线上 → 没有私钥", tone: "accent" },
+  ]}
+  edges={[
+    { from: "p", to: "h" },
+    { from: "s", to: "h" },
+    { from: "h", to: "pda" },
+  ]}
+/>
+
+两个关键性质：
+
+- **没有私钥。** 普通地址是 Ed25519 曲线上的一个点（公钥）。PDA 特意挑了一个**不在曲线上**的 32 字节值（算出来恰好在曲线上，就换一个附加字节重算），所以不存在能为它签名的私钥。只有生成它的程序，在执行时可以声明“我替这个 PDA 签字”。这和以太坊“合约地址没有私钥”（10.2 节）是同一个思想。
+- **任何人都能算出来。** 输入是公开的，谁都能算出“这个 DEX 的 SOL/USDC 池子账户在哪”。前面的关联代币账户（ATA）就是一种 PDA。
+
+## Token-2022
+
+Solana 上的代币有两个官方程序：
+
+- **Token 程序**（SPL Token）：最早的那一个，绝大多数老代币（包括 USDC、USDT）都用它。
+- **Token-2022**（也叫 Token Extensions）：新一代，兼容老的功能，另外可以按需启用“扩展”：转账自动收手续费、计息、保密转账（金额加密）、转账时调用一段自定义检查（transfer hook）、把名称图标等元数据直接写进 mint 等。
+
+启用的扩展会让账户变大，押金也随之变多；例如 Token-2022 的关联代币账户固定带一个“所有者不可更改”的扩展，是 170 字节。
+
+<Box kind="pitfall" title="“钱包”和“账户”不是一回事">
+
+在 Solana 上，“钱包”通常指你的一把密钥（一个地址）。这个地址本身是一个账户（放 SOL），你持有的每种代币又各是一个代币账户。所以一个钱包名下可能有几十个账户；区块浏览器里看你的地址，“Tokens”页列出的就是它们。
+
+</Box>
+
+## 自测
+
+**1.** 以太坊上“Alice 有 100 USDC”记在哪里？Solana 上记在哪里？这种区别对并行执行有什么好处？
+
+<Reveal>
+
+以太坊：记在 USDC 合约自己的存储里，是“地址 → 余额”表中的一行。Solana：记在一个单独的代币账户里（Alice 的 USDC 账户），owner 是 Token 程序，数据里写着 mint 是 USDC、归 Alice、余额 100。好处是不同人的转账改的是不同的账户，互不冲突，可以同时执行；以太坊上所有 USDC 转账都要改同一个合约的存储。
+
+</Reveal>
+
+**2.** 按截至 2026-12 的参数，创建一个 82 字节的 mint 账户最少要存多少 lamports？2026-09 之前要多少？这笔钱还能拿回来吗？
+
+<Reveal>
+
+现在：$(128 + 82) \times 2575 = 210 \times 2575 = 540{,}750$ lamports，约 0.00054 SOL。之前：$210 \times 6960 = 1{,}461{,}600$ lamports，约 0.00146 SOL。这是押金，不是手续费：关闭账户时全额退回。
+
+</Reveal>
+
+**3.** 为什么 DEX 池子里的币不会被开发者用私钥直接转走？
+
+<Reveal>
+
+池子的代币账户归一个 PDA 控制。PDA 由“程序地址 + 公开的字节”哈希得到，并且特意选成不在 Ed25519 曲线上，所以世上不存在对应的私钥，任何人都签不出它的转账；只有 DEX 程序在执行时能替它签字，而程序只按自己的代码规则转钱。（前提是程序本身没有留后门；如果程序可升级，升级权限在谁手里同样重要，见[第 29 章](../../../protocols/29-security-lessons/)。）
+
+</Reveal>
+
+<Box kind="summary">
+
+Solana 的状态是一张“地址 → 账户”的大表，每个账户有余额、数据和所有者，只有所有者程序能改数据；程序只放代码，数据放在别的账户里，所以每个人持有的每种币都是一个单独的代币账户（165 字节）。开户要存免租押金：(128 + 字节数) × 每字节价格，截至 2026-12 为每字节 2575 lamports（一个代币账户约 0.00075 SOL，2026-09 之前约 0.002 SOL），关户全额退回；PDA 是程序推出来、不在曲线上、没有私钥的地址。
+
+</Box>
+
+## 来源与延伸阅读
+
+- Solana 文档，“Accounts”与“Program Derived Address”：[solana.com/docs/core/accounts](https://solana.com/docs/core/accounts)、[solana.com/docs/core/pda](https://solana.com/docs/core/pda)
+- Solana 文档，“Tokens on Solana”与“Token Extensions”：[solana.com/docs/tokens](https://solana.com/docs/tokens)
+- SIMD-0437，“Incrementally Reduce lamports_per_byte to 696”：[github.com/solana-foundation/…/0437-incremental-rent-reduction.md](https://github.com/solana-foundation/solana-improvement-documents/blob/main/proposals/0437-incremental-rent-reduction.md)；SIMD-0194：[…/0194-deprecate-rent-exemption-threshold.md](https://github.com/solana-foundation/solana-improvement-documents/blob/main/proposals/0194-deprecate-rent-exemption-threshold.md)
+- Solana Compass，“SIMD-0437 Step 1 Goes Live”（2026-09-03）：[solanacompass.com/news/…](https://solanacompass.com/news/simd-0437-step-1-goes-live-on-solana-mainnet-beginning-a-five-phase-rent-reduction)

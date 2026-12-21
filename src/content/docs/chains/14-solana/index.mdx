@@ -5,8 +5,72 @@ sidebar:
   order: 0
 ---
 import BlockHeader from "~/components/BlockHeader.astro";
-import { Aside } from "@astrojs/starlight/components";
+import Flow from "~/components/diagram/Flow.astro";
+import Box from "~/components/Box.astro";
 
 <BlockHeader height={14} />
 
-<Aside type="note" title="写作中">本章正在编写，敬请期待。</Aside>
+你在 Phantom 里换币，点完确认一眨眼就到账，手续费不到一美分；可第一次买某个 meme 币时，钱包又说要“创建代币账户”、多付一点 SOL；碰上热门项目开盘，交易一直转圈、最后“过期”；早几年它还动不动就宕机。这些现象背后是同一套设计。
+
+这一章回答一个问题：**Solana 凭什么能做到亚秒级出块和高吞吐？** 答案不是某一个“黑科技”，而是一整套互相配合的设计：一份全局账本、事先声明读写账户从而多核并行、没有内存池而直接把交易发给下一任领导者、把区块切碎了扩散、按账户分开竞价的手续费，以及 2026 年换上的新共识 Alpenglow。每一节都会和以太坊（第 10–13 章）对照着讲。
+
+## 本章地图
+
+<Flow
+  width={500} height={820}
+  caption="14.1 讲总路线和系统全貌；14.2、14.3 讲“账本里有什么、交易怎样并行改它”，是理解后面一切的基础；14.4、14.5 讲“谁出块、怎样传播、怎样确认”；14.6 讲钱：手续费与计算单元（它直接建立在 14.3 的“事先声明读写账户”之上）；14.7 讲 SOL 本身：发行与质押；14.8 回顾历次宕机、客户端，并预告生态各章。"
+  nodes={[
+    { id: "s1", x: 140, y: 0, w: 220, label: "14.1 设计哲学", sub: "一份账本、硬件扩容", tone: "accent" },
+    { id: "s2", x: 0, y: 115, w: 230, label: "14.2 账户模型", sub: "一切都是账户、押金、PDA", tone: "def" },
+    { id: "s3", x: 270, y: 115, w: 230, label: "14.3 交易与并行", sub: "Sealevel、过期、失败", tone: "def" },
+    { id: "s4", x: 0, y: 260, w: 230, label: "14.4 时间与出块", sub: "PoH、领导者、Turbine" },
+    { id: "s5", x: 270, y: 260, w: 230, label: "14.5 共识与确认", sub: "TowerBFT → Alpenglow" },
+    { id: "s6", x: 140, y: 400, w: 220, label: "14.6 手续费", sub: "CU、优先费、本地费用市场", tone: "accent" },
+    { id: "s7", x: 140, y: 530, w: 220, label: "14.7 SOL 发行与质押", sub: "通胀、委托、LST" },
+    { id: "s8", x: 140, y: 660, w: 220, label: "14.8 稳定性与客户端", sub: "宕机史、Firedancer、生态", tone: "warn" },
+  ]}
+  edges={[
+    { from: "s1", to: "s2" },
+    { from: "s1", to: "s3" },
+    { from: "s2", to: "s3" },
+    { from: "s2", to: "s4" },
+    { from: "s3", to: "s5" },
+    { from: "s4", to: "s5" },
+    { from: "s5", to: "s6" },
+    { from: "s6", to: "s7" },
+    { from: "s7", to: "s8" },
+  ]}
+/>
+
+## 本章各节
+
+1. [设计哲学：把一条链做成一台快机器](01-design/)：单一全局状态、不分片不靠 L2；系统结构图；与以太坊路线对比；验证者硬件；slot 降到 200 毫秒；实测吞吐
+2. [账户模型：一切都是账户](02-accounts/)：余额、数据、所有者；程序无状态；代币账户与 ATA；免租押金（为什么开代币账户要付一点 SOL）；PDA；Token-2022（含组件 **免租押金计算器**）
+3. [交易与并行执行：Sealevel](03-sealevel/)：交易的结构；事先声明读写账户；按冲突分批并行；热点账户；最近区块哈希与过期；交易失败与“blockhash not found”（含组件 **Sealevel 并行调度器**）
+4. [时间与出块：PoH、领导者、Gulf Stream、Turbine](04-poh-leaders/)：哈希链当钟，产生顺序、验证并行；PoH 退出共识；领导者轮换；没有内存池；碎片化广播；QUIC 与按质押分带宽（含组件 **PoH 哈希链演示**）
+5. [共识与确认：从 TowerBFT 到 Alpenglow](05-consensus/)：锁定翻倍的 TowerBFT；Votor 的 80% / 60%；processed、confirmed、finalized；没有罚没时靠什么约束
+6. [手续费、计算单元与本地费用市场](06-fees/)：基础费与优先费；CU 上限；钱去了哪里；本地费用市场；Jito 小费；交易为什么会卡（含组件 **Solana 手续费计算器**）
+7. [SOL 的发行与质押](07-sol-staking/)：通胀时间表与治理投票；新币给谁；委托质押与 epoch；收益来源；流动性质押
+8. [稳定性、客户端与生态](08-stability-clients/)：历次停摆与修补；Agave、Jito、Firedancer；客户端多样性；生态一览
+
+<Box kind="intuition" title="这一章和前后章节的关系">
+
+地址就是 Ed25519 公钥在[第 5.3 节](../../foundations/05-keys-addresses-wallets/03-ethereum-and-others/)，Ed25519 签名在[第 6.6 节](../../foundations/06-signatures/06-across-chains/)，哈希链在[第 3.5 节](../../foundations/03-hashes-merkle/05-hash-chain/)；Alpenglow 的门槛与罚没现状在[第 9.6 节](../../foundations/09-consensus-theory/06-sybil-vs-consensus/)先讲过；以太坊的账户、gas、EIP-1559 在[第 10 章](../10-ethereum/)；Jito 与 BAM 在[第 12.7 节](../12-mev-pbs/07-other-chains/)；“两条扩容路线”在[第 13.1 节](../13-scaling-l2/01-why-slow/)。
+
+另一条“把 L1 做快”的链在[第 15 章 Hyperliquid](../15-hyperliquid/)；Solana 上的应用：代币经济[第 19 章](../../protocols/19-tokens-tokenomics/)、Jupiter 和 Raydium 等 DEX [第 20 章](../../protocols/20-dex/)、Kamino 借贷[第 22 章](../../protocols/22-lending/)、LST 与 Jito 质押[第 24 章](../../protocols/24-staking-restaking/)、pump.fun [第 26 章](../../protocols/26-meme-launchpads/)、自己写一个 Solana 程序[第 28 章](../../protocols/28-build-a-dapp/)。
+
+</Box>
+
+<Box kind="asof" date="2026-12" source="见各节时效框与来源">
+
+Solana 2026 年变化很大：slot 从 400 毫秒降到 200 毫秒（10 月）、共识换成 Alpenglow 的 Votor（10-21）、投票不再上链、免租押金分步下调（9 月起）、区块上限多次调整、新增 v1 交易格式。网上很多资料还是旧数字；本章的数字以 2026-12 为准，旧值会注明。
+
+</Box>
+
+## 前置知识
+
+- [第 3.5 节](../../foundations/03-hashes-merkle/05-hash-chain/)：哈希链（PoH 的基础）。
+- [第 9 章](../../foundations/09-consensus-theory/)：法定人数、PoS 与 BFT、Alpenglow 门槛。
+- [第 10 章](../10-ethereum/)：[账户与状态](../10-ethereum/02-accounts-state/)、[gas 与手续费](../10-ethereum/04-gas/)（本章处处拿来对比）。
+- [第 12 章](../12-mev-pbs/)：排序权与 MEV。
+- [第 13.1 节](../13-scaling-l2/01-why-slow/)：链为什么慢、两条扩容路线。

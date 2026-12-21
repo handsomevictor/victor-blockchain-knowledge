@@ -1,0 +1,243 @@
+---
+title: 14.4　时间与出块：PoH、领导者、Gulf Stream、Turbine
+description: 历史证明（PoH）是一条一刻不停的 SHA-256 哈希链，产生时只能一步接一步算，验证时却能切开并行算，于是它像一只人人可查的钟；2026-10 Alpenglow 上线后，共识改用本地计时器，PoH 退出了共识，每块只留一个象征性的结束 tick。出块由领导者轮流负责，每人连续 4 个 slot；没有公共内存池，交易直接发给即将上任的领导者（Gulf Stream）；区块切成小碎片，按树形一层层转发给全网（Turbine）；入口用 QUIC，并按质押分配带宽。
+sidebar:
+  label: 14.4　时间与出块
+  order: 4
+---
+import Box from "~/components/Box.astro";
+import Reveal from "~/components/Reveal.astro";
+import Flow from "~/components/diagram/Flow.astro";
+import Widget from "~/components/Widget.astro";
+import PohChain from "~/widgets/poh/PohChain.svelte";
+
+## 一群没有共同时钟的机器
+
+几百台分布在世界各地的服务器，要轮流出块：“现在轮到谁了？”“上一个领导者是掉线了，还是只是慢？”这些问题都需要**时间**。可是每台机器的时钟都可能不准，也可能被故意调错。
+
+比特币的办法是不要精确时间：区块平均 10 分钟一个，“时间”就是块高（第 8 章）。Solana 想每零点几秒出一个块，必须更细的时间感。它在 2017 年白皮书里提出的答案，就是这条链名字之外最出名的东西：**历史证明**。
+
+## 一条哈希链当作钟
+
+<Box kind="definition" title="历史证明（PoH，Proof of History）">
+
+从一个起点 $h_0$ 出发，不停地做 SHA-256：
+
+$$
+\begin{aligned}
+h_1 &= \mathrm{SHA256}(h_0), \\
+h_2 &= \mathrm{SHA256}(h_1), \\
+&\ \ \vdots \\
+h_n &= \mathrm{SHA256}(h_{n-1}).
+\end{aligned}
+$$
+
+每算一步，计数器加一。计数器就是这只钟的“读数”。
+
+</Box>
+
+为什么它能当钟？因为 [3.5 节](../../../foundations/03-hashes-merkle/05-hash-chain/)讲过的性质：想得到 $h_n$，**只能**先算出 $h_{n-1}$，没有任何捷径，也没法分给多个核一起算。所以“我拿出了第 2,000,000 个哈希”就证明“我实打实地连续算了 200 万步”，而在给定的硬件上，这需要一段确定的真实时间。
+
+在 2026-10 Alpenglow 上线之前（见本节后面的时效框），按 Agave 的参数，PoH 每秒大约算 **1000 万次** SHA-256：每个 slot 分成 64 个“tick”；slot 为 200 毫秒时每个 tick 31,250 次哈希，一个 slot 就是 200 万次（400 毫秒时每 tick 62,500 次，速度相同）。
+
+## 往钟里插入事件
+
+光有钟还不够，要把**交易**钉在钟面上。做法是把事件的哈希混进下一步：
+
+$$
+\begin{aligned}
+h_{n} = \mathrm{SHA256}\big(&h_{n-1} \\
+&\|\ \mathrm{SHA256}(\text{交易})\big).
+\end{aligned}
+$$
+
+（$\|$ 表示把两段字节首尾拼接起来。）
+
+这样，之后所有的哈希都依赖这笔交易：
+
+- **交易一定发生在 $h_n$ 之前**：没有它，算不出后面的链。
+- 如果交易内容里还写着某个更早的哈希 $h_k$（Solana 的“最近区块哈希”就有这个作用），那它一定是在 $h_k$ **之后**才被写出来的。
+
+于是每笔交易都被夹在钟面上的两个刻度之间，任何人都能检查先后顺序。
+
+## 产生要排队，验证能并行
+
+这是 PoH 最巧妙的地方。领导者产生哈希链时只能用一个核一步步算；但它把链**按段记录下来**（每段记下“这段算了几步、算完的哈希是什么”，Solana 叫 entry，条目）。验证者拿到后，**每一段的起点都是已知的**（就是上一段记录的结尾），于是可以把各段分给不同的核同时重算：
+
+<Flow
+  width={500} height={300}
+  caption="领导者必须一步接一步算完整条链（上）；验证者拿到按段记录的结果，把各段分给不同的核同时重算（下）。有 4 个核，验证时间大约是产生时间的 1/4。"
+  nodes={[
+    { id: "g", x: 0, y: 0, w: 500, label: "领导者：h₀ → h₁ → … → h₄₀₀（只能顺序算）", sub: "每隔一段记一个条目", tone: "accent" },
+    { id: "c1", x: 0, y: 140, w: 115, label: "核 1", sub: "h₀ … h₁₀₀", tone: "def" },
+    { id: "c2", x: 128, y: 140, w: 115, label: "核 2", sub: "h₁₀₀ … h₂₀₀", tone: "def" },
+    { id: "c3", x: 256, y: 140, w: 115, label: "核 3", sub: "h₂₀₀ … h₃₀₀", tone: "def" },
+    { id: "c4", x: 385, y: 140, w: 115, label: "核 4", sub: "h₃₀₀ … h₄₀₀", tone: "def" },
+    { id: "ok", x: 150, y: 244, w: 200, label: "四段都对得上 → 通过", tone: "muted" },
+  ]}
+  edges={[
+    { from: "g", to: "c1" },
+    { from: "g", to: "c2" },
+    { from: "g", to: "c3" },
+    { from: "g", to: "c4" },
+    { from: "c2", to: "ok" },
+    { from: "c3", to: "ok" },
+  ]}
+/>
+
+下面的组件用真正的 SHA-256 在你的浏览器里跑一条小 PoH 链。
+
+<Widget title="PoH 哈希链演示" desc="点“算 100 步”让计数器前进（每 100 步自动记一个 tick 条目）；写一笔“交易”插进链里。下方模拟验证者：把条目切给几个核同时重算，比较“产生要算多少步”和“最忙的核要算多少步”。再试试“篡改第一个事件”和“作弊者全部重算”。">
+  <PohChain client:visible />
+</Widget>
+
+## PoH 解决了什么，没解决什么
+
+| | PoH 能做到（2020–2026-10 的设计） | PoH 做不到 |
+|---|---|---|
+| 时间 | 证明“领导者在这两个事件之间至少连续算了这么多步”，大家对时间流逝有共同的参照 | 给出精确的世界时间（快的机器算得快一点） |
+| 出块 | 领导者可以**边算边发**，不用等凑满一个块；下一个领导者不能提前开工，因为它得先算够轮到自己的那段时间 | 决定**哪条分叉算数**：那是共识的工作（14.5 节） |
+| 顺序 | 区块内交易的先后一目了然、可检查 | 决定**谁排前面**：仍由领导者说了算，所以有 MEV（第 12 章） |
+
+<Box kind="pitfall" title="PoH 不是共识机制">
+
+“Solana 用 PoH 共识”是常见的错误说法。PoH 只是一只钟；“谁有资格出块投票”靠的是 PoS（质押加权），“怎样达成一致”靠的是 TowerBFT，现在是 Alpenglow（[9.6 节](../../../foundations/09-consensus-theory/06-sybil-vs-consensus/)、14.5 节）。
+
+</Box>
+
+<Box kind="asof" date="2026-12" source="Helius“Alpenglow: Solana's Great Consensus Rewrite”（2026-10 更新）；Chainstack 文档“Solana Alpenglow consensus”；SIMD-0384 与 Agave poh_recorder.rs（tick_alpenglow）">
+
+**2026-10-21 Alpenglow 上线后，PoH 退出了共识。** 验证者不再靠连续的哈希链判断“该轮到谁、上一个领导者是否超时”，而是每人用**本地计时器**给每个 slot 设截止时间：块没按时到，就投票“跳过”这个 slot。原来“每个 slot 64 个 tick、每个 tick 连续算几万次哈希”的做法也取消了：现在只在每个块的末尾留一个象征性的 tick（只算 1 次哈希，它的哈希就是这个块的区块哈希），验证者也不再校验 tick（SIMD-0384）。PoH 从 2020 年主网上线一直用到 2026-10，它的思想（用可验证的顺序计算记录先后、让领导者流水线式地出块）仍然是理解 Solana 早期设计的钥匙。
+
+</Box>
+
+## 领导者轮换：每人连续 4 个 slot
+
+Solana 每个 slot 只有一个验证者有权出块，叫**领导者**（leader）。
+
+- **轮换表提前公布。** 每个 epoch（432,000 个 slot）开始前，按各验证者的质押比例随机排出整张表：质押占 1% 的验证者，大约分到 1% 的 slot。
+- **每人连续 4 个 slot。** 截至 2026-12，slot 目标 200 毫秒，所以一个领导者一次掌权约 **0.8 秒**（2026-08 之前是 1.6 秒）。
+- **掉线就跳过。** 领导者没按时出块，这个 slot 就空着（skipped slot），下一个领导者接着来。
+
+因为表是提前公布的，**任何人都知道接下来几秒是谁出块**。这一点直接带来了下一个设计。
+
+<Box kind="asof" date="2026-12" source="Solana Compass；Everstake（2026-10-12）；本书抽样（公共 RPC，2026-12-21）">
+
+一个 epoch 固定 432,000 个 slot。slot 400 毫秒时约 2 天；降到 200 毫秒后约 **1 天**（实际平均每 slot 约 216 毫秒，约 26 小时）。质押的生效、解除，以及质押奖励的发放，都以 epoch 为单位（14.7 节）。
+
+</Box>
+
+## Gulf Stream：没有公共内存池
+
+以太坊的交易先进入一个全网共享的**内存池**，等着被建块者挑选（第 12 章）。Solana 没有这样的池子：
+
+<Flow
+  width={500} height={330}
+  caption="Gulf Stream：RPC 节点查轮换表，把交易直接发给当前和接下来几个领导者；没被当前领导者处理的交易，会被转给下一个领导者。没有一个全网可见的“等待区”。"
+  nodes={[
+    { id: "u", x: 0, y: 0, w: 200, label: "你的钱包", sub: "签名后交给 RPC" },
+    { id: "r", x: 0, y: 130, w: 200, label: "RPC 节点", sub: "查轮换表" },
+    { id: "l1", x: 300, y: 0, w: 200, label: "当前领导者", sub: "slot 1–4", tone: "accent" },
+    { id: "l2", x: 300, y: 130, w: 200, label: "下一个领导者", sub: "slot 5–8", tone: "def" },
+    { id: "l3", x: 300, y: 260, w: 200, label: "再下一个", sub: "slot 9–12", tone: "def" },
+  ]}
+  edges={[
+    { from: "u", to: "r" },
+    { from: "r", to: "l1", label: "QUIC" },
+    { from: "r", to: "l2" },
+    { from: "l1", to: "l2", label: "转发", dashed: true },
+    { from: "l2", to: "l3", dashed: true },
+  ]}
+/>
+
+好处是快：领导者一上任，手里已经有一堆等着处理的交易。代价是：
+
+- **没有地方“排队等”。** 领导者处理不过来的交易，过一会儿就被丢掉。拥堵时你的交易可能根本没进任何块，最后过期（14.3 节），而不是像以太坊那样在内存池里挂着。
+- **“公共内存池里看不到你的交易”不等于没人能夹你。** 领导者自己、和领导者合作的人，仍然能看到发给它的交易。Jito 曾经运营过一个对搜索者开放的“内存池”，2024-03 因三明治攻击泛滥而关闭（[12.7 节](../../12-mev-pbs/07-other-chains/)）。
+
+## Turbine：把区块切碎了扩散
+
+领导者每 200 毫秒要把一个块发给全网几千个节点（投票的验证者加上大量不投票的 RPC 节点）。如果自己挨个发，出口带宽会先撑不住。**Turbine** 的办法借鉴了 BitTorrent：
+
+<Flow
+  width={500} height={400}
+  caption="Turbine：区块切成约 1.2 KB 的碎片（shred），每 32 个数据碎片配 32 个纠删码碎片，64 个里收到任意 32 个就能还原；每个碎片沿一棵树扩散，每个节点最多转给 200 个，两层就能覆盖约 4 万个节点。质押多的节点排在离根更近的位置。"
+  nodes={[
+    { id: "l", x: 150, y: 0, w: 200, label: "领导者", sub: "切成碎片 + 纠删码", tone: "accent" },
+    { id: "root", x: 150, y: 110, w: 200, label: "根节点", sub: "每个碎片换一个", tone: "def" },
+    { id: "a", x: 0, y: 220, w: 150, label: "第 1 层", sub: "最多 200 个" },
+    { id: "b", x: 175, y: 220, w: 150, label: "…" },
+    { id: "c", x: 350, y: 220, w: 150, label: "第 1 层", sub: "最多 200 个" },
+    { id: "d", x: 0, y: 330, w: 500, h: 50, label: "第 2 层：每个再转给最多 200 个（约 4 万）", tone: "muted" },
+  ]}
+  edges={[
+    { from: "l", to: "root" },
+    { from: "root", to: "a" },
+    { from: "root", to: "b" },
+    { from: "root", to: "c" },
+    { from: "a", to: "d" },
+    { from: "c", to: "d" },
+  ]}
+/>
+
+- **碎片**（shred）：约 1.2 KB，正好塞进一个网络包。
+- **纠删码**（erasure coding）：一种冗余编码，13.5 节讲 blob 时见过。这里每 32 个数据碎片配 32 个校验碎片，**丢掉一半也能还原**，所以网络偶尔丢包不怕。
+- **每个碎片走一棵不同的树**，领导者的上传负担被所有节点分摊。
+
+<Box kind="asof" date="2026-12" source="Agave 源码（DATA_PLANE_FANOUT = 200；纠删码组 32 + 32）；Helius（2026-10 更新）">
+
+Alpenglow 计划用新的传播协议 **Rotor** 取代 Turbine（每个碎片只经过一层中继）。截至 2026-12，**Rotor 尚未上线**，区块仍由 Turbine 传播。
+
+</Box>
+
+## QUIC 与按质押加权的服务质量
+
+2021–2022 年的几次宕机，起因都是机器人用海量交易把领导者淹没（14.8 节）。当时交易用的是 UDP：发了就不管，领导者没法知道是谁在刷、也没法让对方慢下来。之后几年陆续加上了：
+
+- **QUIC**：一种更现代的网络协议（谷歌提出、后来成为标准，HTTP/3 也用它）。它要先建立连接，领导者知道包从哪来，可以限制每个连接的速度、拒绝滥用者。截至 2026-12，交易只能通过 QUIC 送进领导者，UDP 入口已经关闭。
+- **按质押加权的服务质量**（stake-weighted QoS）：领导者把接收能力按质押比例分给各个验证者，持有 1% 质押的节点大约能占 1% 的通道；没有质押的来源只分到剩下的一小部分。所以大的 RPC 服务商、交易机器人都会和有质押的验证者合作（“staked connection”），让自己的交易优先进门。
+
+<Box kind="intuition" title="把三件事串起来">
+
+轮换表**提前公布** → 交易可以**直接发给**接下来的领导者（Gulf Stream）→ 领导者入口用 QUIC 并**按质押分配**带宽，防止被刷爆 → 领导者边执行边把块**切碎**，用 Turbine 分摊上传 → 全网很快拿到块，开始投票（14.5 节）。
+
+</Box>
+
+## 自测
+
+**1.** 为什么 PoH 链“产生只能顺序算，验证却能并行”？验证者靠什么知道每一段的起点？
+
+<Reveal>
+
+产生：$h_n$ 依赖 $h_{n-1}$，SHA-256 没有捷径，只能一步接一步算。验证：领导者把链按段（条目）记录下来，每个条目写明“算了几步、结尾的哈希是多少”；第 $i$ 段的起点就是第 $i-1$ 段记录的结尾，所以各段可以同时交给不同的核重算，最后检查每段结尾是否和记录一致。
+
+</Reveal>
+
+**2.** 有人篡改了 PoH 链中间的一笔交易，又从那里开始把后面全部重算了一遍，链又“对得上”了。为什么这在真实网络里没用？
+
+<Reveal>
+
+重算只能一步接一步做，从篡改处到现在有多少步，就要花多少真实时间。等作弊者算完，诚实的领导者早已在同样的时间里继续往前走了同样多的步数，作弊者的版本永远落后于“现在”；而且别的验证者早已收到并投票确认了原来的版本。
+
+</Reveal>
+
+**3.** 拥堵时，Solana 上的交易为什么会“消失”，而以太坊上的低价交易会在内存池里一直挂着？
+
+<Reveal>
+
+Solana 没有公共内存池：交易直接发给接下来的几个领导者，领导者处理不过来就丢掉，没有一个全网共享的等待区；再加上最近区块哈希约 30 秒后过期，这笔交易就彻底失效了。以太坊的交易进入公共内存池，节点会一直保存、转发它，直到被打包或被更高价的交易挤出去。
+
+</Reveal>
+
+<Box kind="summary">
+
+PoH 是一条不停计数的 SHA-256 哈希链：产生只能顺序算、验证可以分段并行，把交易混进链里就钉上了先后顺序；它是一只钟，不是共识，2026-10 Alpenglow 上线后共识改用本地计时器，PoH 退出了共识。领导者按质押比例轮流出块、每人连续 4 个 slot（截至 2026-12 约 0.8 秒）；没有公共内存池，交易直接发给即将上任的领导者（Gulf Stream）；区块切成碎片加纠删码、按每层最多 200 个节点的树扩散（Turbine，Rotor 尚未上线）；入口用 QUIC 并按质押分配带宽。
+
+</Box>
+
+## 来源与延伸阅读
+
+- Anatoly Yakovenko，Solana 白皮书（PoH 一节）：[solana.com/solana-whitepaper.pdf](https://solana.com/solana-whitepaper.pdf)
+- Helius，“Alpenglow: Solana's Great Consensus Rewrite”（2026-10 更新，含 PoH 退出共识、Rotor 状态）：[helius.dev/blog/alpenglow](https://www.helius.dev/blog/alpenglow)
+- Helius，“Turbine: Block Propagation on Solana”：[helius.dev/blog/turbine-block-propagation-on-solana](https://www.helius.dev/blog/turbine-block-propagation-on-solana)
+- Solana 文档，“Stake-weighted Quality of Service”：[solana.com/developers/guides/advanced/stake-weighted-qos](https://solana.com/developers/guides/advanced/stake-weighted-qos)；Helius，“All You Need to Know About Solana and QUIC”：[helius.dev/blog/all-you-need-to-know-about-solana-and-quic](https://www.helius.dev/blog/all-you-need-to-know-about-solana-and-quic)

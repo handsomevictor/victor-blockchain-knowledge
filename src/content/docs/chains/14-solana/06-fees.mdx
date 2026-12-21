@@ -1,0 +1,199 @@
+---
+title: 14.6　手续费、计算单元与本地费用市场
+description: Solana 的手续费分两块：基础费固定为每个签名 5000 lamports，一半销毁一半给领导者；优先费可选，等于“每个计算单元出价 × 申请的计算单元上限”，全部给领导者。计算单元（CU）相当于以太坊的 gas，每笔最多 140 万，截至 2026-12 每块 5000 万、同一个可写账户每块最多 2000 万。只有抢同一个热门账户的交易才互相竞价，这叫本地费用市场。Jito 小费是协议之外的另一条付费通道。
+sidebar:
+  label: 14.6　手续费与计算单元
+  order: 6
+---
+import Box from "~/components/Box.astro";
+import Reveal from "~/components/Reveal.astro";
+import Flow from "~/components/diagram/Flow.astro";
+import Widget from "~/components/Widget.astro";
+import SolFeeCalc from "~/widgets/solfee/SolFeeCalc.svelte";
+
+## 两块钱：基础费和优先费
+
+你在 Phantom 里转一次 SOL，手续费通常显示 0.000005 SOL。这个数是固定的：
+
+<Box kind="definition" title="基础费（base fee）">
+
+每个签名 **5000 lamports**（= 0.000005 SOL）。一笔普通交易只有你一个签名，就是 5000 lamports；需要两个人签名的交易就是 10,000。**不管网络多忙，这个数都不变。**
+
+</Box>
+
+这和以太坊很不一样：以太坊的 base fee 随拥堵自动涨跌（[10.4 节](../../10-ethereum/04-gas/)），整个网络一个价。Solana 的基础费只是“验一个签名的工钱”，真正用来竞争的是第二块：
+
+<Box kind="definition" title="优先费（priority fee）">
+
+你自愿多付的钱，让领导者优先处理你的交易：
+
+$$
+\begin{aligned}
+\text{优先费} &= \left\lceil \frac{P \times L}{10^6} \right\rceil \text{ lamports}, \\
+P &= \text{CU 价格（micro-lamports）}, \\
+L &= \text{申请的 CU 上限}.
+\end{aligned}
+$$
+
+micro-lamport 是百万分之一 lamport；$\lceil\ \rceil$ 表示向上取整到整数 lamport。
+
+</Box>
+
+例子：申请 200,000 个计算单元，每个出价 10,000 micro-lamports：
+
+$$
+\frac{10{,}000 \times 200{,}000}{10^6} = 2{,}000 \text{ lamports}.
+$$
+
+加上基础费 5000，一共 7000 lamports = 0.000007 SOL。
+
+## 计算单元：Solana 的 gas
+
+**计算单元**（CU，compute unit）是 Solana 衡量“这笔交易让验证者干了多少活”的单位，相当于以太坊的 gas。程序每执行一条指令、每做一次哈希或验签，都消耗一定的 CU。
+
+| 上限 | 数值（截至 2026-12） | 超了会怎样 |
+|---|---|---|
+| 每条指令默认 | 200,000 CU（没有特别申请时） | 交易执行到上限就中止、失败 |
+| 每笔交易最多 | 1,400,000 CU | 申请不了更多 |
+| 每个区块最多 | 50,000,000 CU | 装不下的交易等下一块 |
+| 同一个可写账户每块最多 | 20,000,000 CU | 写这个账户的其他交易等下一块 |
+
+<Box kind="asof" date="2026-12" source="Agave 源码（slot_params.rs、execution_budget.rs）；SIMD-0207、0256、0286、0306、0525；功能开关激活时间据主网链上记录">
+
+区块 CU 上限的演变：
+
+| 时间 | 每块上限 | 当时的 slot | 折合每秒 |
+|---|---|---|---|
+| 2025-04 之前 | 4800 万 | 400 毫秒 | 1.2 亿 |
+| 2025-04-10（SIMD-0207） | 5000 万 | 400 毫秒 | 1.25 亿 |
+| 2025-07-23（SIMD-0256） | 6000 万 | 400 毫秒 | 1.5 亿 |
+| 2026-07-29（SIMD-0286） | 1 亿 | 400 毫秒 | 2.5 亿 |
+| 2026-10-09 起（SIMD-0525） | **5000 万** | **200 毫秒** | 2.5 亿 |
+
+最后一行是 slot 减半、每块上限同比减半，每秒总量不变。同一个可写账户的上限原为 1200 万，2025-11（SIMD-0306）起改为整块的 40%，200 毫秒下即 2000 万。另有提案 **SIMD-0698**（状态：Draft）要把 200 毫秒下的整块上限分五步提到 6000 万、7000 万……1 亿；单个可写账户的上限仍保持 2000 万；Agave 里对应的 5 个功能开关截至 2026-12 都未激活。
+
+</Box>
+
+<Box kind="pitfall" title="优先费按“申请的上限”收，不按实际用量">
+
+如果你申请了 1,400,000 CU、实际只用了 150,000，优先费仍按 1,400,000 算。而且申请得越多，调度器越难把你塞进拥挤的区块（它要预留这么多位置）。好的钱包和 DApp 会先模拟一遍（14.3 节），再把上限设成“实际用量多一点”。
+
+</Box>
+
+## 钱去了哪里
+
+<Flow
+  width={500} height={300}
+  caption="一笔交易的手续费去向：基础费一半销毁、一半给领导者；优先费全部给领导者。Jito 小费不是协议手续费，而是交易里一笔普通的转账（见下文）。"
+  nodes={[
+    { id: "b", x: 0, y: 0, w: 220, label: "基础费", sub: "5000 lamports × 签名数", tone: "def" },
+    { id: "p", x: 280, y: 0, w: 220, label: "优先费", sub: "CU 价格 × CU 上限", tone: "def" },
+    { id: "burn", x: 0, y: 140, w: 220, label: "销毁 50%", sub: "SOL 总量减少", tone: "warn" },
+    { id: "lead", x: 280, y: 140, w: 220, label: "领导者", sub: "基础费 50% + 优先费 100%", tone: "accent" },
+    { id: "jito", x: 280, y: 250, w: 220, h: 46, label: "Jito 小费：另走一条路", tone: "ghost" },
+  ]}
+  edges={[
+    { from: "b", to: "burn" },
+    { from: "b", to: "lead" },
+    { from: "p", to: "lead" },
+  ]}
+/>
+
+<Box kind="asof" date="2026-12" source="Agave 源码（fee_distribution.rs）；SIMD-0096（2025-02-12 激活）；Decrypt（2026-08-28，SGP-0003 投票结果）">
+
+- **SIMD-0096**：2025-02-12 起，优先费 **100%** 给领导者。之前优先费也是一半销毁；改的理由是：销毁一半会诱使领导者和用户私下交易（链外收钱），不如全给领导者、让它在链上明明白白地收。
+- **SIMD-0123**（把领导者的出块收入按比例分给委托人）2025-03 治理投票通过，但截至 2026-12 **尚未激活**。
+- 2026-08-28 的治理投票里，增加一项“资源费”并销毁的提案（SGP-0003 / SIMD-0553）以 53.9% 赞成**未通过**（需要 2/3）。
+
+</Box>
+
+## 本地费用市场
+
+以太坊上，一个热门 NFT 开铸，**所有人**的 base fee 都跟着涨，连普通转账也变贵（10.4 节）。Solana 的情况不同：
+
+<Flow
+  width={500} height={340}
+  caption="本地费用市场：热门池子那边的交易互相抬价，但它们每块最多只能用掉 2000 万 CU；其余的区块空间留给其他账户的交易，这些交易不必跟着抬价。"
+  nodes={[
+    { id: "hot", x: 0, y: 0, w: 220, label: "抢热门 meme 池", sub: "上千笔，出价越来越高", tone: "warn" },
+    { id: "cold", x: 280, y: 0, w: 220, label: "给朋友转账、换别的币", sub: "各写各的账户", tone: "def" },
+    { id: "cap", x: 0, y: 140, w: 220, label: "这个账户每块 ≤ 2000 万 CU", sub: "出价高的先进", tone: "accent" },
+    { id: "rest", x: 280, y: 140, w: 220, label: "剩下的区块空间", sub: "出价 0 也能进" },
+    { id: "blk", x: 140, y: 260, w: 220, label: "一个区块（≤ 5000 万 CU）", tone: "muted" },
+  ]}
+  edges={[
+    { from: "hot", to: "cap" },
+    { from: "cold", to: "rest" },
+    { from: "cap", to: "blk" },
+    { from: "rest", to: "blk" },
+  ]}
+/>
+
+协议里**并没有**“每个账户一个价格”。所谓本地费用市场，是两条规则共同作用的结果：
+
+1. **调度器按“每个 CU 给多少钱”排序。** 领导者先处理单位出价高的交易（Agave 的公式大致是：给领导者的钱 ÷ 预计消耗的 CU）。
+2. **同一个可写账户每块有上限。** 热门池子的额度用完，再多写它的交易都只能等下一块，出价再高也一样。
+
+所以热门账户上的竞价，只在抢这个账户的人之间发生；其余账户的交易，只要整块没满，不加优先费也能进块。这是 14.3 节“事先声明读写哪些账户”带来的又一个好处：调度器在执行之前就知道哪些交易在抢同一个东西。
+
+<Widget title="Solana 手续费计算器" desc="填签名数、申请的 CU 上限、实际用量和出价（旧格式填每 CU 的价格，v1 格式直接填优先费总额），看基础费、优先费、合计，以及一半销毁一半给领导者的分配。下面的“本地费用市场”是一个简化模型：在热门池子里，按你的出价大约排在第几个区块；切到冷门账户对比。SOL 美元价是可调的假设值。">
+  <SolFeeCalc client:visible />
+</Widget>
+
+## Jito 小费：协议外的另一条通道
+
+[12.7 节](../../12-mev-pbs/07-other-chains/)讲过 Jito：交易者（尤其是套利、清算机器人）可以把几笔交易打成一个 **bundle**（捆绑包，要么按顺序全部成交、要么全不成交），附上一笔**小费**，交给 Jito 的区块引擎，再转给运行 Jito 客户端的领导者。
+
+- 小费**不是**协议手续费：它就是交易里一条“转若干 SOL 到某个小费账户”的普通指令，不销毁。
+- 小费按 Jito 的规则分给领导者和它的委托人（14.7 节），Jito 收取一小部分。
+- 普通用户在 Jupiter 等应用里看到的“MEV 保护”“Jito 小费”选项，就是走这条通道。
+
+## 为什么会“卡住”
+
+把 14.3、14.4 节的内容和费用放在一起，Solana 上交易“卡住”的原因只有几类：
+
+- **发不进去**：领导者入口按质押分配带宽（14.4 节），你的 RPC 节点如果没有质押、又碰上高峰，交易可能在门口就被丢了。
+- **排不上**：出价比抢同一个账户的其他人低，或者 CU 上限申请得太大，一直轮不到；约 30 秒后过期。
+- **执行失败**：排上了，但价格已经变了，超过滑点；这种情况手续费照扣。
+
+对策也对应三条：用好的 RPC（很多钱包已内置）、适当加优先费并把 CU 上限设得贴近实际、在剧烈波动时放宽滑点或干脆等一等。
+
+## 自测
+
+**1.** 一笔交易有 1 个签名，申请 300,000 CU，CU 价格 100,000 micro-lamports。手续费一共多少 lamports？其中多少被销毁？
+
+<Reveal>
+
+基础费 5000；优先费 $100{,}000 \times 300{,}000 / 10^6 = 30{,}000$。合计 35,000 lamports = 0.000035 SOL。销毁的只有基础费的一半：2500 lamports；领导者拿到 $2500 + 30{,}000 = 32{,}500$。
+
+</Reveal>
+
+**2.** 同样一笔交易，申请 1,400,000 CU 但实际只用了 300,000，CU 价格不变。优先费变成多少？这样做还有什么坏处？
+
+<Reveal>
+
+$100{,}000 \times 1{,}400{,}000 / 10^6 = 140{,}000$ lamports，是原来的 4.67 倍，因为优先费按申请的上限收。另外，调度器要为它预留 140 万 CU，在热门账户每块 2000 万 CU 的额度里，它占的位置是原来的 4.67 倍，更难被排进去；按“每 CU 给多少钱”排序时，它的单位出价并没有变高。
+
+</Reveal>
+
+**3.** pump.fun 上一个新币开盘时，你给朋友转 USDC，需要加很高的优先费吗？为什么？以太坊上同样的情形呢？
+
+<Reveal>
+
+一般不需要。抢 meme 币的交易都要写同一个池子账户，它们之间互相竞价，而且这个账户每块最多只能占 2000 万 CU；你的转账只写你和朋友的 USDC 账户，不和它们冲突，只要整块没满就能进块（本地费用市场）。以太坊上所有交易共用一个 base fee，热门项目把区块挤满，base fee 上涨，所有人的转账都跟着变贵。
+
+</Reveal>
+
+<Box kind="summary">
+
+Solana 手续费 = 基础费（每个签名固定 5000 lamports，一半销毁一半给领导者）+ 可选的优先费（CU 价格 × 申请的 CU 上限 ÷ 10⁶，向上取整，自 2025-02 起全部给领导者）；计算单元相当于 gas，截至 2026-12 每笔最多 140 万、每块 5000 万、同一可写账户每块 2000 万；调度器按单位出价排序、加上每账户上限，使得只有抢同一个热门账户的交易互相竞价（本地费用市场）；Jito 小费是协议外的普通转账，不销毁。
+
+</Box>
+
+## 来源与延伸阅读
+
+- Solana 文档，“Fees on Solana”：[solana.com/docs/core/fees](https://solana.com/docs/core/fees)
+- SIMD-0096，“Reward full priority fee to validator”：[github.com/solana-foundation/…/0096-reward-collected-priority-fee-in-entirety.md](https://github.com/solana-foundation/solana-improvement-documents/blob/main/proposals/0096-reward-collected-priority-fee-in-entirety.md)
+- Agave 源码：区块与账户上限 [runtime/src/slot_params.rs](https://github.com/anza-xyz/agave/blob/master/runtime/src/slot_params.rs)；费用分配 [runtime/src/bank/fee_distribution.rs](https://github.com/anza-xyz/agave/blob/master/runtime/src/bank/fee_distribution.rs)
+- Helius，“Priority Fees: Understanding Solana's Transaction Fee Mechanics”：[helius.dev/blog/priority-fees-understanding-solanas-transaction-fee-mechanics](https://www.helius.dev/blog/priority-fees-understanding-solanas-transaction-fee-mechanics)
+- Decrypt，“Solana disinflation vote passes”（2026-08-28，含 SGP-0003 结果）：[decrypt.co/376825/solana-sol-disinflation-vote-passes](https://decrypt.co/376825/solana-sol-disinflation-vote-passes)
