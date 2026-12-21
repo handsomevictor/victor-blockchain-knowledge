@@ -1,0 +1,224 @@
+---
+title: 13.5　数据放哪：calldata、blob 与 DA
+description: L2 最大的成本是把交易数据发到 L1。2024 年以前只能当作普通交易的调用数据（calldata）发，全网永久保存，很贵；Dencun 升级引入 blob：挂在区块旁边、约 18 天后删除、有自己独立的费用市场的数据包，L2 手续费随之降了九成以上。之后 Pectra、Fusaka 和两次 BPO 分叉把每块的 blob 数量从 3/6 提到 14/21。数据不放在以太坊上的 validium / optimium 更便宜，但要多信任一个数据委员会或另一条链。
+sidebar:
+  label: 13.5　数据放哪
+  order: 5
+---
+import Box from "~/components/Box.astro";
+import Reveal from "~/components/Reveal.astro";
+import Widget from "~/components/Widget.astro";
+import Flow from "~/components/diagram/Flow.astro";
+import RollupCost from "~/widgets/rollupcost/RollupCost.svelte";
+
+## L2 的钱主要花在哪
+
+13.2 节说过：L2 执行交易很便宜，贵的是**把交易数据存到 L1 上**。你在 L2 上付的手续费大致是两部分：
+
+$$
+\text{L2 手续费} \approx \underbrace{\text{L2 执行费}}_{\text{L2 自己的 gas}} + \underbrace{\text{L1 数据费}}_{\text{分摊的数据成本}} .
+$$
+
+- **L2 执行费**：L2 也有自己的 gas 和 base fee，规则和以太坊类似（[第 10.4 节](../../10-ethereum/04-gas/)），但 L2 区块空间多，通常极便宜。
+- **L1 数据费**：你这笔交易压缩后占了多少字节 × 当前 L1 上每字节数据的价格。
+
+所以“数据放在 L1 的哪里、按什么价格收费”，决定了 L2 便不便宜。
+
+## 第一代：调用数据（calldata）
+
+2024 年以前，L2 把批次当作一笔普通交易的**调用数据**（calldata，交易附带的输入数据）发到 L1。按[第 10.4 节](../../10-ethereum/04-gas/)的价格，每个非零字节 16 gas、零字节 4 gas。
+
+问题是调用数据属于交易本身，**每个全节点都要永久保存**，而且和普通交易抢同一块区块空间。L2 交易一多，就和主网用户互相抬价。
+
+2025-05 的 Pectra 升级（EIP-7623）又给“以调用数据为主”的交易设了更高的**下限价**：非零字节 40 gas、零字节 10 gas。这是故意的：把大块数据赶到 blob 里去，限制最坏情况下区块的大小。EIP-7976 还要把这个下限再提高：零字节、非零字节一律按 4 个“token”、每个 16 gas 计，即**每字节 64 gas**。截至 2026-12，它本身处于 Last Call（最后征求意见）阶段，已排入计划中的 Glamsterdam 升级。
+
+## 第二代：blob
+
+2024-03-13 的 Dencun 升级（EIP-4844，又叫“原型数据分片”）给 L2 开了一条专用通道：**blob**（直译“一团”）。
+
+<Box kind="definition" title="blob">
+
+挂在区块旁边的一个数据包，一个 blob 固定 4096 个“格子”、每格 32 字节：
+
+$$
+4096 \times 32 = 131{,}072 \ \text{字节} = 128\ \text{KiB}.
+$$
+
+- **EVM 读不到内容**：合约只能看到它的一个承诺（相当于指纹），能验证“这段数据确实是它”，但不能在合约里读取它。L2 本来也不需要合约读，只需要数据“公开过”。
+- **约 18 天后删除**：共识层节点只需保存 4096 个 epoch（1 个 epoch = 32 个 slot，约 6.4 分钟，见[第 11.2 节](../../11-ethereum-pos/02-slots-epochs/)），$4096 \times 32 \times 12$ 秒 $\approx 18.2$ 天。
+- **独立的费用市场**：按 **blob gas** 计价，一个 blob 消耗 131,072 blob gas，价格（blob base fee）和普通 gas 的 base fee 分开调整。
+
+</Box>
+
+常见的编码每格只装 31 字节（第 32 个字节留空，避免超出密码学要求的数值范围），所以一个 blob 实际能装约 $4096 \times 31 = 126{,}976$ 字节。不满也按整个 blob 收费。
+
+<Flow
+  width={500} height={300}
+  caption="同样是 L2 的一批数据，两种放法。左：当调用数据，全网永久保存，和主网交易抢 gas；右：放 blob，约 18 天后删除，EVM 读不到内容，有自己的 blob gas 市场。"
+  nodes={[
+    { id: "b", x: 150, y: 0, w: 200, label: "L2 的一批交易数据", sub: "压缩后", tone: "accent" },
+    { id: "c", x: 0, y: 120, w: 220, label: "调用数据（calldata）", sub: "40 gas/字节（下限价）", tone: "warn" },
+    { id: "x", x: 280, y: 120, w: 220, label: "blob", sub: "按 blob gas 计价", tone: "def" },
+    { id: "c2", x: 0, y: 230, w: 220, label: "永久保存", sub: "与主网交易抢区块空间", tone: "muted" },
+    { id: "x2", x: 280, y: 230, w: 220, label: "约 18 天后删除", sub: "独立市场、便宜得多", tone: "muted" },
+  ]}
+  edges={[
+    { from: "b", to: "c" }, { from: "b", to: "x" }, { from: "c", to: "c2" }, { from: "x", to: "x2" },
+  ]}
+/>
+
+### blob 的价格怎样调
+
+和 EIP-1559 的思路一样：每个区块有一个**目标** blob 数和一个**上限**。用得比目标多，blob base fee 就涨；比目标少，就跌。不同的是它按“累计超出目标多少”的指数来算：
+
+$$
+\text{blob base fee} \approx 1\ \text{wei} \times e^{\,\text{累计超额} / \text{调整系数}} .
+$$
+
+截至 2026-12，目标 14 个、上限 21 个。一个区块装满 21 个，下一块 blob base fee 涨约 8.2%；一个都不装，跌约 14.5%（Dencun 时的参数下，满块正好涨 12.5%，和 EIP-1559 一样）。
+
+<Box kind="definition" title="blob 的保留价（EIP-7918）">
+
+blob 需求少的时候，blob base fee 曾经长期停在最低的 1 wei，几乎免费。2025-12 的 Fusaka 升级加了一个“**软托底**”。它不是硬性下限，只改了“累计超额”的更新规则：blob base fee 一旦低于约
+
+$$
+\text{base fee} \times \frac{2^{13}}{2^{17}} = \frac{\text{base fee}}{16},
+$$
+
+协议就不再让它下降；只要还有 blob 在用，就会把它拉回这一水平附近（可以短暂略低）。换句话说，**blob 需求低迷时，一个 blob 的价格约相当于 8192 gas 的普通执行费**。
+
+</Box>
+
+### blob 越来越多：PeerDAS 与 BPO
+
+<Box kind="asof" date="2026-12" source="EIP-4844、EIP-7691、EIP-7918、EIP-7594；以太坊基金会 Fusaka 主网公告；EIP-8138（BPO3，草案）">
+
+| 升级 | 时间 | 每块 blob 目标 / 上限 |
+|---|---|---|
+| Dencun | 2024-03-13 | 3 / 6 |
+| Pectra | 2025-05-07 | 6 / 9 |
+| Fusaka 之后的 BPO1 | 2025-12-09 | 10 / 15 |
+| BPO2 | 2026-01-07 | 14 / 21 |
+
+再下一次只改 blob 参数的分叉（BPO3，EIP-8138）截至 2026-12 仍是没有填参数的草案，尚未排期；Glamsterdam 的收录清单里也没有调 blob 数量的提案。另外，Fusaka 起一笔交易最多带 6 个 blob。
+
+</Box>
+
+blob 数量能翻几倍、又不把节点压垮，靠的是 Fusaka 的 **PeerDAS**（EIP-7594，点对点数据可用性抽样）：
+
+- 每块的 blob 数据先用纠删码（一种冗余编码，丢掉一部分也能恢复全部）**扩展成两倍**，切成 128 列；**任意一半的列就能还原全部数据**。
+- 每个节点只保存其中几列（至少 4 列），每个 slot 再向别人**随机抽查**几列（8 列）。
+- 抽查都能拿到，就有很高的把握“全部数据确实公开了”。
+
+这和 13.4 节三色地图游戏是同一种思路：**随机抽查少量，就能以很高的概率确认整体**。节点不必下载全部 blob，以太坊就能安全地放进更多 blob。
+
+## 算一算：一笔 L2 交易在 L1 上花多少
+
+下面的计算器用规范里的公式：调用数据按 EIP-7623 下限价（每个非零字节 40 gas，另加每笔交易 21,000），按 L1 base fee 计价；blob 按整个 blob 计 131,072 blob gas、按 blob base fee 计价，另加提交 blob 的那笔交易的 21,000 gas。默认值是本书抽样的 2026-12 中位数。
+
+<Widget title="Rollup 成本计算器" desc="填一批有多少笔交易、每笔多少字节、压缩后剩多少，再填 L1 的 base fee 和 blob base fee，比较走调用数据和走 blob 时每笔交易分摊的 L1 数据成本。下方的图显示批次越大、每笔越便宜。ETH 价格只用于折算美元，是假设值。">
+  <RollupCost client:visible />
+</Widget>
+
+用默认值（1000 笔 × 200 字节，压缩到 50%，base fee 0.126 gwei，blob base fee 0.0072 gwei，ETH 按 1500 美元）算一遍：
+
+- 压缩后 $1000 \times 200 \times 50\% = 100{,}000$ 字节，正好装进 1 个 blob。
+- **调用数据**：$21{,}000 + 40 \times 100{,}000 = 4{,}021{,}000$ gas，$\times 0.126$ gwei $\approx 0.00051$ ETH，约 0.76 美元，**每笔约 0.00076 美元**。
+- **blob**：$131{,}072 \times 0.0072 \approx 944$ gwei，加上 $21{,}000 \times 0.126 = 2{,}646$ gwei，共约 $3{,}590$ gwei，约 0.0054 美元，**每笔约 0.0000054 美元**。
+- blob 便宜约 **140 倍**。
+
+几个可以在计算器里看到的现象：
+
+- **只有 1 笔交易时，调用数据反而更便宜**：1 笔只有 100 字节，却要付一整个 blob 的钱。
+- **批次越大越便宜**：每批固定的 21,000 gas 和“不满的 blob”被更多交易分摊。
+- 在当前的低价下，提交 blob 那笔交易的 **21,000 gas 执行费比 blob 本身还贵**（2,646 vs 944 gwei）。
+- 点“主网拥堵时”：base fee 30 gwei、blob base fee 15 gwei，两者都贵了上百倍，但 blob 仍便宜几十倍。
+
+<Box kind="asof" date="2026-12" source="本书用公共以太坊 RPC 节点抽样（区块头的 baseFeePerGas、blobGasUsed、excessBlobGas；从第 26,524,359 块起每隔 300 块（约 1 小时）取 1 块，共 503 块，覆盖 2026-11-30 至 12-21；blob base fee 按 BPO2 参数由 excessBlobGas 算出，并与节点的 eth_blobBaseFee 核对一致）">
+
+- 平均每块约 **6 个 blob**（中位数 5），远低于目标 14；约一成的样本达到或超过 14 个。
+- blob base fee 中位数约 **0.0072 gwei**（一半样本在 0.0037–0.016 gwei），约为同期 base fee ÷ 16 的 0.93 倍：**基本贴着 EIP-7918 的保留价**。12 月初主网拥堵时偶有尖峰：只有一个样本到约 15 gwei（当时 base fee 两百多 gwei），其余都在约 2 gwei 以下。
+- 同期 base fee 中位数约 0.126 gwei，与 10.4 节的抽样一致。
+- 一个 blob 约 $131{,}072 \times 0.0072 \approx 944$ gwei，不到 0.000001 ETH。实时数据可查 [Blobscan](https://blobscan.com/)。
+
+</Box>
+
+## Dencun 前后：L2 便宜了多少
+
+<Box kind="asof" date="2026-12" source="The Block（2024-03-14）；Decrypt（2024-03-20）；growthepie 基础指标接口（txcosts_median_usd，2026-11-21 至 12-20 每日中位数，本书取 30 日的中位数）">
+
+- **Dencun 前后**：升级当天 Base 的交易手续费中位数约 0.50 美元，升级后降到约 0.0012 美元；Starknet 上一次换币从 6.8 美元以上降到约 0.04 美元；一周后 Arbitrum、OP Mainnet、Base、Starknet 等的手续费中位数都在 1 美分或以下，降幅约 91%–95%。
+- **截至 2026-12-20**（growthepie，每笔交易手续费，近 30 日每日中位数的中位数）：Base 约 0.0012 美元、Arbitrum One 约 0.0024 美元、Starknet 约 0.0033 美元；以太坊主网约 0.025 美元。各链每天都在变，实时数据见 [growthepie](https://www.growthepie.com/fundamentals/transaction-costs)。
+
+</Box>
+
+[第 11.6 节](../../11-ethereum-pos/06-issuance-burn/)讲过这件事的另一面：L2 不再用调用数据，主网上被销毁的 base fee 大降，ETH 从 2024 年起又转为温和通胀。
+
+## 数据不放以太坊：validium 与外部 DA
+
+blob 已经很便宜，但还有更便宜的：**干脆不把数据放在以太坊上**，交给一个“数据可用性委员会”，或另一条专门存数据的链。
+
+| | 数据在以太坊上 | 数据在别处 |
+|---|---|---|
+| 有效性证明 | ZK Rollup | **Validium** |
+| 欺诈证明 | 乐观 Rollup | **Optimium** |
+
+专门存数据的链和服务，常见的有：
+
+- **Celestia**：一条专门做数据可用性的区块链，轻节点也用随机抽样确认数据已公开。
+- **EigenDA**：建立在 EigenLayer 再质押（[第 24 章](../../../protocols/24-staking-restaking/)）之上的数据可用性服务。
+
+代价是什么？回到 13.2 节的结论：**数据可用是安全的根本**。数据不在以太坊上，就要相信那个委员会或那条链不会扣住数据：
+
+- 对 validium：证明保证了状态根算对，但如果数据被扣住，没人算得出自己余额的 Merkle 证明，**钱会被冻住**（虽然偷不走）。
+- 对 optimium：数据被扣住，没人能举报错误，**连偷都可能偷得走**。
+
+所以 ETHBEAT 的口径是：**数据不在一个无需许可的 L1 上，就不算 rollup**。
+
+<Box kind="asof" date="2026-12" source="ETHBEAT 项目页（Celo、Mantle、Manta Pacific，2026-12-21）与常见问题">
+
+- **Celo**：2025-03-26 从独立 L1 变成以太坊 L2，属于 optimium：交易数据放在 EigenDA，以太坊上只存数据的承诺（[Celo 文档](https://docs.celo.org/specs/eigenda)）。Stage 0。
+- **Mantle**：曾经用 EigenDA，2026-04-16 起把数据全部放回以太坊，被重新归类为 rollup。
+- **Manta Pacific**：数据放在 Celestia，且 L1 上没有验证 Celestia 数据的桥接合约，ETHBEAT 认为它连 Stage 0 都达不到。
+
+</Box>
+
+## 自测
+
+**1.** 一个 blob 有多少字节？常见编码下能装多少有效数据？大约多久后被删除？
+
+<Reveal>
+
+$4096 \times 32 = 131{,}072$ 字节（128 KiB）；每格只用 31 字节时可装 $4096 \times 31 = 126{,}976$ 字节；节点只需保存 4096 个 epoch，约 $4096 \times 32 \times 12 \text{ 秒} \approx 18.2$ 天。
+
+</Reveal>
+
+**2.** base fee 为 0.32 gwei、blob 需求低迷时，按 EIP-7918，blob base fee 的保留价约是多少？此时一个 blob 约值多少 gwei？
+
+<Reveal>
+
+保留价约 $0.32 / 16 = 0.02$ gwei（每单位 blob gas）。一个 blob 消耗 131,072 blob gas，约 $131{,}072 \times 0.02 \approx 2{,}621$ gwei，也就是 $8192 \times 0.32 \approx 2{,}621$ gwei，约相当于 8192 gas 的普通执行费。保留价是软托底，实际价格会在它附近浮动，可以短暂略低。
+
+</Reveal>
+
+**3.** 一个“ZK validium”和一个 ZK Rollup，用的是同一套证明系统。为什么说前者的用户要多信任一方？
+
+<Reveal>
+
+证明只保证状态根算对。validium 的交易数据不在以太坊上，由数据委员会或外部 DA 保管；如果他们扣住数据，用户就算不出自己余额的 Merkle 证明，无法从桥里提款，资金会被冻住。ZK Rollup 的数据在以太坊上，任何人都能拿到，不需要信任这一方。
+
+</Reveal>
+
+<Box kind="summary">
+
+L2 的主要成本是把交易数据存到 L1：调用数据要全网永久保存（Pectra 起下限价每字节 40 gas），blob（Dencun，2024-03）是挂在区块旁边、约 18 天后删除、有独立费用市场的 128 KiB 数据包，L2 手续费因此降了九成以上；Fusaka 的 PeerDAS 让节点只抽查一部分数据，两次 BPO 把 blob 目标/上限提到 14/21；截至 2026-12，blob 需求低于目标，价格贴着 EIP-7918 的保留价（≈ base fee ÷ 16），一笔 L2 交易分摊的 L1 数据成本远不到一美分；数据不放以太坊的 validium / optimium 更便宜，但要多信任数据保管方，按 ETHBEAT 的口径不算 rollup。
+
+</Box>
+
+## 来源与延伸阅读
+
+- EIP-4844，“Shard Blob Transactions”：[eips.ethereum.org/EIPS/eip-4844](https://eips.ethereum.org/EIPS/eip-4844)；EIP-7623（调用数据下限价）：[eips.ethereum.org/EIPS/eip-7623](https://eips.ethereum.org/EIPS/eip-7623)；EIP-7918（blob 保留价）：[eips.ethereum.org/EIPS/eip-7918](https://eips.ethereum.org/EIPS/eip-7918)
+- ethereum.org，PeerDAS：[ethereum.org/en/roadmap/fusaka/peerdas/](https://ethereum.org/en/roadmap/fusaka/peerdas/)；EIP-7594：[eips.ethereum.org/EIPS/eip-7594](https://eips.ethereum.org/EIPS/eip-7594)
+- 以太坊基金会，Fusaka 主网公告（含 BPO1、BPO2 时间与参数）：[blog.ethereum.org/2025/11/06/fusaka-mainnet-announcement](https://blog.ethereum.org/2025/11/06/fusaka-mainnet-announcement)
+- The Block，“Ethereum layer 2s show dramatic drop in transaction fees after Dencun”（2024-03-14）：[theblock.co/post/282417](https://www.theblock.co/post/282417/ethereum-layer-2s-show-dramatic-drop-in-transaction-fees-after-dencun)；Decrypt，“How much did Ethereum's Dencun upgrade cut layer-2 gas fees?”（2024-03-20）：[decrypt.co/222574](https://decrypt.co/222574/how-much-ethereum-dencun-upgrade-cut-ethereum-l2-gas-fees)；growthepie 交易成本：[growthepie.com/fundamentals/transaction-costs](https://www.growthepie.com/fundamentals/transaction-costs)
+- Blobscan（blob 数量与价格的实时入口）：[blobscan.com](https://blobscan.com/)。本书的 blob 数字为自行抽样，方法见时效框。

@@ -1,0 +1,178 @@
+---
+title: 13.7　L2 地图
+description: 按 ETHBEAT（原 L2BEAT）的总价值保障（TVS），截至 2026-12-21 最大的是 Base 和 Arbitrum One，二者合计约占全部 L2 的六成；之后是 Polygon PoS（侧链）、Robinhood Chain、OP Mainnet 等。每个 L2 用三个问题来认：用什么技术栈、怎样证明、在第几阶段。侧链有自己的验证者，不继承以太坊的安全；比特币的闪电网络是另一种二层思路：状态通道。
+sidebar:
+  label: 13.7　L2 地图
+  order: 7
+---
+import Box from "~/components/Box.astro";
+import Reveal from "~/components/Reveal.astro";
+import Flow from "~/components/diagram/Flow.astro";
+
+## 认识一个 L2 的三个问题
+
+市面上有上百个 L2。不用全记住，遇到一个新的，问三个问题就能大致定位：
+
+1. **用什么技术栈？** 大多数 L2 不是从零写的，而是用某个开源框架搭起来的：OP Stack、Arbitrum Nitro（Orbit）、ZK Stack、Starknet 的 Cairo 等。同一个技术栈的链，安全性质往往相似。
+2. **怎样证明？** 乐观型（欺诈证明，13.3 节）、ZK 型（有效性证明，13.4 节），还是根本没有证明？数据放在以太坊上（rollup），还是别处（validium / optimium，13.5 节）？
+3. **在第几阶段？** Stage 0、1、2（13.6 节）。
+
+<Box kind="definition" title="总价值保障（Total Value Secured，TVS）">
+
+ETHBEAT 用来给 L2 排名的指标：这条 L2 上的资产总值（以美元计），包括从以太坊桥过来的、在 L2 上原生发行的、经第三方桥过来的。它衡量“如果这条 L2 出事，有多少钱受影响”，会随币价涨跌。
+
+</Box>
+
+## 排名
+
+<Box kind="asof" date="2026-12" source="ETHBEAT（原 L2BEAT）Scaling Summary 页面与各项目页，2026-12-21 读取（页面内嵌的 TVS 排序数据）">
+
+TVS 单位为美元，取约数。
+
+| 项目 | TVS | 证明 | 阶段 |
+|---|---|---|---|
+| 1. Base | 127 亿 | 乐观（TEE + ZK） | 1 |
+| 2. Arbitrum One | 72 亿 | 乐观（BoLD） | 1 |
+| 3. Polygon PoS | 34 亿 | 无（侧链） | — |
+| 4. Robinhood Chain | 19 亿 | 乐观（挑战受限） | — |
+| 5. OP Mainnet | 13 亿 | 乐观 | 1 |
+| 6. Lighter | 8.5 亿 | ZK | 0 |
+| 7. Mantle | 8.4 亿 | ZK（OP Succinct） | 0 |
+| 8. Ink | 8.4 亿 | 乐观 | 1 |
+| 9. Starknet | 3.4 亿 | ZK（STARK） | 1 |
+
+表中“阶段”一列的 0、1 指 Stage 0、Stage 1，“—”表示 ETHBEAT 不给阶段（不是 rollup）。其他你可能用过的：Celo（2.8 亿，optimium，Stage 0）、Linea（2.2 亿，ZK，Stage 0）、ZKsync Era（1.6 亿，ZK，Stage 0）、Unichain（1.3 亿，乐观型，Stage 1）、Scroll（0.2 亿，ZK，Stage 0）。
+
+全部 L2 合计约 **321 亿美元**（rollup 约 248 亿、validium 与 optimium 约 3 亿、其他约 70 亿）；一年前（2025-12-21）同一口径约 455 亿美元。ETHBEAT 默认不计入 L3：例如 Hyperliquid（主桥在 Arbitrum One 上，约 55 亿美元）被列为“Arbitrum One 上的 L3”，归在“其他”类；把 Hyperliquid 等 L3 计入后，“其他”类约 126 亿美元（[第 15 章](../../15-hyperliquid/)讲 Hyperliquid）。实时数据见 [ethbeat.org/scaling/summary](https://ethbeat.org/scaling/summary)。
+
+</Box>
+
+几个一眼能看出的事实：
+
+- **高度集中**：Base 和 Arbitrum One 两家约占全部 L2 TVS 的六成。
+- **最大的几个都是乐观型**：乐观 Rollup 起步早、兼容 EVM 容易，先占住了用户和应用。
+- **榜上有“不是 rollup”的链**：第 3、4 名在 ETHBEAT 的“其他”类，原因见下文。
+
+## 一句话认识主要 L2
+
+<Flow
+  width={500} height={410}
+  caption="按技术栈分组的主要 L2（截至 2026-12）。同一技术栈的链共享大部分代码，安全性质也相近。Base 原本是 OP Stack 链，2026 年改用自己的代码库（仍兼容 OP Stack 规范）；Mantle 在 OP Stack 上加了 ZK 证明，Celo 把数据放在外部 DA。"
+  nodes={[
+    { id: "op", x: 0, y: 0, w: 230, label: "OP Stack", sub: "Optimism 的开源框架", tone: "def" },
+    { id: "arb", x: 270, y: 0, w: 230, label: "Arbitrum Nitro / Orbit", sub: "Offchain Labs", tone: "def" },
+    { id: "op1", x: 0, y: 110, w: 230, h: 64, label: "OP Mainnet、Ink、Unichain", sub: "还有 Mantle、Celo 等" },
+    { id: "arb1", x: 270, y: 110, w: 230, h: 64, label: "Arbitrum One", sub: "还有 Robinhood Chain 等" },
+    { id: "base", x: 0, y: 240, w: 230, label: "Base", sub: "2026 年起用自己的代码库", tone: "accent" },
+    { id: "zk", x: 270, y: 240, w: 230, label: "ZK 路线", sub: "各自的证明系统", tone: "def" },
+    { id: "zk1", x: 270, y: 340, w: 230, h: 64, label: "Starknet、ZKsync Era", sub: "Linea、Scroll、Lighter…" },
+  ]}
+  edges={[
+    { from: "op", to: "op1" },
+    { from: "op1", to: "base", dashed: true, label: "分出" },
+    { from: "arb", to: "arb1" },
+    { from: "zk", to: "zk1" },
+  ]}
+/>
+
+- **Base**：Coinbase 推出的 L2，TVS 第一。最初基于 OP Stack，2026 年改用自己维护的代码库、离开 Superchain；证明是可信硬件（TEE）加 ZK 的组合（13.3 节）。截至 2026-12 没有发行代币。
+- **Arbitrum One**：Offchain Labs 开发，最早的大型乐观 Rollup 之一，BoLD 挑战协议，DAO 与安全委员会治理（13.6 节）。
+- **OP Mainnet**：Optimism 自己的链，OP Stack 的“样板”；用 OP Stack 的链组成 Superchain，共享升级与治理。
+- **Ink**、**Unichain**：分别由交易所 Kraken、Uniswap 团队推出的 OP Stack 链。
+- **Robinhood Chain**：券商 Robinhood 基于 Arbitrum Orbit 的链；挑战只对少数人开放，所以 ETHBEAT 不给阶段。
+- **Lighter**：专做永续合约的 ZK Rollup，订单簿交易所跑在自己的链上（永续合约见[第 21 章](../../../protocols/21-perpetuals/)）。
+- **Mantle**：OP Stack 加 OP Succinct 的 ZK 证明，2026 年把数据从 EigenDA 搬回以太坊。
+- **Starknet**：StarkWare 开发，Cairo 语言、STARK 证明，不兼容 EVM；Stage 1。
+- **ZKsync Era**、**Linea**、**Scroll**：三条 zkEVM 路线的 ZK Rollup，截至 2026-12 都是 Stage 0。
+
+## 侧链：看起来像 L2，其实不是
+
+**Polygon PoS** 长期排在前列，但 ETHBEAT 把它放在“其他”，标注“没有证明”。因为它是一条**侧链**（sidechain）：
+
+| | Rollup | 侧链 |
+|---|---|---|
+| 交易数据在哪 | 以太坊上 | 侧链自己的节点 |
+| 谁保证结果正确 | L1 合约检查证明 | 侧链自己的验证者投票 |
+| 桥里的钱靠谁 | L1 上的证明与合约 | 侧链验证者的多数签名 |
+| 验证者合谋会怎样 | 偷不走（证明拦得住） | 可以签出假提款，偷走桥里的钱 |
+
+侧链本质上是一条**独立的 L1**，有自己的共识和安全，只是用一座桥连到以太坊。它可以很快很便宜，但**不继承以太坊的安全**。Polygon PoS 由约 100 个验证者用 PoS 共识出块（ETHBEAT 称它计划变成 validium）。
+
+<Box kind="pitfall" title="“EVM 兼容”“桥到以太坊”不等于 L2">
+
+很多链都兼容 EVM、能用 MetaMask、有一座到以太坊的桥，但它们的安全来自自己的验证者。判断标准只有一个：**如果这条链的运营者全部作恶，以太坊上的合约能不能拦住他们？** 能，才是继承了以太坊安全的 rollup。各条独立公链的取舍在[第 16 章](../../16-other-chains/)。
+
+</Box>
+
+## 比特币的二层：闪电网络
+
+以太坊的 L2 主要是 rollup；比特币脚本能力有限（[第 7.3 节](../../../foundations/07-bitcoin-transactions/03-script/)），做不了 rollup 那样的链上验证，最成功的二层是**闪电网络**（Lightning Network），用的是另一种思路：**状态通道**。
+
+<Flow
+  width={460} height={420}
+  caption="一条支付通道的一生：只有开和关两笔交易上链，中间无论来回付多少次款，都只是两人互相交换签好名的新余额。"
+  nodes={[
+    { id: "o", x: 110, y: 0, w: 240, label: "开通道（上链）", sub: "两人把钱锁进 2-of-2 多签", tone: "def" },
+    { id: "u1", x: 110, y: 100, w: 240, label: "链下更新余额", sub: "A 5 / B 5 → A 3 / B 7" },
+    { id: "u2", x: 110, y: 190, w: 240, label: "再更新、再更新……", sub: "每次双方签名，作废旧状态" },
+    { id: "c", x: 110, y: 290, w: 240, label: "关通道（上链）", sub: "按最新余额分钱", tone: "def" },
+    { id: "w", x: 110, y: 370, w: 240, h: 48, label: "有人广播旧状态 → 罚没", tone: "warn" },
+  ]}
+  edges={[
+    { from: "o", to: "u1" }, { from: "u1", to: "u2" }, { from: "u2", to: "c" }, { from: "c", to: "w", dashed: true },
+  ]}
+/>
+
+<Box kind="intuition" title="状态通道 vs Rollup">
+
+- **状态通道**：只有通道的双方知道中间状态，数据**不公开**。安全靠“你自己（或你委托的“瞭望塔”）盯着链上，对方广播旧状态时及时拿出新状态去罚没他”。只适合固定双方之间的反复支付；不相邻的人之间可以经多条通道“接力”转账（靠哈希锁，[第 3.5 节](../../../foundations/03-hashes-merkle/05-hash-chain/)提到过）。
+- **Rollup**：所有人的交易数据都公开在 L1 上，任何人都能验证，适合任意应用。
+
+闪电网络的细节（路由、哈希时间锁、流动性）在[第 16 章](../../16-other-chains/)。
+
+</Box>
+
+<Box kind="asof" date="2026-12" source="mempool.space 闪电网络统计接口（/api/v1/lightning/statistics/latest 与 /all），2026-12-21 读取">
+
+mempool.space 的公开统计在 2026-08-30 之后没有再更新。最后一条（2026-08-30）：公开通道总容量约 **3,794 BTC**，约 3.3 万条公开通道、约 1.6 万个节点；历史最高约 5,851 BTC（2025-12-28）。只统计公开通道，私有通道不在内。实时入口：[mempool.space/lightning](https://mempool.space/lightning)。
+
+</Box>
+
+## 自测
+
+**1.** 一条链兼容 EVM、能用 MetaMask、有一座官方桥连到以太坊，TVS 很高。凭这些能说它是继承以太坊安全的 rollup 吗？要看什么？
+
+<Reveal>
+
+不能。要看：交易数据是否放在以太坊上；L1 上的桥合约是否靠证明（欺诈证明或有效性证明）来检查状态，而不是靠这条链自己验证者的签名；以及升级权限在谁手里（阶段）。Polygon PoS 这类侧链满足前面那些条件，但桥靠自己验证者的多数签名，不算 rollup。
+
+</Reveal>
+
+**2.** 闪电网络和 rollup 都把交易放在链下，最关键的区别是什么？
+
+<Reveal>
+
+数据是否公开。rollup 把所有交易数据发到 L1，任何人都能重建状态、验证结果；闪电网络的中间状态只有通道双方知道，安全靠双方自己盯链、在对方作弊时拿出最新状态去罚没。所以状态通道只适合固定参与者之间的支付，rollup 能跑任意应用。
+
+</Reveal>
+
+**3.** 按表中数字，Base 与 Arbitrum One 合计约占全部 L2 TVS 的百分之多少？
+
+<Reveal>
+
+$(127 + 72) / 321 \approx 0.62$，约 62%，六成左右。
+
+</Reveal>
+
+<Box kind="summary">
+
+认识一个 L2 只需问三个问题：技术栈、怎样证明、第几阶段；截至 2026-12-21，按 ETHBEAT 的 TVS，Base（约 127 亿美元）和 Arbitrum One（约 72 亿）合计约占全部 L2 的六成，最大的几家都是乐观型、Stage 1；Polygon PoS 是侧链，桥靠自己验证者的签名，不继承以太坊安全；比特币的闪电网络用状态通道，只有开、关通道上链，中间状态不公开，靠双方盯链来防作弊。
+
+</Box>
+
+## 来源与延伸阅读
+
+- ETHBEAT（原 L2BEAT），Scaling Summary：[ethbeat.org/scaling/summary](https://ethbeat.org/scaling/summary)；Polygon PoS 项目页：[ethbeat.org/scaling/projects/polygon-pos](https://ethbeat.org/scaling/projects/polygon-pos)
+- ethereum.org，“Sidechains”：[ethereum.org/en/developers/docs/scaling/sidechains/](https://ethereum.org/en/developers/docs/scaling/sidechains/)；“State channels”：[ethereum.org/en/developers/docs/scaling/state-channels/](https://ethereum.org/en/developers/docs/scaling/state-channels/)
+- Joseph Poon、Thaddeus Dryja，“The Bitcoin Lightning Network”（2016 白皮书）：[lightning.network/lightning-network-paper.pdf](https://lightning.network/lightning-network-paper.pdf)
+- mempool.space 闪电网络统计：[mempool.space/lightning](https://mempool.space/lightning)

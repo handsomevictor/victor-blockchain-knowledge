@@ -117,3 +117,4 @@ import { Aside, Steps, Tabs, TabItem, Card, CardGrid } from "@astrojs/starlight/
 - 以太坊 gas：“gas 目标 = 上限的一半”；截至 2026-12 主网 gas 上限约 6000 万，客户端提议把默认投票的上限目标提到 2 亿。合约账户 nonce 从 1 开始（EIP-161）。
 - 以太坊 PoS 口径（第 11 章为准）：理想年化 ≈ 166.3/√S、年发行 ≈ 166.3×√S（S 为总质押 ETH）；截至 2026-12 质押约 4,460 万，理想年化约 2.5%，实际约 2.4%；新 ETH 的唯一来源是共识层奖励；小费和 MEV 是转手不新增。
 - MEV 口径（第 12 章为准）：截至 2026-12 约 90.6% 区块走 MEV-Boost；建块者高度集中（Titan 过半）；过滤 OFAC 名单的中继交付比例“至少约 13.5%”（下限）；FOCIL 2026-12-10 被否决；ePBS（EIP-7732）随 Glamsterdam 暂定 2027-01-26。三明治损失按“交易后池价”折算 ≈ 攻击者毛利 + 两次手续费（滑点不大时）。
+- L2 口径（第 13 章为准）：L2BEAT 已于 2026-11-04 更名 ETHBEAT（写“ETHBEAT（原 L2BEAT）”，链接 ethbeat.org）；主要 L2 截至 2026-12 最高 Stage 1；EIP-7918 blob 保留价是“软托底”而非硬下限；Base 2026-02 离开 OP Stack。

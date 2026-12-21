@@ -1,0 +1,193 @@
+---
+title: 13.3　乐观 Rollup 与欺诈证明
+description: 乐观 Rollup 默认相信提交上来的状态根，但留一段挑战期：任何人发现错误都可以押上保证金发起挑战。双方用二分法逐轮缩小分歧，几十轮内就能定位到唯一一步有争议的计算，L1 只执行这一步就能判输赢。挑战期要留够让诚实者发现问题、把交易挤进 L1 的时间，所以官方桥提款要等约一周；第三方桥可以先垫钱给你。
+sidebar:
+  label: 13.3　乐观 Rollup
+  order: 3
+---
+import Box from "~/components/Box.astro";
+import Reveal from "~/components/Reveal.astro";
+import Widget from "~/components/Widget.astro";
+import Flow from "~/components/diagram/Flow.astro";
+import BisectGame from "~/widgets/bisect/BisectGame.svelte";
+
+## 先报销，后审计
+
+很多公司的报销是这样的：员工交了发票，**先打款**；发票在公示栏挂一周，谁发现是假发票都可以举报；查实了，追回钱款，造假者另外罚款，举报人有奖。
+
+大多数发票是真的，所以这套制度又快又省：财务不必逐张核查，只有被举报的那几张才需要细查。代价是**钱真正“落袋为安”要等公示期结束**。
+
+**乐观 Rollup**（optimistic rollup）就是这样：“乐观”指**默认相信**提交上来的状态根是对的，有人举报才查。
+
+## 流程
+
+<Flow
+  width={460} height={560}
+  caption="乐观 Rollup 的一个状态根从提交到被认定。绝大多数时候没人挑战（左下的路），挑战期一过就生效；有人挑战时，进入二分法交互挑战，L1 判定谁对，输的一方押金被罚没。"
+  nodes={[
+    { id: "p", x: 110, y: 0, w: 240, label: "提议者提交状态根", sub: "同时押上保证金", tone: "accent" },
+    { id: "w", x: 110, y: 104, w: 240, label: "挑战期开始", sub: "约 5–7 天（各项目不同）", tone: "def" },
+    { id: "ok", x: 0, y: 220, w: 200, label: "无人挑战", sub: "期满即生效" },
+    { id: "ch", x: 260, y: 220, w: 200, label: "有人挑战", sub: "也押上保证金", tone: "warn" },
+    { id: "bi", x: 260, y: 330, w: 200, label: "二分法交互挑战", sub: "几十轮缩到一步" },
+    { id: "l1", x: 260, y: 440, w: 200, label: "L1 只执行这一步", sub: "输家押金被罚没", tone: "warn" },
+    { id: "fin", x: 0, y: 440, w: 200, label: "状态根被认定", sub: "可以提款回 L1", tone: "accent" },
+  ]}
+  edges={[
+    { from: "p", to: "w" },
+    { from: "w", to: "ok" },
+    { from: "w", to: "ch" },
+    { from: "ch", to: "bi" },
+    { from: "bi", to: "l1" },
+    { from: "ok", to: "fin" },
+    { from: "l1", to: "fin", label: "诚实的一方胜" },
+  ]}
+/>
+
+<Box kind="definition" title="欺诈证明（fraud proof）">
+
+一种“证明某个状态根是错的”的机制：挑战者和提议者在 L1 合约上按规则交互，最后由 L1 合约亲自执行一小段计算，判定谁对。有时也叫**故障证明**（fault proof，OP Stack 的叫法）。乐观 Rollup 的安全就靠它。
+
+</Box>
+
+## 只要有一个诚实的人
+
+[第 9 章](../../../foundations/09-consensus-theory/)的共识协议大多要求“**诚实多数**”：超过一半（或 2/3）的参与者诚实。乐观 Rollup 的假设弱得多：
+
+<Box kind="theorem" title="1-of-N 信任假设">
+
+只要**至少有一个**诚实、在线、看得到数据的验证者，并且他能在挑战期内把挑战交易送进 L1，错误的状态根就一定会被推翻。
+
+</Box>
+
+一千个验证者里有 999 个被收买也没关系，那一个诚实者就够了。这要求挑战**对任何人开放**（无需许可）。如果只有白名单里的几个人能挑战，那就变成了“相信这几个人”，13.6 节的安全阶段会专门看这一点。
+
+## 二分法：几十轮缩到一步
+
+挑战来了，L1 合约怎么判谁对？最笨的办法：让 L1 把整批交易重新执行一遍。不行：一批交易可能有几亿步计算，L1 一笔交易最多 1677 万 gas（[第 10.4 节](../../10-ethereum/04-gas/)），根本跑不完。
+
+聪明的办法是**二分法**，像“猜数字”游戏：
+
+1. 双方都同意起点（上一个已认定的状态），对终点有分歧。
+2. 双方各自公布**中间那一步**算完的状态。
+3. 中点一致 → 分歧在后半段；中点不一致 → 分歧在前半段。
+4. 重复，每轮把区间砍一半。
+5. 最后只剩相邻的两步：双方同意第 $k-1$ 步的状态，对第 $k$ 步有分歧。**L1 只执行这一步**，谁的说法对不上谁输。
+
+每轮减半，$N$ 步的计算只需要
+
+$$
+\lceil \log_2 N \rceil \ \text{轮}
+$$
+
+就能缩到一步。这里 $\lceil x \rceil$ 是“向上取整”。带数字：$N = 1024$ 要 10 轮；$N = 10$ 亿（约 $2^{30}$）也只要 30 轮。L1 无论如何只执行**一步**。
+
+<Widget title="二分挑战游戏" desc="一段 N 步的玩具程序（每步给 x 加一个小数）。撒谎的一方在某一步算错。点“下一步”看双方怎样每轮公布中点、把争议区间砍半，最后 L1 只执行一步判输赢。可以改步数、作弊位置，换成“挑战者乱挑战”，或让撒谎者在中间点“装老实”。">
+  <BisectGame client:visible />
+</Widget>
+
+几个值得在组件里试一试的现象：
+
+- 无论作弊在第几步，轮数都不超过 $\lceil \log_2 N \rceil$。
+- 选“中间点装老实”：撒谎者在被问到的中点都报正确值，想把二分引开。结果二分被引到最后一步，但它在那一步照样对不上，照样输。**只要最终结论是假的，某一步一定是假的**，二分总能找到一个。
+- 选“挑战者恶意乱挑战”：排序器是诚实的，乱挑战的人输掉押金。所以乱挑战没有好处。
+
+<Box kind="intuition" title="真实系统里“一步”是什么">
+
+真实的 Rollup 把整个 L2 执行过程编译成一种简单的“虚拟 CPU”的指令序列，二分到**一条指令**为止：
+
+- **Arbitrum** 编译成 WASM 指令，分三层二分（先定位到哪个区块，再到一段 2²³ 步的大区间，再到单步），最后由 L1 上的 OneStepProof 合约执行一条指令。
+- **OP Stack** 用一个叫 Cannon 的 MIPS 虚拟机，L1 上的合约能执行一条 MIPS 指令。
+
+指令执行要读写的内存，由双方用 Merkle 证明（[第 3.6 节](../../../foundations/03-hashes-merkle/06-merkle-tree/)）提供给 L1，L1 不需要整块内存。
+
+</Box>
+
+## 为什么提款要等约 7 天
+
+挑战期的长度是一个取舍：
+
+- **太短**：诚实验证者可能来不及发现错误、来不及把挑战交易送进 L1。比如攻击者同时贿赂 L1 的出块者审查挑战交易，或者恰逢 L1 拥堵、某个验证者软件宕机。
+- **太长**：用户提款等得太久。
+
+一周是一个保守的估计：要让 L1 上**连续几天**都审查掉某类交易，需要大部分出块者长期合谋，这既难又显眼，社区有时间反应。挑战期一般还用“棋钟”规则：双方各有一份时间预算，谁拖着不回应，谁的钟走完就判输，这样拖延也拖不过挑战期。
+
+<Box kind="pitfall" title="等 7 天的只是“提回 L1”">
+
+挑战期只影响**把钱从 L2 提回 L1**。在 L2 上转账、换币，都是秒级确认（13.2 节的第①层）。L2 上的交易也不会因为挑战期而“可能被撤销”：交易数据一上 L1，顺序就定死了，挑战针对的只是“状态根有没有算对”，算对的结果只有一个。
+
+</Box>
+
+## 快速提款：有人先垫钱
+
+不想等一周？**第三方桥**提供“快速提款”：
+
+<Flow
+  width={460} height={330}
+  caption="快速提款：流动性提供者（LP）先在 L1 上把钱付给你（扣一点手续费），自己承担等待；之后通过官方桥或协议自己的结算拿回本金。你用一点手续费换时间，LP 用资金占用换手续费。"
+  nodes={[
+    { id: "u", x: 0, y: 0, w: 200, label: "你：在 L2 上", sub: "把钱交给桥合约" , tone: "def" },
+    { id: "lp", x: 260, y: 0, w: 200, label: "流动性提供者", sub: "看到你的存款" },
+    { id: "pay", x: 260, y: 130, w: 200, label: "LP 在 L1 上付款", sub: "几分钟内到账", tone: "accent" },
+    { id: "you", x: 0, y: 130, w: 200, label: "你：在 L1 上收到", sub: "减去手续费", tone: "accent" },
+    { id: "back", x: 130, y: 260, w: 200, label: "LP 事后拿回本金", sub: "自己承担等待与风险", tone: "muted" },
+  ]}
+  edges={[
+    { from: "u", to: "lp" },
+    { from: "lp", to: "pay" },
+    { from: "pay", to: "you" },
+    { from: "pay", to: "back", dashed: true },
+  ]}
+/>
+
+例如 Across：中继者用自己的钱在目标链上先付给你，之后批量结算，结算结果有一段争议期（默认约 2 小时，可配置），没人质疑就从资金池给中继者还款。代价是你要多信任一个协议（它的合约、它的结算机制）。第三方桥的风险在[第 17 章](../../17-bridges-oracles/)细讲，13.8 节有官方桥与第三方桥的对比。
+
+## 现实中的乐观 Rollup
+
+<Box kind="asof" date="2026-12" source="Arbitrum 文档（BoLD、强制包含）；OP Stack 文档（故障证明、Upgrade 19/20/22 通知）；Base 文档（Azul、Beryl 升级）；ETHBEAT 项目页（2026-12-21）">
+
+- **Arbitrum One**：2025-02-12 启用 **BoLD** 挑战协议，任何人都可以参与验证和挑战。挑战期约 6.4 天（按 L1 区块数计，45,818 块）；BoLD 保证即使有任意多个攻击者，争议也会在“两个挑战期 + 安全委员会的 2 天宽限”之内结束（最坏约 15 天）。ETHBEAT 评为 Stage 1。
+- **OP Mainnet**（OP Stack）：2024-06-10 启用无需许可的故障证明（Cannon 虚拟机）；2026-07-08 起证明程序换成 Rust 写的 Kona。提款约 7 天（挑战期 3.5 天 + 执行延迟 3.5 天）。ZK 版的争议游戏原计划加入，已推迟。Stage 1。
+- **Base**：2026-02 宣布离开 OP Stack、改用自己维护的代码库（仍与 OP Stack 规范兼容），2026-03 离开 Superchain（共享升级与治理的 OP Stack 链联盟）。2026-05-28 的 Azul 升级把证明换成“可信硬件（TEE）证明 + 任何人可提交的 ZK 证明”的组合（TEE 是芯片里一块隔离的安全区，程序在里面运行、外人改不了，但要信任芯片厂商）：只有一种证明时提款等 5 天（6 月的 Beryl 升级从 7 天缩短而来），两种证明一致时 1 天。ETHBEAT 仍归为乐观 Rollup，Stage 1。
+
+</Box>
+
+## 自测
+
+**1.** 一段执行有 1,000,000 步，用二分法最多要几轮才能缩到一步？L1 最后执行几步？
+
+<Reveal>
+
+$2^{19} = 524{,}288 < 1{,}000{,}000 \le 2^{20} = 1{,}048{,}576$，所以 $\lceil \log_2 10^6 \rceil = 20$ 轮。L1 最后只执行 1 步。
+
+</Reveal>
+
+**2.** 乐观 Rollup 的安全假设是“至少一个诚实验证者”。这个假设在什么情况下会失效？
+
+<Reveal>
+
+（1）挑战需要许可（白名单），白名单里的人全部不作为或被收买；（2）交易数据不公开，没人能算出正确结果；（3）诚实者在整个挑战期内都没法把挑战交易送进 L1（L1 被长期审查，或者挑战期设得太短）；（4）合约本身有漏洞，或者有人能随时升级合约（13.6 节）。
+
+</Reveal>
+
+**3.** 你在 Arbitrum 上卖掉了一个代币，钱包显示成功。七天之内，这笔交易会不会因为“挑战期还没过”被撤销？
+
+<Reveal>
+
+不会。挑战期只决定 L1 桥合约什么时候“认账”，影响的是提款回 L1。这笔交易的数据一旦发到 L1，顺序就定了，结果只有一个；挑战只会推翻“算错的状态根”，而不会改变交易本身。
+
+</Reveal>
+
+<Box kind="summary">
+
+乐观 Rollup 默认相信提交的状态根，留一段挑战期（约 5–7 天），任何人发现错误都可以押上保证金挑战；双方用二分法每轮把分歧砍半，⌈log₂N⌉ 轮内定位到唯一一步，L1 只执行这一步判输赢，所以只需要“至少一个诚实验证者”；挑战期要留够发现错误、把挑战送进 L1 的时间，因此官方桥提款要等约一周，第三方桥可以先垫钱；截至 2026-12，Arbitrum One（BoLD）、OP Mainnet、Base 都是 Stage 1。
+
+</Box>
+
+## 来源与延伸阅读
+
+- Arbitrum 文档，“A gentle introduction: BoLD”（挑战期、三层二分、最坏时长）：[docs.arbitrum.io/bold/bold-gentle-introduction](https://docs.arbitrum.io/bold/bold-gentle-introduction)
+- OP Stack 文档，故障证明说明与参数：[docs.optimism.io/stack/fault-proofs/explainer](https://docs.optimism.io/stack/fault-proofs/explainer)；Upgrade 19 通知（Kona）：[docs.optimism.io/notices/upgrade-19](https://docs.optimism.io/notices/upgrade-19)
+- Base 文档，升级总览（Azul、Beryl 与多重证明）：[docs.base.org/upgrades/overview](https://docs.base.org/upgrades/overview)；The Block，Base 离开 OP Stack（2026-02-18）：[theblock.co/post/390380](https://www.theblock.co/post/390380)
+- Across，“What happens when you bridge”（快速提款怎样运作）：[across.to/blog/what-happens-when-you-bridge](https://across.to/blog/what-happens-when-you-bridge)
+- ETHBEAT（原 L2BEAT）项目页：[Arbitrum One](https://ethbeat.org/scaling/projects/arbitrum)、[OP Mainnet](https://ethbeat.org/scaling/projects/op-mainnet)、[Base](https://ethbeat.org/scaling/projects/base)

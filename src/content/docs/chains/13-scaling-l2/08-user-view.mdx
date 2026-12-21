@@ -1,0 +1,161 @@
+---
+title: 13.8　用户视角：存入、使用、提款
+description: 把前面几节串起来，跟着一笔钱走一遍：从 L1 存进 L2（几分钟），在 L2 上使用（秒级、不到一美分），再提回 L1（官方桥：乐观型约 5–7 天、ZK 型几小时到一天；第三方桥：几分钟，但要多信任一方）。最后是一张“这个 L2 安不安全”的检查清单，对应 ETHBEAT 风险图的五个维度。
+sidebar:
+  label: 13.8　用户视角
+  order: 8
+---
+import Box from "~/components/Box.astro";
+import Reveal from "~/components/Reveal.astro";
+import Flow from "~/components/diagram/Flow.astro";
+import { Steps } from "@astrojs/starlight/components";
+
+## 一笔钱的旅程
+
+<Flow
+  width={500} height={420}
+  caption="一笔钱从 L1 到 L2 再回到 L1。存入快（L2 只需看到 L1 上的存款交易）；在 L2 上使用最快；提回 L1 最慢（L1 要先认定 L2 的状态根）。虚线是第三方桥的“快车道”。"
+  nodes={[
+    { id: "l1a", x: 0, y: 0, w: 220, label: "你在 L1 上的 ETH", tone: "def" },
+    { id: "br", x: 280, y: 0, w: 220, label: "L1 桥合约", sub: "锁住你的 ETH", tone: "warn" },
+    { id: "l2", x: 280, y: 130, w: 220, label: "你在 L2 上的 ETH", sub: "桥里那份 ETH 的提货单", tone: "accent" },
+    { id: "use", x: 0, y: 130, w: 220, label: "在 L2 上转账、换币", sub: "秒级、不到一美分" },
+    { id: "wd", x: 280, y: 260, w: 220, label: "发起提款", sub: "等状态根被认定" },
+    { id: "fast", x: 0, y: 260, w: 220, label: "第三方桥", sub: "几分钟，付手续费", tone: "muted" },
+    { id: "l1b", x: 140, y: 360, w: 220, label: "回到你的 L1 地址", tone: "def" },
+  ]}
+  edges={[
+    { from: "l1a", to: "br", label: "存入" },
+    { from: "br", to: "l2", label: "几分钟" },
+    { from: "l2", to: "use", both: true },
+    { from: "l2", to: "wd" },
+    { from: "wd", to: "l1b", label: "官方桥：小时到一周" },
+    { from: "l2", to: "fast", dashed: true },
+    { from: "fast", to: "l1b", dashed: true },
+  ]}
+/>
+
+### 存入：L1 → L2
+
+<Steps>
+
+1. 在官方桥页面（或钱包内置的桥）发起存款。这是一笔 **L1 交易**，付 L1 的手续费。
+2. L1 桥合约收下你的 ETH 锁起来，同时记下一条“请在 L2 上给某地址记 x ETH”的消息。
+3. L2 的节点盯着 L1，看到这条消息后在 L2 上给你记账。通常几分钟到十几分钟（要等 L1 上的存款交易足够确定，各项目不同）。
+
+</Steps>
+
+存入不需要等挑战期：L1 上发生的事，L2 照着做就行，不存在“L2 算错了 L1 的事”。存款消息走的也正是 13.6 节说的 L1 收件箱，所以排序器不能永久扣住你的存款。
+
+### 使用：在 L2 上
+
+和在主网上一样用钱包签名、发交易，只是快得多、便宜得多（13.5 节：截至 2026-12，Base、Arbitrum 每笔手续费中位数约千分之几美元）。大多数 L2 用 ETH 付 gas，所以存入时别忘了留一点 ETH。
+
+### 提款：L2 → L1（官方桥）
+
+<Steps>
+
+1. 在 L2 上发起提款：一笔 **L2 交易**，把钱交给 L2 上的桥合约销毁或锁住，并记下“请在 L1 上付给某地址 x ETH”的消息。
+2. 等包含这笔交易的批次和状态根发到 L1。
+3. 等状态根被认定：乐观型等挑战期，ZK 型等证明和执行延迟（见下表）。OP Stack 链在这一步之前还要求你先发一笔 L1 交易“证明”你的提款在状态根里（附 Merkle 证明）。
+4. 在 L1 上发一笔“领取”交易（付 L1 手续费），桥合约核对 Merkle 证明后放款。
+
+</Steps>
+
+<Box kind="asof" date="2026-12" source="各项目官方文档（Arbitrum BoLD、OP Stack 故障证明、Base Beryl 升级、ZKsync 提款延迟、Starknet、Linea 桥）；ETHBEAT 项目页，2026-12-21">
+
+| L2 | 官方桥提款大约要等 | 原因 |
+|---|---|---|
+| Arbitrum One | 约 6.4 天 | 挑战期 |
+| OP Mainnet | 约 7 天 | 挑战期 3.5 天 + 执行延迟 3.5 天 |
+| Base | 5 天；两种证明一致时 1 天 | 单证明 / 双证明（13.3 节） |
+| ZKsync Era | 至少 24 小时 | 证明 + 执行延迟 |
+| Starknet | 通常几小时 | 等下一次 L1 状态更新（附 STARK 证明）上链 |
+| Linea | 约 2–16 小时（中位数约 2 小时） | 等证明上链 |
+
+</Box>
+
+<Box kind="pitfall" title="提款发起后，钱不会“自动”回来">
+
+很多官方桥的最后一步要你**自己回来点“领取”**（并付 L1 手续费）。如果忘了，钱会一直躺在桥合约里等你，不会丢，但也不会到账。钱包或桥的页面一般有“待领取”列表。
+
+</Box>
+
+## 官方桥 vs 第三方桥
+
+| | 官方桥 | 第三方桥（快速提款） |
+|---|---|---|
+| 提回 L1 要多久 | 小时到一周 | 通常几分钟 |
+| 费用 | 两笔 L1 交易的 gas | 桥的手续费（含给流动性提供者的报酬） |
+| 要信任谁 | 只有这个 L2 本身（它的阶段） | 这个 L2 + 第三方桥的合约、中继者、结算机制 |
+| 适合 | 大额、不着急 | 小额、着急 |
+
+历史上最大的几次加密货币被盗案里，有好几次是**跨链桥**被攻破（[第 29 章](../../../protocols/29-security-lessons/)）。第三方桥怎样工作、风险在哪，在[第 17 章](../../17-bridges-oracles/)细讲。
+
+<Box kind="pitfall" title="你手里的资产，不一定是“从 L1 桥过来的”">
+
+L2 上的同名代币可能有不同来路。例如很多 L2 上的 USDC 是发行方 Circle 直接在 L2 上发行的“原生 USDC”，它的安全取决于 Circle，而不是 L2 的桥；从 L1 经官方桥过来的“桥接 USDC”，才取决于桥。换币时看清合约地址和代币来源（钱包、区块浏览器上通常有标注）。
+
+</Box>
+
+## “这个 L2 安不安全”检查清单
+
+ETHBEAT 给每个 L2 画了一个五瓣的“风险图”（risk rosette），正好对应本章的五个问题。去 ETHBEAT 上打开一个 L2 的页面，按下表逐项看：
+
+| 风险图的一瓣 | 要问的问题 | 本章 |
+|---|---|---|
+| 状态验证 | 有没有证明？谁都能挑战 / 提交证明吗？ | 13.3、13.4 节 |
+| 数据可用 | 数据在以太坊上吗？还是在外部 DA？ | 13.5 节 |
+| 排序器故障 | 排序器宕机或审查我，能强制包含吗？ | 13.6 节 |
+| 提议者故障 | 提议者不干了，别人能接着提交状态根吗？ | 13.6 节 |
+| 退出窗口 | 有人想改规则，我有几天时间离开？ | 13.6 节 |
+
+再加两条和你自己有关的：
+
+- **阶段**：Stage 0 意味着本质上在相信团队；Stage 1 相信安全委员会；Stage 2 只信代码。
+- **你用的桥和资产**：官方桥还是第三方桥？代币是桥接的还是原生发行的？
+
+<Box kind="intuition" title="怎样用这张清单">
+
+不是说 Stage 0 的 L2 一定会出事，而是要知道**你在相信谁**。放多少钱、放多久，和你对那一方的信任相称就好：日常小额交互，用便宜方便的；长期存放大额，选阶段更高的，或者直接放在 L1。
+
+</Box>
+
+## 自测
+
+**1.** 从 L1 存 ETH 进 Arbitrum 只要几分钟，从 Arbitrum 提回 L1 却要约 6.4 天。为什么两个方向差这么多？
+
+<Reveal>
+
+存入是“L2 照着 L1 上已经发生的事去做”，L1 的结果不会被 L2 推翻，所以 L2 看到存款交易足够确定后就能记账。提回是“L1 要相信 L2 上发生的事”，乐观 Rollup 的状态根要过完挑战期（约 6.4 天）没被推翻，L1 的桥合约才认账。
+
+</Reveal>
+
+**2.** 你要把 0.05 ETH 从 Base 转回主网急用，和把 50 ETH 长期转回主网，分别怎样选桥？
+
+<Reveal>
+
+0.05 ETH 急用：第三方桥（几分钟到账，手续费小），多承担的第三方风险只涉及小额。50 ETH 不急：官方桥，等 Base 的提款期（截至 2026-12 单证明 5 天、双证明 1 天），只需要信任 Base 本身，不额外信任第三方桥。
+
+</Reveal>
+
+**3.** 在 ETHBEAT 上看到某个 L2 的“数据可用”一瓣是红色，标着“External”（外部）。这意味着什么风险？
+
+<Reveal>
+
+数据不在以太坊上，而在外部 DA（数据委员会或另一条链）。如果数据保管方扣住数据，你就无法重建状态、算不出自己余额的 Merkle 证明，提款可能被冻住；如果它用欺诈证明（optimium），数据被扣住时甚至没人能挑战错误的状态根。按 ETHBEAT 的口径它不算 rollup（13.5 节）。
+
+</Reveal>
+
+<Box kind="summary">
+
+一笔钱的旅程：存入 L2 只要几分钟（L2 照着 L1 做）；在 L2 上使用是秒级、不到一美分；经官方桥提回 L1 要等状态根被认定（截至 2026-12：Arbitrum 约 6.4 天、OP Mainnet 约 7 天、Base 5 天或 1 天、ZKsync Era 至少 24 小时、Starknet 通常几小时），而且常常要自己回来“领取”；第三方桥几分钟到账，但要多信任一方；判断一个 L2 安不安全，按 ETHBEAT 风险图的五瓣（状态验证、数据可用、排序器故障、提议者故障、退出窗口）加上阶段、桥与资产来源逐项检查。
+
+</Box>
+
+## 来源与延伸阅读
+
+- ETHBEAT（原 L2BEAT），风险图说明（“The Risk Rosette Framework”）：[forum.l2beat.com/t/the-risk-rosette-framework/292](https://forum.l2beat.com/t/the-risk-rosette-framework/292)；项目总览：[ethbeat.org/scaling/summary](https://ethbeat.org/scaling/summary)
+- OP Stack 文档，提款流程（发起、证明、完成）：[docs.optimism.io/app-developers/bridging/messaging](https://docs.optimism.io/app-developers/bridging/messaging)
+- Arbitrum 文档，L2 到 L1 消息与提款：[docs.arbitrum.io/how-arbitrum-works/deep-dives/l2-to-l1-messaging](https://docs.arbitrum.io/how-arbitrum-works/deep-dives/l2-to-l1-messaging)
+- Circle，原生 USDC 与桥接 USDC 的区别：[developers.circle.com/stablecoins/usdc-contract-addresses](https://developers.circle.com/stablecoins/usdc-contract-addresses)

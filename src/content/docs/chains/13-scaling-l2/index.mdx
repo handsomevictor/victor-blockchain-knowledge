@@ -5,8 +5,65 @@ sidebar:
   order: 0
 ---
 import BlockHeader from "~/components/BlockHeader.astro";
-import { Aside } from "@astrojs/starlight/components";
+import Flow from "~/components/diagram/Flow.astro";
+import Box from "~/components/Box.astro";
 
 <BlockHeader height={13} />
 
-<Aside type="note" title="写作中">本章正在编写，敬请期待。</Aside>
+你在 Arbitrum、Base 上转账，手续费不到一美分，几乎点完就到账；可是从 L2 提款回主网，官方桥却让你等七天。L2 为什么便宜？为什么快？七天在等什么？钱放在上面到底安不安全？
+
+这一章回答一个问题：**怎样在不牺牲安全的前提下，让链跑得更快、更便宜？** 以太坊选的路是 **Rollup**：把“算账”搬到主网之外，主网只负责两件事：**保存交易数据**、**当裁判**。这一章把这套系统怎样搭起来、每一部分依赖谁、你要信任谁讲清楚，最后给你一张“L2 安不安全”的检查清单。
+
+## 本章地图
+
+<Flow
+  width={500} height={800}
+  caption="13.1 讲问题：L1 为什么慢又贵；13.2 讲 Rollup 的总体结构；13.3、13.4 是两种“怎样证明算对了”的办法；13.5 讲数据放在哪、钱花在哪；13.6 讲排序器和升级权限这两个“人”的因素，以及据此划分的安全阶段；13.7 是主要 L2 的地图；13.8 把前面串起来，从用户视角走一遍存入和提款。"
+  nodes={[
+    { id: "s1", x: 140, y: 0, w: 220, label: "13.1 L1 为什么慢又贵", sub: "人人重算、不可能三角", tone: "def" },
+    { id: "s2", x: 140, y: 110, w: 220, label: "13.2 Rollup 的核心思想", sub: "链下执行、数据上链", tone: "accent" },
+    { id: "s3", x: 0, y: 230, w: 220, label: "13.3 乐观 Rollup", sub: "有错举报、7 天挑战期" },
+    { id: "s4", x: 280, y: 230, w: 220, label: "13.4 ZK Rollup", sub: "有效性证明" },
+    { id: "s5", x: 140, y: 350, w: 220, label: "13.5 数据放哪", sub: "calldata、blob、外部 DA", tone: "accent" },
+    { id: "s6", x: 140, y: 470, w: 220, label: "13.6 排序器与安全阶段", sub: "逃生舱、Stage 0/1/2", tone: "warn" },
+    { id: "s7", x: 140, y: 590, w: 220, label: "13.7 L2 地图", sub: "主要 L2、侧链、闪电网络" },
+    { id: "s8", x: 140, y: 710, w: 220, label: "13.8 用户视角", sub: "存入、提款、检查清单", tone: "accent" },
+  ]}
+  edges={[
+    { from: "s1", to: "s2" },
+    { from: "s2", to: "s3" },
+    { from: "s2", to: "s4" },
+    { from: "s3", to: "s5" },
+    { from: "s4", to: "s5" },
+    { from: "s5", to: "s6" },
+    { from: "s6", to: "s7" },
+    { from: "s7", to: "s8" },
+  ]}
+/>
+
+## 本章各节
+
+1. [L1 为什么慢又贵](01-why-slow/)：每个节点都要重算全部交易；“不可能三角”的直觉，以及它为什么不是定理；两条路：把 L1 做快，或把执行搬出去
+2. [Rollup 的核心思想](02-rollup-idea/)：链下执行、把数据和状态根发回 L1；系统结构图；为什么“数据必须公开”是安全的根本；三种“确认”
+3. [乐观 Rollup 与欺诈证明](03-optimistic/)：默认相信、有错举报；二分法交互挑战；为什么提款要等约 7 天；快速提款（含组件 **二分挑战游戏**）
+4. [ZK Rollup 与有效性证明](04-zk-rollup/)：零知识证明的直觉；证明贵、验证便宜；zkEVM 的类型；乐观与 ZK 的对比
+5. [数据放哪：calldata、blob 与 DA](05-data-blobs/)：EIP-4844 的 blob；独立的 blob 费用市场；L2 手续费的构成；validium 与外部 DA（含组件 **Rollup 成本计算器**）
+6. [排序器、升级权限与安全阶段](06-sequencer-stages/)：排序器的权力；强制包含；安全委员会；Stage 0/1/2；退出窗口（含组件 **谁能动你的钱**）
+7. [L2 地图](07-l2-map/)：按总价值保障排名的主要 L2；侧链与 rollup 的区别；比特币的闪电网络
+8. [用户视角：存入、使用、提款](08-user-view/)：一笔钱的完整旅程；官方桥与第三方桥；“L2 安不安全”检查清单
+
+<Box kind="intuition" title="这一章和前后章节的关系">
+
+状态根是一棵 Merkle 树的根（[第 3.6 节](../../foundations/03-hashes-merkle/06-merkle-tree/)）；gas、base fee 和调用数据的价格在[第 10.4 节](../10-ethereum/04-gas/)；Dencun、Pectra、Fusaka 这些升级的时间线在[第 10.7 节](../10-ethereum/07-upgrades/)；主网“最终确认”要等约 15 分钟在[第 11.3 节](../11-ethereum-pos/03-gasper/)；L2 排序器的 MEV 在[第 12.7 节](../12-mev-pbs/07-other-chains/)预告过，本章 13.6 接着讲。
+
+另一条扩容路线“把 L1 本身做快”在[第 14 章 Solana](../14-solana/)；其他链的取舍在[第 16 章](../16-other-chains/)；第三方跨链桥在[第 17 章](../17-bridges-oracles/)；Starknet 上的 DEX（如 Ekubo）在[第 20 章](../../protocols/20-dex/)；桥被盗的案例在[第 29 章](../../protocols/29-security-lessons/)。
+
+</Box>
+
+## 前置知识
+
+- [第 3.6 节](../../foundations/03-hashes-merkle/06-merkle-tree/)：Merkle 树与 Merkle 证明（状态根、提款证明都靠它）。
+- [第 9 章](../../foundations/09-consensus-theory/)：共识要解决什么、“诚实多数”假设（13.3 节会拿它和乐观 Rollup 的“至少一个诚实者”对比）。
+- [第 10 章](../10-ethereum/)：[gas 与手续费](../10-ethereum/04-gas/)、[升级史](../10-ethereum/07-upgrades/)。
+- [第 11 章](../11-ethereum-pos/)：[最终确认](../11-ethereum-pos/03-gasper/)。
+- [第 12 章](../12-mev-pbs/)：[排序权就是权力](../12-mev-pbs/01-ordering-power/)。

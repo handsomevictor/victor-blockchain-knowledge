@@ -1,0 +1,177 @@
+---
+title: 13.6　排序器、升级权限与安全阶段
+description: Rollup 的数学部分再完美，也还有两个“人”的因素：排序器（决定顺序，能审查、能宕机，但偷不走钱）和合约的升级权限（谁能改规则，这才是最大的风险）。好的 L2 给用户留了逃生舱：经 L1 强制包含交易；并且在改规则前留出退出窗口。ETHBEAT（原 L2BEAT）据此把 L2 分成 Stage 0、1、2：越往上，要信任的人越少。截至 2026-12，主要 L2 最高只到 Stage 1。
+sidebar:
+  label: 13.6　排序器与安全阶段
+  order: 6
+---
+import Box from "~/components/Box.astro";
+import Reveal from "~/components/Reveal.astro";
+import Widget from "~/components/Widget.astro";
+import Flow from "~/components/diagram/Flow.astro";
+import ExitWindow from "~/widgets/exitwindow/ExitWindow.svelte";
+
+## 排序器：权力很大，但偷不走钱
+
+截至 2026-12，几乎所有主要 L2 都只有**一个排序器**，由项目方运营。它能做什么、不能做什么？
+
+| 排序器能做 | 排序器不能做 |
+|---|---|
+| 决定交易顺序，从中赚 MEV（[第 12.7 节](../../12-mev-pbs/07-other-chains/)） | 伪造你的签名、替你花钱 |
+| 拒收你的交易（审查） | 让一个算错的状态根通过检查（13.3、13.4 节） |
+| 宕机，让整条 L2 停摆 | 改写已经发到 L1 的交易数据 |
+| 给你“软确认”后又反悔（在批次上 L1 之前） | 冻结桥里的钱（只要逃生舱存在，见下文） |
+
+左边一列都是“让你不方便”，右边一列是“让你丢钱”。Rollup 的设计目标就是：**排序器再坏，最多让你不方便，不能让你丢钱**。
+
+排序的规则各家不同。例如 Arbitrum One 起初按先到先得；2025-04 起用 Timeboost 每分钟拍卖一次“快速通道”；2026-09-23 起改为按优先费（小费）排序，同时停用了 Timeboost（这项能力由 2026-08-20 激活的 ArbOS 61 升级提供，见 [ArbOS 61 升级通知](https://docs.arbitrum.io/notices/arbos61-upgrade-notice)）。这些在 12.7 节讲过。
+
+## 逃生舱：强制包含
+
+排序器拒收你的交易怎么办？好的 Rollup 在 L1 上留了一个**收件箱合约**：
+
+<Flow
+  width={460} height={440}
+  caption="强制包含：排序器不理你，你就把交易直接交给 L1 上的收件箱合约。排序器必须在规定时间内把它排进 L2；超时不排，任何人都可以把它强行塞进去。前提是你付得起 L1 的手续费，并且这个 L2 实现了这项功能。"
+  nodes={[
+    { id: "a", x: 110, y: 0, w: 240, label: "排序器拒收你的交易", sub: "或者宕机了", tone: "warn" },
+    { id: "b", x: 110, y: 100, w: 240, label: "你把交易发到 L1 收件箱", sub: "付 L1 的手续费", tone: "def" },
+    { id: "c", x: 110, y: 200, w: 240, label: "等待规定的时间", sub: "OP Stack ≈12 h；Arbitrum ≤24 h" },
+    { id: "d", x: 110, y: 300, w: 240, label: "仍没被排进去", sub: "任何人都可以强制写入" },
+    { id: "e", x: 110, y: 390, w: 240, h: 50, label: "你的交易在 L2 上执行", tone: "accent" },
+  ]}
+  edges={[
+    { from: "a", to: "b" }, { from: "b", to: "c" }, { from: "c", to: "d" }, { from: "d", to: "e" },
+  ]}
+/>
+
+<Box kind="definition" title="强制包含（forced inclusion）">
+
+用户绕过排序器、经 L1 合约把交易送进 L2 的机制。它让排序器的审查只能**拖延**、不能**阻止**。如果排序器连状态根也不提交了，还需要第二道逃生舱：**任何人都可以当提议者**提交状态根（无需许可的提议），否则你的提款永远等不到被认定的状态根。
+
+</Box>
+
+并不是所有 L2 都有这两道逃生舱。截至 2026-12，按 ETHBEAT 的项目页：Arbitrum One 和 OP Stack 链有强制包含（分别最多约 24 小时、约 12 小时）；ZKsync Era、Starknet 的用户不能强制包含交易；Scroll 在批次 7 天没被认定时进入“强制模式”，任何人都可以提交批次和证明。
+
+## 最大的风险：谁能改规则
+
+L1 上的 Rollup 合约（桥、状态根合约、证明验证器）几乎都是**可升级的**：持有升级权限的人，可以把合约逻辑换成任何东西。
+
+这意味着，前面讲的所有证明、逃生舱，都可能被**一次升级**一笔勾销：升级成“桥里的钱全部转给某个地址”，数学再完美也拦不住。
+
+为什么还要留升级权限？因为代码可能有漏洞：证明系统几十万行代码，出了 bug 需要能紧急修补。于是大家折中出了一个角色：
+
+<Box kind="definition" title="安全委员会（Security Council）">
+
+一个多签：由若干个公开身份、彼此独立的成员组成，需要其中很大比例同时签名，才能做紧急升级。ETHBEAT 对“合格”的要求是：**至少 8 人、需要 75% 以上同意**、成员身份公开且足够分散。例如 Arbitrum 的安全委员会是 12 人，由 DAO 选举产生；按 [Arbitrum DAO 章程](https://docs.arbitrum.foundation/dao-constitution)，任何紧急行动都需要 12 人中 9 人批准。
+
+</Box>
+
+安全委员会的权力是真实的：2026-04-21，Arbitrum 安全委员会以紧急行动（章程规定的 12 人中 9 人门槛）通过一次紧急升级，冻结了约 30,766 ETH（约 7100 万美元）。这些钱来自 KelpDAO 被盗事件、当时在攻击者的 Arbitrum 地址上；据 The Block 引述，委员会称行动参考了执法部门的意见，未影响其他用户。这次行动挽回了受害者的损失，也引来批评：**能冻结黑客的钱，就意味着在规则上也能冻结任何人的钱**。
+
+## 退出窗口：改规则前，给你时间走
+
+对“不是紧急情况”的普通升级，更好的做法是**延迟生效**：升级先公布，过一段时间才生效。不同意的用户可以在这段时间里把钱提走。
+
+<Box kind="definition" title="退出窗口（exit window）">
+
+一次不受欢迎的升级公布之后，到它生效之前，用户**来得及走完退出流程**的那段时间：
+
+$$
+\begin{aligned}
+\text{退出窗口} = {} & \text{升级延迟} \\
+& - \text{强制包含的最长等待} \\
+& - \text{提款等待} .
+\end{aligned}
+$$
+
+</Box>
+
+**例子。** 一个乐观 Rollup，升级延迟 14 天，强制包含最多等 12 小时，挑战期 7 天：
+
+$$
+14 - (0.5 + 7) = 6.5 \ \text{天}.
+$$
+
+看上去升级要等两周，扣掉“走完提款流程本身要的时间”，真正留给你犹豫和行动的只有 6.5 天。
+
+## Stage 0 / 1 / 2：越往上，要信任的人越少
+
+ETHBEAT（原 L2BEAT，2026-11 更名）给 Rollup 定了三个“训练轮”阶段，好比孩子学自行车，后轮旁的辅助轮一个个拆掉：
+
+<Flow
+  width={460} height={420}
+  caption="三个阶段。Stage 0：团队能随时改规则；Stage 1：只有一个合格的安全委员会能越过证明系统，其他人发起的升级至少给 7 天退出窗口；Stage 2：证明系统完全开放，任何升级至少给 30 天，委员会只能处理链上可证明的 bug。"
+  nodes={[
+    { id: "s0", x: 80, y: 0, w: 300, h: 90, label: "Stage 0：完全靠团队", sub: "数据在 L1、能从数据重建状态", tone: "warn" },
+    { id: "s1", x: 80, y: 150, w: 300, h: 90, label: "Stage 1：靠安全委员会", sub: "≥8 人、75%；其他升级 ≥7 天窗口", tone: "accent" },
+    { id: "s2", x: 80, y: 300, w: 300, h: 90, label: "Stage 2：只靠代码", sub: "任何升级 ≥30 天；委员会只修链上 bug", tone: "def" },
+  ]}
+  edges={[
+    { from: "s0", to: "s1", label: "拆掉团队的“随时改”" },
+    { from: "s1", to: "s2", label: "拆掉委员会的“随时改”" },
+  ]}
+/>
+
+用大白话说三个阶段的门槛：
+
+- **Stage 0**：至少是个“真 rollup”：状态根发到 L1，**全部数据在 L1 上**，有开源软件能从 L1 数据重建状态，有一套能用的证明系统（乐观型要求至少 5 个外部人员能挑战）。但团队往往还能随时升级合约。
+- **Stage 1**：核心原则是“**除了 bug 以外，想扣住你的提款或伪造提款，唯一的办法是攻破安全委员会 75% 以上的成员**”。为此：证明系统对外开放；安全委员会以外的任何人发起的升级，至少给 7 天退出窗口；乐观型的挑战期至少 5 天（2026-04 由 7 天放宽）。
+- **Stage 2**：证明系统完全无需许可；**任何**升级（包括 DAO 投票通过的）至少给 30 天退出窗口；安全委员会只能在“链上可证明的 bug”出现时介入；乐观型挑战期至少 7 天。
+
+<Widget title="谁能动你的钱" desc="上半部分：选一个阶段、选一种“出事”的情形，看你的钱会怎样。下半部分：填升级延迟、强制包含最长等待、提款等待，算出退出窗口，看它够不够 Stage 1、Stage 2 的门槛。">
+  <ExitWindow client:visible />
+</Widget>
+
+<Box kind="asof" date="2026-12" source="ETHBEAT（原 L2BEAT）stages 页、项目页与论坛（2026-04-30 挑战期调整帖），2026-12-21 读取；Arbitrum 基金会论坛“Security Council Emergency Action – 21/04/2026”；The Block（2026-04-21）">
+
+- **Stage 1**：Arbitrum One、Base、OP Mainnet、Ink、Unichain、Starknet。
+- **Stage 0**：ZKsync Era、Linea、Scroll（2026-06-01 由 Stage 1 降级）、Mantle、Lighter 等。
+- **Stage 2**：只有几个规模很小的项目（如 Aztec、Facet），没有一个主要的通用 L2。ETHBEAT 列出 Stage 1 的大项目离 Stage 2 都差两条：升级给的退出时间不到 30 天；安全委员会的权力不只限于链上可证明的 bug。
+- ETHBEAT 2025-12 还提出“走开测试”（walkaway test）：即使安全委员会永久不作为，Stage 1 的保证也要成立；截至 2026-12 项目页上只显示通过与否（Starknet 未通过、仍列为 Stage 1），看来尚未作为硬性要求。
+
+</Box>
+
+## 排序器去中心化：两个方向，一句话
+
+- **based rollup**（基于 L1 排序）：不要自己的排序器，直接让以太坊 L1 的出块者来排 L2 的交易，继承 L1 的抗审查能力，代价是确认速度跟着 L1 的 12 秒走。Taiko 自称 based rollup，但截至 2026-12，ETHBEAT 显示它的提议权仍由白名单控制。
+- **共享排序**（shared sequencing）：多条 L2 共用一个去中心化的排序网络（如 Espresso），方便跨 L2 的原子操作；截至 2026-12，接入的链大多仍运行自己的排序器，共享层主要提供确认。
+
+## 自测
+
+**1.** 排序器拒收你的提款交易，你在一个有强制包含的 L2 上，最坏要等多久才能提回 L1？以 OP Stack 链为例（强制包含约 12 小时，挑战期约 7 天）。
+
+<Reveal>
+
+先经 L1 收件箱强制包含，最多约 12 小时后交易进入 L2；再等包含这笔提款的状态根过完约 7 天的挑战期。合计约 7.5 天。排序器只能拖延，不能阻止。
+
+</Reveal>
+
+**2.** 一个 ZK Rollup：升级延迟 8 天，强制包含最多 24 小时，提款要等 1 天。退出窗口是多少？够 Stage 1 的 7 天吗？
+
+<Reveal>
+
+$8 - (1 + 1) = 6$ 天，不到 7 天，不满足 Stage 1 对“安全委员会以外的人发起的升级”的要求。把升级延迟提到 9 天以上才够。
+
+</Reveal>
+
+**3.** 2026 年 Arbitrum 安全委员会冻结了被盗资金。从“谁能动你的钱”的角度，这件事说明了什么？
+
+<Reveal>
+
+说明 Stage 1 的 L2 上，安全委员会（Arbitrum 是 12 人中 9 人）确实有能力通过紧急升级改变账户状态：这次用来冻结黑客的钱，但同样的权力在规则上也能用在任何人身上。Stage 1 的信任假设就是“安全委员会 75% 以上的人不会串通或被盗”；要到 Stage 2，委员会的权力只能限于链上可证明的 bug。
+
+</Reveal>
+
+<Box kind="summary">
+
+排序器能排序、审查、宕机，但偷不走钱，强制包含（经 L1 收件箱，OP Stack 约 12 小时、Arbitrum 最多约 24 小时）让审查只能拖延；真正的风险在合约的升级权限：一次升级就能改掉一切，所以要么交给合格的安全委员会（至少 8 人、75%），要么延迟生效、留出退出窗口（= 升级延迟 − 退出所需时间）；ETHBEAT 据此分 Stage 0/1/2，截至 2026-12，Arbitrum One、Base、OP Mainnet、Starknet 等为 Stage 1，ZKsync Era、Linea、Scroll 为 Stage 0，没有主要 L2 达到 Stage 2。
+
+</Box>
+
+## 来源与延伸阅读
+
+- ETHBEAT（原 L2BEAT），Stages 框架：[ethbeat.org/stages](https://ethbeat.org/stages)；论坛“Stage 1 最短挑战期调整”（2026-04-30）：[forum.ethbeat.org/t/425](https://forum.ethbeat.org/t/425)；“The Risk Rosette Framework”（退出窗口的口径）：[forum.l2beat.com/t/the-risk-rosette-framework/292](https://forum.l2beat.com/t/the-risk-rosette-framework/292)
+- Arbitrum 文档，强制包含（延迟收件箱）：[docs.arbitrum.io/how-arbitrum-works/deep-dives/forced-transactions](https://docs.arbitrum.io/how-arbitrum-works/deep-dives/forced-transactions)；OP Stack 协议规范（排序窗口）：[specs.optimism.io/protocol/overview.html](https://specs.optimism.io/protocol/overview.html)
+- Arbitrum 基金会论坛，“Security Council Emergency Action – 21/04/2026”：[forum.arbitrum.foundation/t/…/30803](https://forum.arbitrum.foundation/t/security-council-emergency-action-21-04-2026/30803)；The Block 报道：[theblock.co/post/398212](https://www.theblock.co/post/398212/arbitrum-freezes-eth-kelp-dao-exploit)
+- CryptoBriefing，L2BEAT 更名为 ETHBEAT（2026-11）：[cryptobriefing.com/l2beat-rebrands-ethbeat-privacy-staking](https://cryptobriefing.com/l2beat-rebrands-ethbeat-privacy-staking/)

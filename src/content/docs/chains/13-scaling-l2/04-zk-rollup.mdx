@@ -1,0 +1,172 @@
+---
+title: 13.4　ZK Rollup 与有效性证明
+description: ZK Rollup 每提交一个状态根，都附上一份数学证明，证明“从旧状态出发执行这批交易，确实得到新状态”。L1 合约验证证明只需固定的少量计算，验证通过就立即认定，不需要挑战期，所以提款只要几小时到一天。代价是生成证明很贵、很慢，而且要让整个 EVM 都能被证明。名字里的“零知识”在这里不是重点，重点是“简洁”：再大的计算，证明都很小、检查都很快。
+sidebar:
+  label: 13.4　ZK Rollup
+  order: 4
+---
+import Box from "~/components/Box.astro";
+import Reveal from "~/components/Reveal.astro";
+import Flow from "~/components/diagram/Flow.astro";
+
+## 检查答案，比做题快得多
+
+做一道很难的数独，可能要半小时；检查别人填好的数独，一两分钟就够：每行、每列、每宫看一遍有没有重复。
+
+**ZK Rollup** 把这个不对称推到了极致：排序器做完“题”（执行一批交易）之后，再附上一份**证明**。这份证明有两个神奇的性质：
+
+- **小**：不管这批交易有多少，证明都只有几百字节到几百 KB；
+- **好检查**：检查它的计算量基本固定，远小于把这批交易重新执行一遍。
+
+L1 上的合约只做“检查证明”这一件事，检查通过就说明状态根一定是算对的，**不需要等任何人来举报**。
+
+<Box kind="definition" title="有效性证明（validity proof）">
+
+一份密码学证明，内容是“**从旧状态根 R 出发，按 L2 的规则执行这批交易，得到的新状态根是 R′**”。L1 上的验证合约检查这份证明，通过才接受 R′。这样的 L2 叫 **ZK Rollup**（零知识 Rollup），也有人更准确地叫它“有效性 Rollup”（validity rollup）。
+
+</Box>
+
+## 零知识证明的直觉：三色地图游戏
+
+“证明一件事、但不泄露细节”听起来像魔术。下面这个经典游戏不用任何密码学，就能让你感受到它为什么可能。
+
+**场景**：一张地图有很多国家，相邻国家之间连着一条“边界”。Alice 声称她能用红、绿、蓝三种颜色给所有国家涂色，使**每条边界两边颜色都不同**。她想让 Bob 相信这一点，但不想让 Bob 知道具体怎么涂。
+
+**游戏规则**（每一轮）：
+
+1. Alice 把三种颜色随机换个名字（比如这一轮红↔蓝互换），按新颜色涂好，再用杯子**把每个国家都盖住**。
+2. Bob 随便挑**一条**边界。
+3. Alice 只掀开这条边界两边的两个杯子。Bob 检查：两种颜色不同吗？
+
+**为什么 Bob 能被说服？** 如果 Alice 其实涂不出来，至少有一条边界两边颜色相同。设地图有 100 条边界，Bob 每轮随机挑一条，抓到错误的概率至少 $1/100$，Alice 每轮蒙混过关的概率至多 $0.99$。连玩 $k$ 轮都没被抓住的概率至多：
+
+$$
+0.99^{k} .
+$$
+
+每多玩一轮，蒙混过关的概率就再乘一次 0.99，按指数缩小：压到 1% 以下约需 460 轮，压到十万分之一约需 1150 轮。
+
+带数字：$k = 460$ 时约 $0.0098$，不到 1%；$k = 1000$ 时约 $0.000043$。玩够多轮，Bob 几乎可以确定 Alice 真的涂得出来。
+
+**为什么 Bob 学不到涂法？** 每轮 Bob 只看到“两种不同的颜色”，而且颜色名字每轮都重新随机换过。他看到的东西，自己掷骰子也能模拟出来，所以没得到任何关于整体涂法的信息。这就是**零知识**（zero-knowledge）。
+
+<Box kind="intuition" title="从游戏到真实的证明系统">
+
+真实的证明系统（SNARK、STARK）做了几件事：把“执行一批交易”翻译成一大堆类似“相邻颜色不同”的代数约束；用哈希函数代替 Bob 掷骰子，让证明者自己生成所有“抽查”，打包成一份证明，**不需要来回交互**；再用数学技巧把成千上万次抽查压缩成一份很小的证明。细节需要大学的代数，这里只要记住：**错误的计算几乎不可能生成一份能通过检查的证明**。
+
+</Box>
+
+<Box kind="pitfall" title="ZK Rollup 上的交易不是隐私的">
+
+名字里有“零知识”，但主流 ZK Rollup（ZKsync、Starknet、Linea、Scroll 等）**并不隐藏你的交易**：交易数据照样公开发到 L1（13.2 节，数据必须公开）。它们用的是证明的“**简洁**”（succinct）性质：大计算、小证明、快检查。真正利用“零知识”来隐藏交易内容的是隐私类 L2（例如 Aztec），那是另一回事。
+
+</Box>
+
+## 流程：证明贵，验证便宜
+
+<Flow
+  width={460} height={470}
+  caption="ZK Rollup 的一个批次。最贵、最慢的是第三步：生成证明要用大量 GPU 算几分钟到几小时。L1 上验证证明的成本基本固定，与批次里有多少笔交易无关，所以批次越大，每笔分摊越少。"
+  nodes={[
+    { id: "a", x: 110, y: 0, w: 240, label: "排序器执行一批交易", sub: "得到新状态根 R′", tone: "def" },
+    { id: "b", x: 110, y: 100, w: 240, label: "交易数据发到 L1", sub: "和乐观型一样要公开" },
+    { id: "c", x: 110, y: 200, w: 240, label: "证明者生成证明", sub: "GPU 集群，分钟到小时", tone: "warn" },
+    { id: "d", x: 110, y: 300, w: 240, label: "L1 验证合约检查证明", sub: "固定成本，几秒内", tone: "accent" },
+    { id: "e", x: 110, y: 400, w: 240, h: 56, label: "状态根立即认定", sub: "没有挑战期", tone: "accent" },
+  ]}
+  edges={[
+    { from: "a", to: "b" }, { from: "b", to: "c" }, { from: "c", to: "d" }, { from: "d", to: "e" },
+  ]}
+/>
+
+**提款为什么快？** 状态根一经验证就被认定，不必等一周的挑战期。实际等待时间 = 等这一批被证明（通常一到几小时）+ 一些项目额外设置的**执行延迟**（给安全委员会留出反应时间，防止证明系统本身有漏洞）。所以 ZK Rollup 提款通常是**几小时到一天**。
+
+<Box kind="pitfall" title="“有数学证明”不等于“绝对安全”">
+
+有效性证明保证的是“状态根符合**电路**里写的规则”。如果电路（把 EVM 翻译成约束的那套程序）写错了，错误的状态也可能通过检查。另外，很多 SNARK 需要一次“可信设置”仪式，生成的秘密参数必须被销毁；合约本身也可能被升级（13.6 节）。所以有的项目同时用两种证明互相核对，例如 Base 用“可信硬件证明 + ZK 证明”，两者一致时才走最快的通道。
+
+</Box>
+
+## SNARK 与 STARK，一句话
+
+- **SNARK**：证明很小（几百字节）、L1 上验证便宜；常见的构造需要可信设置。
+- **STARK**：只用哈希函数，不需要可信设置，一般认为能抵抗量子计算机（量子威胁见[第 30 章](../../../protocols/30-frontiers/)）；但证明大得多。Starknet 用 STARK；ZKsync、Scroll 等先生成 STARK，再用一个 SNARK 把它“包”起来，缩小上链的证明。
+
+## zkEVM：让以太坊的程序也能被证明
+
+EVM（[第 10.3 节](../../10-ethereum/03-evm/)）当初不是为“生成证明”设计的：它用的 Keccak 哈希、256 位整数，翻译成约束都很贵。所以各家做了不同程度的取舍。Vitalik 在 2022 年把 zkEVM 分成几类：
+
+| 类型 | 和以太坊有多像 | 取舍 |
+|---|---|---|
+| 类型 1 | 完全等同以太坊，什么都不改 | 最兼容；证明最慢 |
+| 类型 2 | 和 EVM 完全等价，但改了状态树等外部结构 | 合约照搬；少数工具要改 |
+| 类型 2.5 | 同上，但难证明的操作 gas 更贵 | 极少数合约受影响 |
+| 类型 3 | 几乎等价，删改了少数功能（如部分预编译） | 多数合约能直接部署 |
+| 类型 4 | 只兼容高级语言：把 Solidity 源码编译成别的指令集 | 证明最快；地址、字节码可能和以太坊不同 |
+
+此外还有完全不兼容 EVM、另起一套语言的路线，比如 Starknet 的 **Cairo**：为“容易证明”而专门设计的语言。所以你在 Starknet 上用的钱包（Argent、Braavos）、地址格式都和以太坊不一样。你参与过空投的 Ekubo 就是 Starknet 上用 Cairo 写的 DEX，它的设计在[第 20 章](../../../protocols/20-dex/)讲。
+
+## 乐观 vs ZK
+
+| | 乐观 Rollup | ZK Rollup |
+|---|---|---|
+| 怎样保证状态根正确 | 默认相信，有错举报（欺诈证明） | 每次都附有效性证明 |
+| 安全假设 | 至少一个诚实验证者能在挑战期内挑战 | 证明系统（电路、密码学）正确 |
+| 提款回 L1 | 约 5–7 天（挑战期） | 几小时到一天 |
+| L1 上的成本 | 平时只发状态根；有争议才多花 | 每批都要验证证明（固定成本） |
+| 链下成本 | 低：只需执行 | 高：还要生成证明 |
+| EVM 兼容 | 容易：直接跑 EVM | 难：要做 zkEVM，或换语言 |
+| 代表 | Arbitrum One、OP Mainnet、Base | ZKsync Era、Starknet、Linea、Scroll |
+
+两者的界线正在变模糊：Base 在乐观框架里引入 ZK 证明，Mantle 用 OP Stack 加 ZK 证明（OP Succinct）变成了 ZK Rollup。长期看，很多人预期随着证明越来越便宜，“直接证明”会成为主流。
+
+<Box kind="asof" date="2026-12" source="ETHBEAT 项目页（2026-12-21）；ZKsync 文档（提款延迟）；The Block（2025-11-03，Stwo 上主网）；Linea 文档；Vitalik，“The different types of ZK-EVMs”（2022）">
+
+- **ZKsync Era**：ZK Stack，证明系统 Boojum（STARK 外包 SNARK）。提款执行延迟 2026-10-07 起从 3 小时提高到至少 24 小时。Stage 0。另外，早期的 ZKsync Lite 已于 2026-05-04 关停。
+- **Starknet**：Cairo 语言，STARK 证明，2025-11 起换用新一代证明器 Stwo（2025-11-03 公告）；提款通常几小时（等下一次 L1 状态更新上链）。Stage 1（2025-05-15 起）。
+- **Linea**：zkEVM，最终证明是 SNARK（需要可信设置）；官方桥提款约 2–16 小时（中位数约 2 小时）。Stage 0。
+- **Scroll**：zkEVM（基于 OpenVM），2026-06-01 把独立的安全委员会换成团队的 4 选 3 多签，从 Stage 1 降为 Stage 0。
+- **Mantle**：2025-09 起用 OP Succinct 的 ZK 证明；2026-04-16（Arsia 升级）起把数据全部放回以太坊，被归为 ZK Rollup，Stage 0。
+- **Lighter**：专门做永续合约交易的 ZK Rollup，Stage 0。
+
+</Box>
+
+## 自测
+
+**1.** 在三色地图游戏里，地图有 50 条边界。如果 Alice 其实涂不出来，Bob 随机抽查 200 轮都没抓到她的概率最多是多少？
+
+<Reveal>
+
+每轮抓到的概率至少 $1/50$，蒙混过关的概率至多 $1 - 1/50 = 0.98$。连续 200 轮都过关的概率至多 $0.98^{200} \approx 0.0176$，不到 2%。再多玩几百轮，就可以小到忽略不计。
+
+</Reveal>
+
+**2.** ZK Rollup 的交易数据也要发到 L1 吗？既然有证明保证状态根是对的，为什么还要数据？
+
+<Reveal>
+
+要。证明只保证“状态根算对了”，不告诉你“你的余额是多少”。如果数据不公开，运营者一旦停止服务，用户就无法重建状态、算不出自己余额的 Merkle 证明，钱会被冻在桥里。数据放在别处的 ZK 系统叫 validium（13.5 节），不算 rollup。
+
+</Reveal>
+
+**3.** 为什么 ZK Rollup 提款比乐观 Rollup 快，却通常还要等几小时，而不是几秒？
+
+<Reveal>
+
+不需要等挑战期，但要等：（1）这一批交易的证明被生成出来并提交到 L1（生成证明要用大量算力，通常一到几小时，而且常常攒一大批再证明以摊薄成本）；（2）有的项目额外设置了执行延迟（如 ZKsync Era 截至 2026-12 至少 24 小时），给安全委员会留出发现证明系统漏洞的时间。
+
+</Reveal>
+
+<Box kind="summary">
+
+ZK Rollup 给每个状态根附上有效性证明，L1 合约检查通过就立即认定，不需要挑战期，所以提款只要几小时到一天；证明“生成贵、验证便宜”，验证成本与批次大小无关；名字里的“零知识”在这里不是重点，主流 ZK Rollup 的交易照样公开，用的是“简洁”性质；难点是让 EVM 可被证明（zkEVM 类型 1–4）或另起语言（Starknet 的 Cairo）；截至 2026-12，Starknet 为 Stage 1，ZKsync Era、Linea、Scroll 为 Stage 0。
+
+</Box>
+
+## 来源与延伸阅读
+
+- Vitalik Buterin，“The different types of ZK-EVMs”（2022）：[vitalik.eth.limo/general/2022/08/04/zkevm.html](https://vitalik.eth.limo/general/2022/08/04/zkevm.html)
+- ethereum.org，“Zero-knowledge rollups”与“Zero-knowledge proofs”：[ethereum.org/en/developers/docs/scaling/zk-rollups/](https://ethereum.org/en/developers/docs/scaling/zk-rollups/)
+- ZKsync 文档，“Withdrawal delay”：[docs.zksync.io/zksync-protocol/security/withdrawal-delay](https://docs.zksync.io/zksync-protocol/security/withdrawal-delay)
+- Starknet 文档，版本说明：[docs.starknet.io/resources/version-notes](https://docs.starknet.io/resources/version-notes/)；The Block，“StarkWare deploys S-two prover on Starknet”（2025-11-03）：[theblock.co/…/377248](https://www.theblock.co/news/ecosystems/2025-11-03-starkware-deploys-s-two-prover-starknet-377248)
+- ETHBEAT（原 L2BEAT）项目页：[Starknet](https://ethbeat.org/scaling/projects/starknet)、[ZKsync Era](https://ethbeat.org/scaling/projects/zksync2)、[Scroll](https://ethbeat.org/scaling/projects/scroll)、[Linea](https://ethbeat.org/scaling/projects/linea)
