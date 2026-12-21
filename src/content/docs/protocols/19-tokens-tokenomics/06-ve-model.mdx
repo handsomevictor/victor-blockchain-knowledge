@@ -1,0 +1,152 @@
+---
+title: 19.6　ve 模型：锁得越久，票越多
+description: ve（vote-escrow，投票托管）是 Curve 发明的设计：把 CRV 锁进合约换成 veCRV，锁 4 年每枚约 1 票、锁 1 年约 0.25 票，票数随剩余时间线性减少到 0，中途不能取出。veCRV 用来投票决定每周的 CRV 排放流向哪些池子（gauge），还能分到交易费的约一半、给自己的流动性奖励加速至多 2.5 倍。想要排放的项目于是向投票者付“贿赂”，Convex 聚合了约一半的 veCRV，Votium 成了买票市场。Velodrome / Aerodrome 的 ve(3,3) 把手续费和贿赂直接分给投票者，2026-10 两者合并为 Aero。本节附 ve 锁仓投票组件。
+sidebar:
+  label: 19.6　ve 模型
+  order: 6
+---
+import Box from "~/components/Box.astro";
+import Reveal from "~/components/Reveal.astro";
+import Flow from "~/components/diagram/Flow.astro";
+import Widget from "~/components/Widget.astro";
+import VeLock from "~/widgets/velock/VeLock.svelte";
+
+## 要解决的问题：投完票就跑
+
+一币一票有个漏洞：今天买币、明天投票、后天卖掉，投票的人不用承担决定的后果。Curve 在 2020 年给出了一个办法：**想投票，先把币锁起来；锁得越久，票越多**。这样，投票权就和“对未来的承诺”绑在一起。
+
+<Box kind="definition" title="ve（vote-escrow，投票托管）">
+
+把代币锁进一个合约，换到不能转让的“ve 代币”（如 veCRV）。锁定时长 1 周到 4 年，到期前**不能取出**。
+
+$$
+\text{投票权} = \text{锁定数量} \times \frac{\text{剩余锁定时间}}{4 \text{ 年}}
+$$
+
+锁 4 年，每枚约 1 票；锁 1 年，每枚约 0.25 票。票数随时间**线性减少**，到期归零。想保持满票，就要不断把解锁时间往后延（“续锁”）。
+
+</Box>
+
+例子：1,000 CRV 锁 4 年，起始约 997 票（合约把“4 年”定为 1,460 天，又把解锁时间向下取整到整周，所以略少于 1,000）；两年后剩约 499 票；四年后归零，可以取回 1,000 CRV。同样 1,000 CRV 只锁 1 年，起始约 249 票。
+
+## veCRV 拿来做什么
+
+<Flow
+  width={500} height={350}
+  caption="veCRV 的三个用处。最重要的是 gauge 投票：每周的 CRV 排放按票数分给各个池子，池子里的 LP 拿到排放；想要排放的项目于是向投票者付“贿赂”，换他们的票。另外两个是分到交易费（默认约一半，以 crvUSD 支付）和给自己的 LP 奖励加速。"
+  nodes={[
+    { id: "crv", x: 0, y: 0, w: 220, label: "CRV", sub: "可以自由买卖" },
+    { id: "ve", x: 280, y: 0, w: 220, label: "veCRV", sub: "锁 1 周到 4 年，不可转让", tone: "accent" },
+    { id: "g", x: 0, y: 140, w: 155, label: "gauge 投票", sub: "决定排放去哪", tone: "def" },
+    { id: "fee", x: 172, y: 140, w: 155, label: "分交易费", sub: "默认约一半" },
+    { id: "boost", x: 345, y: 140, w: 155, label: "奖励加速", sub: "自己做 LP 至多 2.5×" },
+    { id: "lp", x: 0, y: 280, w: 155, label: "池子的 LP", sub: "按票数拿到排放" },
+    { id: "bribe", x: 172, y: 280, w: 155, label: "想要排放的项目", sub: "向投票者付贿赂", tone: "warn" },
+  ]}
+  edges={[
+    { from: "crv", to: "ve", label: "锁定" },
+    { from: "ve", to: "g" },
+    { from: "ve", to: "fee" },
+    { from: "g", to: "lp" },
+    { from: "ve", to: "boost" },
+    { from: "bribe", to: "g", label: "买票", dashed: true },
+  ]}
+/>
+
+<Box kind="asof" date="2026-12" source="Curve 文档（veCRV、gauge 权重、boosting、CRV 代币、费用）；Curve VotingEscrow 合约源码；Cointelegraph（2024-06 改用 crvUSD 分费）；本书链上读取（Convex 份额，2026-12-21）；Leviathan News（Convex 第三方估算，2026-07）">
+
+- **gauge 投票**：每个池子有一个“gauge”（计量器），记录它得到的票数。权重每周四 0 点（UTC）更新；对同一个 gauge 的投票每 10 天才能改一次；票不会每周清零，改了才变。
+- **分费**：2020-09 治理把“管理费”定为交易费的 50%，这一半给 veCRV，另一半留给 LP；新式池子可以设 0–100%。2024-06-20 起改用 crvUSD 每周发放；crvUSD 借款利息的大部分也给 veCRV。
+- **加速**（boost）：自己做 LP 时，持有足够的 veCRV 可以让自己拿到的 CRV 排放最多变成 2.5 倍。
+- **排放**：CRV 最大供应约 30.3 亿，初始分配约 13 亿已于 2024-08 全部释放完，其余约 200 年里发给 LP。每年 8 月排放减少约 15.9%（乘以 $2^{-1/4}$）。按这个规则推算，2026-08 起一年约排放 9,700 万枚，约为现有总量的 4%（本书推算）。
+- **Convex**：本书 2026-12-21 从以太坊公共节点读取 veCRV 合约：总投票权约 7.69 亿，Convex 的投票代理合约持有约 4.21 亿，约占 **55%**（按当时衰减后的投票权计；读法：veCRV 的 `totalSupply()` 与该代理合约的 `balanceOf`）。第三方看板 2026 年的估算在 47%–54% 之间，因算法不同。
+
+</Box>
+
+## Curve 战争与贿选市场
+
+对一个稳定币发行方来说，自己的币在 Curve 上有深的流动性非常重要：大额兑换滑点小，锚定才稳。要吸引 LP，就要让自己的池子拿到更多 CRV 排放；要拿到排放，就要 **veCRV 的票**。于是 2021 年起出现了“Curve 战争”：
+
+1. **自己买 CRV 锁起来**：最直接，但锁 4 年、成本高。
+2. **Convex**：用户把 CRV 存进 Convex（永久换成 cvxCRV，不能换回），Convex 把它们以最长期限锁成 veCRV。Convex 的 veCRV 怎么投，由锁定 CVX 代币的人（vlCVX）投票决定。等于把“锁 CRV 的票”变成了“锁 CVX 的票”。
+3. **贿选**（bribe）：项目方在 Votium 这样的市场上放一笔奖励，写明“投给我这个 gauge 的人按票分”。vlCVX 持有人投完票，按比例拿到奖励；据报道 Votium 收取约 2% 的手续费。
+
+“贿选”听起来不好听，其实就是**把投票权租出去**：投票者得到现金，项目方得到排放，排放再吸引 LP。项目方算的是一笔账：**每付 1 美元贿赂，能让多少美元的排放流进我的池子？** 只要大于 1，贿选就比直接拿钱补贴 LP 划算。
+
+## 动手：锁仓、投票、贿选
+
+<Widget title="ve 锁仓投票" desc="上半部分：输入锁定数量和周数，拖动滑块看投票权怎样随时间线性衰减（虚线是锁满 4 年的对比）。下半部分：四个虚构的池子，别人已经投了固定的票；把你现在的投票权按百分比分给它们，看本周排放怎么分。项目方 D 为每张投给 D 的票付贿赂：比较 D 付出的贿赂和它多拿到的排放价值。">
+  <VeLock client:visible />
+</Widget>
+
+试试（默认：1,000 万枚锁 4 年，全投 D，本周排放 100 万枚，价格 0.5 美元，每票贿赂 0.004 美元）：
+
+1. 你约有 997 万票。D 的排放从约 5.26 万枚（只有别人的 500 万票）涨到约 14.26 万枚。你收到约 3.99 万美元贿赂，D 多拿约 9 万枚排放、值约 4.5 万美元：**每 1 美元贿赂换来约 1.13 美元排放**。
+2. 把滑块拖到第 104 周（还剩 2 年）：投票权减半为约 499 万，贿赂收入也减半，但每 1 美元贿赂换来的排放升到约 1.18 美元。**票越多，每张票的边际作用越小**：D 已经拿了很多，再加票，分母也在变大。
+3. 把每票贿赂改成 0.01 美元：比值降到约 0.45，项目方亏本。贿赂价格就是在这个比值附近被市场决定的。
+4. 锁定数量改成 1,000：你只有约 997 票，几乎改变不了任何池子的排放，这就是散户把票交给 Convex 这类聚合器的原因。
+5. 把四个池子的比例写成加起来超过 100，或把周数写成 300，看提示。
+
+## ve(3,3)：把手续费也交给投票者
+
+Curve 的 veCRV 投票者拿的是**全协议**的手续费，不管自己投给了谁。Velodrome（OP Mainnet）和 Aerodrome（Base）的 ve(3,3) 改了一点：
+
+- 锁定最长 4 年，得到一个 veNFT（锁仓凭证做成了 NFT，可以转让）；
+- 每周一个周期，投票者**只拿到自己所投池子的交易费和贿赂**；把 LP 份额押进 gauge 拿排放的 LP，则放弃这部分手续费；
+- 锁仓者按比例得到“补偿性增发”（rebase），减少被排放稀释。
+
+这样，投票者有动力把票投给真正产生手续费的池子，而不只是出价最高的贿赂者。
+
+<Box kind="asof" date="2026-12" source="Aerodrome 合约规格说明（GitHub）；The Block（2026-10-21）；Unchained（Aero 合并）；The Defiant（VELO 兑换比例）">
+
+2025-11，Velodrome 与 Aerodrome 的开发团队宣布把两者合并为 **Aero**；2026-10-21 上线，部署在以太坊、Base、OP Mainnet、Arbitrum、Ink、Arc、Robinhood Chain 上。AERO 按 1:1 转换，VELO 按约 0.044 的比例转换（据 The Defiant）；原来的 veAERO、veVELO 转为 sAERO，上线时获得交易所 100% 的收入；据报道，旧的 Aerodrome、Velodrome 将不再维护。
+
+</Box>
+
+<Box kind="pitfall" title="ve 不是万能的">
+
+- **流动性是租来的**：排放和贿赂一停，LP 就走。
+- **锁仓者被锁住了**：币价下跌时也取不出来，于是出现了 cvxCRV 这类“流动性包装”，可以交易但常常低于 CRV 的价格。
+- **权力再集中**：ve 本想防止短期投机者控制治理，结果 Convex 这样的聚合器拿走了约一半的票，真正的决定在“谁控制 vlCVX”。
+
+</Box>
+
+## 自测
+
+**1.** 甲锁 3,000 CRV 一年，乙锁 1,000 CRV 三年。刚锁定时谁的票多？半年后呢？（按“数量 × 剩余年数 ÷ 4”计算。）
+
+<Reveal>
+
+刚锁定：甲 $3{,}000 \times 1/4 = 750$，乙 $1{,}000 \times 3/4 = 750$，一样多。半年后：甲 $3{,}000 \times 0.5/4 = 375$，乙 $1{,}000 \times 2.5/4 = 625$，乙多。锁得久的人，票数衰减得相对慢。
+
+</Reveal>
+
+**2.** 本周排放 200 万枚，四个池子的票数分别是 4,000 万、3,000 万、2,000 万、1,000 万。D 池（1,000 万票）得到多少排放？如果有人新投 1,000 万票给 D，D 得到多少？
+
+<Reveal>
+
+原来：$200\text{ 万} \times 1{,}000 / 10{,}000 = 20$ 万枚。新增后 D 有 2,000 万票，总票 1.1 亿：$200\text{ 万} \times 2{,}000 / 11{,}000 \approx 36.4$ 万枚。D 多拿约 16.4 万枚，而不是 20 万枚，因为总票数也变大了。
+
+</Reveal>
+
+**3.** 为什么说 ve(3,3) 里投票者“只拿自己所投池子的手续费”，会让投票更接近“投给真正有用的池子”？
+
+<Reveal>
+
+在 Curve 里，无论投给谁，veCRV 都按比例分全协议的手续费，所以投票只看贿赂高低。ve(3,3) 里，投给一个交易量大、手续费多的池子，自己就能分到更多手续费；投给一个没人交易、只靠贿赂的池子，只能拿贿赂。投票者的收益和池子的真实使用量挂钩了。
+
+</Reveal>
+
+<Box kind="summary">
+
+ve 模型把投票权和锁仓时间绑定：锁 4 年每枚约 1 票、锁 1 年约 0.25 票，随剩余时间线性衰减到 0，中途不能取出；veCRV 决定每周 CRV 排放流向哪个池子，还能分约一半的交易费、给自己的 LP 奖励最多 2.5 倍加速；想要排放的项目于是通过 Convex、Votium 向投票者付贿赂，只要每 1 美元贿赂换来超过 1 美元的排放就划算，而且票越多边际作用越小；ve(3,3) 让投票者只拿所投池子的手续费和贿赂，Velodrome 与 Aerodrome 2026-10 合并为 Aero；ve 的代价是流动性是租来的、锁仓者被锁、票又集中到了聚合器手里。
+
+</Box>
+
+## 来源与延伸阅读
+
+- Curve 文档，什么是 veCRV：[docs.curve.finance/user/vecrv/what-is-vecrv](https://docs.curve.finance/user/vecrv/what-is-vecrv)；gauge 权重：[docs.curve.finance/user/dao/gauge-weights](https://docs.curve.finance/user/dao/gauge-weights)
+- Curve VotingEscrow 合约源码（MAXTIME 与按周取整）：[github.com/curvefi/curve-dao-contracts/…/VotingEscrow.vy](https://github.com/curvefi/curve-dao-contracts/blob/master/contracts/VotingEscrow.vy)
+- Curve 文档，CRV 代币与排放：[docs.curve.finance/user/curve-tokens/crv](https://docs.curve.finance/user/curve-tokens/crv)
+- Aerodrome 合约规格说明：[github.com/aerodrome-finance/contracts/…/SPECIFICATION.md](https://github.com/aerodrome-finance/contracts/blob/main/SPECIFICATION.md)
+- The Block，Aerodrome 与 Velodrome 合并为 Aero（2026-10-21）：[theblock.co/news/defi/2026-10-21-aerodrome-velodrome-merge-aero-421514](https://theblock.co/news/defi/2026-10-21-aerodrome-velodrome-merge-aero-421514)

@@ -1,0 +1,155 @@
+---
+title: 19.7　发行方式与上市
+description: 代币怎样第一次卖给别人：私募（风投按折扣价买、锁仓）、ICO（2014 年以太坊众筹、2017 年泡沫）、交易所 launchpad 与 IDO、价格从高往低走的 LBP 与荷兰式拍卖、没有预留份额的公平发射，以及 2025 年回潮的公开发售（pump.fun 12 分钟卖出 6 亿美元、Monad 在 Coinbase 认购约 2.69 亿美元）。上线时项目方常把一部分代币借给做市商、换一份看涨期权；MOVE 事件显示这种安排可能被滥用。最后是上中心化交易所、在 DEX 建池与“锁流动性”。
+sidebar:
+  label: 19.7　发行与上市
+  order: 7
+---
+import Box from "~/components/Box.astro";
+import Reveal from "~/components/Reveal.astro";
+import Flow from "~/components/diagram/Flow.astro";
+
+## 一个代币上市前后
+
+<Flow
+  width={500} height={600}
+  caption="一个风投支持项目的典型路径。私募时投资人以折扣价买入（锁仓）；上线前可能有公开发售或拍卖；上线当天在中心化交易所开盘、在 DEX 建池，同时把一部分代币借给做市商提供买卖盘；之后进入 19.3 节的解锁期。公平发射跳过私募，直接把全部代币放进公开的价格曲线。"
+  nodes={[
+    { id: "priv", x: 0, y: 0, w: 230, label: "私募", sub: "风投折扣价，锁仓", tone: "def" },
+    { id: "pub", x: 0, y: 120, w: 230, label: "公开发售 / 拍卖", sub: "ICO、IDO、LBP、荷兰式", tone: "accent" },
+    { id: "fair", x: 270, y: 120, w: 230, label: "公平发射", sub: "无预留，全部公开", tone: "ghost" },
+    { id: "tge", x: 125, y: 240, w: 250, label: "上线 TGE", sub: "空投到账、开始交易" },
+    { id: "cex", x: 0, y: 360, w: 230, label: "中心化交易所", sub: "上币、开盘" },
+    { id: "dex", x: 270, y: 360, w: 230, label: "DEX 建池", sub: "代币 + 稳定币，定初始价" },
+    { id: "mm", x: 0, y: 480, w: 230, label: "做市商", sub: "借币 + 看涨期权", tone: "warn" },
+    { id: "lock", x: 270, y: 480, w: 230, label: "锁定流动性", sub: "LP 凭证锁仓或销毁", tone: "muted" },
+  ]}
+  edges={[
+    { from: "priv", to: "pub" },
+    { from: "fair", to: "tge", dashed: true },
+    { from: "pub", to: "tge" },
+    { from: "tge", to: "cex" },
+    { from: "tge", to: "dex" },
+    { from: "cex", to: "mm" },
+    { from: "dex", to: "lock" },
+  ]}
+/>
+
+## 卖币的几种方式
+
+| 方式 | 怎么卖 | 年代与例子 |
+|---|---|---|
+| 私募 | 风投按协议价买入（常低于上市价），签“未来代币”合同，锁仓若干年 | 2018 年后的主流；19.3 节的“投资人”份额 |
+| ICO（首次代币发行） | 项目在官网公开收 BTC/ETH，按固定价或阶梯价发币 | 以太坊 2014；2017 年的泡沫 |
+| 交易所 launchpad / IDO | 中心化交易所（IEO）或链上平台（IDO）代为发售，常需持有平台币才能参与 | 2019 年后流行 |
+| LBP（流动性引导池） | 在一个权重会变的 AMM 池里卖，价格默认从高往低走 | Balancer LBP、Fjord |
+| 荷兰式拍卖 | 价格从高往低降，有人接就成交 | HIP-1 拍卖的是“代币名额”，不是代币本身（[15.7 节](../../../chains/15-hyperliquid/07-hyperevm-hips/)） |
+| 公平发射 | 没有私募和团队预留，全部代币放进公开的价格曲线 | pump.fun 等 meme 发射台（[第 26 章](../../26-meme-launchpads/)） |
+| 合规化公开发售 | 平台做身份核验、按规则分配额度 | 2025 年后 Coinbase、Sonar 等平台 |
+
+<Box kind="asof" date="2026-12" source="以太坊基金会博客（2014-07-22、2015-03-14）；CoinDesk 等（2017 年 ICO 统计）；CryptoSlate（EOS）；SEC 新闻稿 2017-131；The Block 与 Fortune（pump.fun，2025-07）；Bloomberg（Coinbase 收购 Echo，2025-10）；The Block（MegaETH、Monad）；Coinbase 的 Monad 发售披露文件">
+
+- **以太坊众筹（2014-07-22 至 09-02，共 42 天）**：前 14 天每 1 BTC 换 2,000 ETH，之后线性降到 1,337 ETH；共筹得约 31,500 BTC（约 1,800 万美元）。
+- **2017 年 ICO 泡沫**：各机构统计，全年 ICO 融资约 50–57 亿美元；2018 年第一季度就超过了 2017 全年。EOS 的发售持续一年，到 2018-06-01 共筹约 40 亿美元。
+- **监管转折**：2017-07-25，美国 SEC 发布关于“The DAO”的调查报告，认定其代币属于证券（19.8 节）；此后公开 ICO 在美国几乎消失，转向私募。
+- **pump.fun（2025-07-12）**：以每枚 0.004 美元出售 1 万亿总量中的 15%，约 12 分钟筹得 6 亿美元；加上私募共约 13.2 亿美元。
+- **平台化**：Coinbase 2025-10-21 宣布以约 3.75 亿美元收购发售平台 Echo（旗下 Sonar）。MegaETH 2025-10 在 Sonar 上发售 5,000 万美元额度（对应 FDV 9.99 亿），收到超过 13.9 亿美元认购，超额 27.8 倍。Monad 2025-11-17 至 22 在 Coinbase 的发售平台出售总量（1000 亿）的 7.5%，每枚 0.025 美元，发售上限 1.875 亿美元；85,820 人共认购约 2.69 亿美元（超额约 1.43 倍）。
+
+</Box>
+
+## LBP：让价格从高往低走
+
+公开发售最怕“机器人抢跑”：上线一瞬间，脚本以开盘价抢光，再高价卖给手慢的人。**LBP**（liquidity bootstrapping pool，流动性引导池）的思路是：**开盘价故意定得很高，随时间自动往下降**，抢早反而吃亏，想买的人会等到自己觉得合适的价格。
+
+它用的是 Balancer 的加权池。池子里有项目代币和 USDC，各有一个权重，价格由余额和权重决定：
+
+$$
+\text{代币价格} = \frac{B_{\text{USDC}} / w_{\text{USDC}}}{B_{\text{代币}} / w_{\text{代币}}}
+$$
+
+（$B$ 是余额，$w$ 是权重。）项目方事先设好：权重在几天内从 90/10（代币/USDC）线性变到 20/80。
+
+例子：池里 1,000 万枚代币、100 万 USDC。
+
+- 开始（90/10）：价格 $= \dfrac{100\text{ 万}/0.1}{1{,}000\text{ 万}/0.9} = 0.9$ USDC。
+- 结束（20/80），假如一直没人买：价格 $= \dfrac{100\text{ 万}/0.8}{1{,}000\text{ 万}/0.2} = 0.025$ USDC。
+
+所以没人买时价格一路下滑；有人买入，价格就被托住。最后的成交价大致反映了市场愿意出的价格。Balancer v3 的 LBP 还可以设置“只能买、不能卖回池子”。
+
+## 做市商：借币加期权
+
+上线当天，中心化交易所的订单簿需要足够厚的买卖盘，否则一点成交就让价格乱跳。项目方通常请**做市商**（market maker）来挂单。小项目付不起现金，常见的安排是：
+
+<Box kind="definition" title="借币 + 看涨期权（loan + call option）">
+
+项目方把一批代币**借**给做市商，不收利息；做市商用这些币在交易所双边挂单。作为报酬，做市商得到一份**看涨期权**：到期时可以选择按事先约定的价格（行权价，常设几档，高于借出时的价格）买下这些币，或者把币还回去。
+
+</Box>
+
+例子：借出 1,000 万枚，三档行权价 0.5、0.6、0.7 美元，各 1/3，期限一年。
+
+- 一年后币价 1 美元：做市商三档都行权，付 $333.3\text{ 万} \times (0.5 + 0.6 + 0.7) = 600$ 万美元，拿到值 1,000 万美元的币，赚约 400 万。
+- 一年后币价 0.3 美元：都不行权，还币了事，做市商只赚做市的价差。
+
+问题在于：做市商的大部分利润来自期权，而不是做市本身；它手里有大量借来的币，**可以先卖出、等价格跌了再买回来还**。据 Cointelegraph 2025-04 的调查，所审视的 6 个签了借币期权协议的项目，币价全部下跌。
+
+<Box kind="asof" date="2026-12" source="Tokenomist 词条“Loan and Call Option Market Making”；Cointelegraph Magazine（2025-04-16）；CoinDesk（WLD 2023-07-24；MOVE 2025-03-25、2025-04-30、2026-07-21）；The Block（Gotbit，2025-06）">
+
+- **WLD**：2023-07 上线时，1 亿枚借给美国以外的做市商，期限 3 个月，占当时可流通量的大部分。
+- **MOVE**：据 CoinDesk 调查，Movement 基金会把约 5% 的总量借给一家做市商（内部备忘录称约为公开持有量的一半）；2024-12-09 上线次日，6,600 万枚 MOVE 被卖出，约 3,800 万美元。币安 2025-03-25 宣布清退该做市商并冻结其所得；联合创始人 2025-05 被免职；MVMT Labs 2026-07-15 申请破产保护（Chapter 11，CoinDesk 2026-07-21 报道）。
+- **Gotbit**：一家为客户刷量的“做市商”。创始人 2025-03 认罪（电汇欺诈、共谋操纵市场），2025-06 被判 8 个月监禁，公司被没收约 2,300 万美元。
+
+</Box>
+
+## 上交易所、建池、锁流动性
+
+**中心化交易所上币**：交易所决定是否上、什么时候上，常要求项目方提供做市安排，有时还要分出一部分代币给交易所的用户活动。这个过程不透明，本书不展开。
+
+**在 DEX 建池**：任何人都可以在 Uniswap、Raydium 这类 DEX 上新建一个“代币 / USDC”池子，往里放两种资产。**放入的比例就是开盘价**：放 100 万枚代币和 10 万 USDC，开盘价就是 0.1 美元。放的人得到一个“LP 凭证”，凭它可以随时把两种资产取回。池子怎么定价、滑点怎么算，在[第 20 章](../../20-dex/)。
+
+**锁定流动性**：如果建池的是项目方自己，它随时可以用 LP 凭证把池子里的 USDC 全部取走，留下一池卖不掉的代币，这就是最常见的 rug pull（卷款跑路，[第 29 章](../../29-security-lessons/)）。所以很多项目会把 LP 凭证：
+
+- 放进一个**时间锁合约**，几个月或几年内取不出；或者
+- 转到死地址**销毁**，永远取不出。
+
+“流动性已锁定”是一个重要的检查项，但要核实：锁在哪个合约、锁多久、锁的是池子的全部还是一小部分（19.8 节）。
+
+## 自测
+
+**1.** 一个 LBP 池里有 500 万枚代币、50 万 USDC，权重 80/20（代币/USDC）。开盘价是多少？权重变到 50/50 时，如果没人交易，价格是多少？
+
+<Reveal>
+
+开盘：$\dfrac{50\text{ 万}/0.2}{500\text{ 万}/0.8} = \dfrac{250\text{ 万}}{625\text{ 万}} = 0.4$ USDC。50/50 时：$\dfrac{50\text{ 万}/0.5}{500\text{ 万}/0.5} = 0.1$ USDC。没人买，价格从 0.4 降到 0.1。
+
+</Reveal>
+
+**2.** 做市商借到 600 万枚，行权价一档 0.8 美元，一年期。到期币价 0.5 美元和 1.2 美元时，做市商分别怎么做？期权部分各赚多少？
+
+<Reveal>
+
+0.5 美元：低于行权价，不行权，还回 600 万枚，期权部分赚 0。1.2 美元：行权，付 $600\text{ 万} \times 0.8 = 480$ 万美元，拿到值 $600\text{ 万} \times 1.2 = 720$ 万美元的币，期权部分赚 **240 万美元**。
+
+</Reveal>
+
+**3.** 一个项目说“流动性已锁定”。你要再确认哪几件事？
+
+<Reveal>
+
+锁的是哪个池子的 LP 凭证、锁在什么合约（时间锁还是销毁）、锁到什么时候、锁的部分占池子流动性的多少；项目方是否还在别的池子、别的链上有没锁的流动性；以及项目方手里还有多少没锁的代币，因为即使池子锁了，持有大量代币的人也可以直接把币卖进池子、换走 USDC。
+
+</Reveal>
+
+<Box kind="summary">
+
+代币第一次卖出的方式从 2014 年以太坊众筹、2017 年 ICO 泡沫，转向私募为主，再到 2025 年在合规平台上回潮的公开发售（pump.fun 12 分钟 6 亿美元、Monad 认购约 2.69 亿美元）；LBP 让价格从高往低走来对付抢跑，荷兰式拍卖同理；公平发射没有预留份额；上线时项目方常把代币借给做市商并给看涨期权，做市商的利润主要来自期权，MOVE 事件显示它可能被滥用；在 DEX 建池时放入的比例就是开盘价，LP 凭证不锁定或不销毁，项目方随时可以撤走流动性。
+
+</Box>
+
+## 来源与延伸阅读
+
+- 以太坊基金会博客，“Launching the Ether Sale”（2014-07-22）：[blog.ethereum.org/2014/07/22/launching-the-ether-sale](https://blog.ethereum.org/2014/07/22/launching-the-ether-sale)
+- Balancer 文档，流动性引导池：[docs.balancer.fi/…/liquidity-bootstrapping-pool.html](https://docs.balancer.fi/concepts/explore-available-balancer-pools/liquidity-bootstrapping-pool/liquidity-bootstrapping-pool.html)
+- Tokenomist，借币 + 看涨期权做市：[tokenomist.ai/learn/glossary-term/loan-and-call-option-market-making](https://tokenomist.ai/learn/glossary-term/loan-and-call-option-market-making)
+- CoinDesk，Movement 代币抛售事件调查（2025-04-30）：[coindesk.com/tech/2025/04/30/inside-movement-s-token-dump-scandal-…](https://www.coindesk.com/tech/2025/04/30/inside-movement-s-token-dump-scandal-secret-contracts-shadow-advisors-and-hidden-middlemen)
+- The Block，Monad 在 Coinbase 的发售结果（2025-11-22）：[theblock.co/news/ecosystems/2025-11-22-monad-token-sale-…](https://www.theblock.co/news/ecosystems/2025-11-22-monad-token-sale-defies-fizzle-fears-will-end-oversubscribed-on-coinbase-380040)

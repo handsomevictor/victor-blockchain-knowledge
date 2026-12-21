@@ -1,0 +1,137 @@
+---
+title: 19.1　代币是什么：一张余额表
+description: 原生币（BTC、ETH、SOL、HYPE）记在协议本身的账本里，新币只能按协议规则产生；合约代币（ERC-20、SPL、HIP-1）是一个合约或代币标准里的余额表，“铸造”就是给某人的余额加一个数、同时把总量加上同一个数。谁能铸造由代码决定：有的在部署时一次铸完，有的留给治理每年增发，有的（稳定币、桥）由发行方按需铸造；放弃权限（renounce）后谁都不能再铸，但可升级合约另有后门。
+sidebar:
+  label: 19.1　代币是什么
+  order: 1
+---
+import Box from "~/components/Box.astro";
+import Reveal from "~/components/Reveal.astro";
+import Flow from "~/components/diagram/Flow.astro";
+
+## 先打个比方：会员积分
+
+一家连锁咖啡店发会员积分。积分记在店里的电脑上：一张表，左边是会员号，右边是积分数。“发积分”就是在你那一行加 100；“你用积分换咖啡”就是你那一行减 100。表格之外，并不存在一张张实体的积分。
+
+代币也是这样：**代币就是一张余额表**。区别只在于这张表放在哪里、谁有权改它。
+
+## 两类代币：原生币和合约代币
+
+| | 原生币 | 合约代币 |
+|---|---|---|
+| 例子 | BTC、ETH、SOL、HYPE | USDC、UNI、ARB、JUP、各种 meme |
+| 余额记在哪 | 链本身的账本：比特币的 UTXO、以太坊的账户余额 | 某个合约（或代币程序）的存储里 |
+| 新币怎么来 | 只按协议规则：出块补贴、质押奖励 | 由代码里有权限的人或规则铸造 |
+| 用来付 gas | 是 | 一般不是 |
+| 改规则要 | 全网升级（硬分叉） | 合约的管理员或治理（若合约可改） |
+
+**原生币**（native coin）：链“自带”的币。比特币的新币只能出现在每个区块的 coinbase 交易里，数量由减半规则决定（[8.4 节](../../../foundations/08-bitcoin-blocks-mining/04-reward-supply/)）；新的 ETH 只来自共识层奖励（[11.6 节](../../../chains/11-ethereum-pos/06-issuance-burn/)）；SOL 按通胀时间表发给质押者（[14.7 节](../../../chains/14-solana/07-sol-staking/)）。谁也不能“多印一点”，除非全网节点都换成新规则。
+
+**合约代币**（token）：在链上部署一段程序，程序里维护一张余额表。以太坊上的 ERC-20 代币就是这样（[10.6 节](../../../chains/10-ethereum/06-erc-standards/)）；Solana 上所有普通代币共用一个 Token 程序，每种币有一个“铸造账户”（mint），每人每种币一个代币账户（[14.2 节](../../../chains/14-solana/02-accounts/)）；Hyperliquid 的现货代币用 HIP-1 标准在 HyperCore 里发行（[15.7 节](../../../chains/15-hyperliquid/07-hyperevm-hips/)）。
+
+## “铸造”就是改一个数
+
+一个最简单的 ERC-20 合约，存储里只有两样东西：一个“地址 → 余额”的表，和一个总量 `totalSupply`。
+
+<Flow
+  width={500} height={470}
+  caption="一个 ERC-20 合约的一生。铸造：给某个地址加余额，总量同时增加。转账：一个减、一个加，总量不变。销毁：减余额、总量同时减少；或者转到一个没人有私钥的“死地址”，此时合约的总量不变，只是那部分币再也动不了。"
+  nodes={[
+    { id: "m", x: 0, y: 0, w: 230, label: "铸造 mint", sub: "余额 +1000，总量 +1000", tone: "accent" },
+    { id: "who", x: 270, y: 0, w: 230, label: "谁能调用？", sub: "代码里写死的权限", tone: "warn" },
+    { id: "t", x: 125, y: 130, w: 250, h: 64, label: "余额表 + 总量", sub: "合约存储里的两样东西", tone: "def" },
+    { id: "x", x: 0, y: 270, w: 230, label: "转账 transfer", sub: "一减一加，总量不变" },
+    { id: "b", x: 270, y: 270, w: 230, label: "销毁 burn", sub: "余额 −、总量 −" },
+    { id: "d", x: 270, y: 400, w: 230, label: "转到死地址", sub: "总量不变，但永远动不了", tone: "muted" },
+  ]}
+  edges={[
+    { from: "who", to: "m", label: "授权" },
+    { from: "m", to: "t" },
+    { from: "t", to: "x" },
+    { from: "t", to: "b" },
+    { from: "b", to: "d", label: "另一种", dashed: true },
+  ]}
+/>
+
+一个数字例子：合约部署时给“地址 #1”铸了 1,000,000 枚，总量 = 1,000,000。#1 转 300 给 #2：#1 剩 700,000，#2 有 300，总量还是 1,000,000。#2 销毁 100：#2 剩 200，总量 = 999,900。
+
+**小数位**（decimals）：链上的余额都是整数。合约另记一个 decimals，钱包显示时除以 $10^{\text{decimals}}$。ETH 和大多数 ERC-20 用 18 位，USDC 用 6 位：合约里记着 `1500000` 的 USDC 余额，钱包显示 1.5 USDC。
+
+<Box kind="pitfall" title="“总供应”可能和“真正还能动的币”不一样">
+
+UNI 合约没有销毁函数。2025-12 治理决定从国库销毁 1 亿 UNI（[18.6 节](../../18-chains-and-protocols/06-revenue/)），做法是转到一个公认的“死地址”。所以合约的 `totalSupply()` 至今仍读出 10 亿，而数据网站扣掉死地址里的约 1.16 亿后，显示总供应约 8.84 亿（本书读取，2026-12-21）。同一个币，“总量”取决于你问谁。
+
+</Box>
+
+## 谁有权铸造
+
+ERC-20 标准本身**没有规定**怎么铸造，只规定了转账、授权、查余额这些接口。铸造权完全由每个合约自己的代码决定。常见几种：
+
+| 设计 | 怎么做 | 例子 |
+|---|---|---|
+| 一次铸完，没有铸造函数 | 部署时把全部代币铸给几个地址，之后再也不能铸 | Ekubo 的 EKUBO：1,000 万枚，合约没有所有者、不可改 |
+| 有上限的增发，交给治理 | 合约限定“每年至多增发 X%”，由治理投票决定是否使用 | UNI（2024 年起每年至多 2%）、ARB、OP（每年至多 2%）。截至 2026-12 三者都从未用过 |
+| 按需铸造，发行方控制 | 发行方收到美元才铸、赎回时销毁 | USDC、USDT（[第 23 章](../../23-stablecoins/)） |
+| 桥铸造 | 原链锁住，目标链的桥合约铸出对应的“包装币” | 各种跨链代币（[17.2 节](../../../chains/17-bridges-oracles/02-asset-transfer/)） |
+| 协议规则铸造 | 质押奖励、流动性挖矿按公式自动发放 | CRV 的排放（19.6 节） |
+
+**放弃权限**（renounce）：把合约的所有者或铸造者设成“零地址”，之后谁也不能再铸。Solana 上对应的是把铸造账户的 mint authority 设为空（None）。很多 meme 币上线时会放弃铸造权和冻结权，好让买家放心。
+
+但“放弃了”不等于“一定安全”：如果合约是**可升级的代理合约**，管理员可以换一份新代码，新代码里可以重新加上铸造函数（[18.5 节](../../18-chains-and-protocols/05-upgrades-permissions/)）。检查一个代币时，铸造权、所有者、可升级性三样要一起看（19.8 节）。
+
+<Box kind="definition" title="冻结权与黑名单">
+
+有些代币合约还保留“冻结某个地址”的权限。USDC、USDT 的发行方可以把涉及盗窃或制裁的地址列入黑名单，被冻结的地址不能转出。Solana 的铸造账户也有一个“冻结权限”（freeze authority）字段。这在合规上有用，但也意味着你的余额并不只受你的私钥控制。
+
+</Box>
+
+## ERC 编号：一句话版
+
+ERC 后面的数字只是提案编号，不是版本号（[10.6 节](../../../chains/10-ethereum/06-erc-standards/)）。和代币有关的四个：
+
+- **ERC-20**：同质化代币，每一枚都一样，本章说的“代币”基本都是它。
+- **ERC-721**：NFT，每个代币有独一无二的编号。
+- **ERC-1155**：一个合约里放很多种代币，可同质也可不同质，游戏道具常用。
+- **ERC-4626**：金库份额。存进资产、拿回“份额代币”，收益让每份额对应的资产变多（第 22、24 章）。
+
+Solana 上对应 ERC-20 的是 **SPL Token**（以及加了更多功能的 Token-2022），Hyperliquid 上是 **HIP-1**（总量在部署时定死）。
+
+## 自测
+
+**1.** 一个 ERC-20 合约总量 100 万。#1 转给 #2 共 5 万，#2 调用销毁函数烧掉 1 万，#3 把 2 万转进一个没人有私钥的地址。现在合约的 `totalSupply()` 是多少？“还能流动的币”最多是多少？
+
+<Reveal>
+
+转账不改变总量；销毁函数让总量减 1 万；转进死地址不改变合约记的总量。所以 `totalSupply()` = 100 万 − 1 万 = **99 万**。死地址里的 2 万永远动不了，所以还能流动的最多 99 万 − 2 万 = **97 万**。
+
+</Reveal>
+
+**2.** 为什么说 BTC 不可能“被团队多印一点”，而一个 ERC-20 代币有可能？
+
+<Reveal>
+
+BTC 的新币只能出现在 coinbase 交易里，数量由共识规则规定，多发一聪全网节点都会拒绝这个区块；要改规则，需要全网换软件。ERC-20 的铸造由合约代码决定：如果代码里留了铸造函数，有权限的地址调用一下就能增发；如果合约可升级，管理员还能换上带铸造函数的新代码。
+
+</Reveal>
+
+**3.** 一个 meme 币宣称“已放弃所有权限”。你还要确认什么？
+
+<Reveal>
+
+至少三样：合约是否可升级（代理合约的管理员能否换代码）；铸造权、冻结权（Solana 上是 mint authority 和 freeze authority）是否真的为空；合约源码是否公开验证、有没有别的特殊函数（如能改手续费、能拉黑地址）。具体清单见 19.8 节。
+
+</Reveal>
+
+<Box kind="summary">
+
+代币是一张余额表：原生币记在链的账本里，新币只能按协议规则产生；合约代币记在合约或代币程序里，“铸造”就是给某人加余额、同时加总量，谁能铸造完全由代码决定（一次铸完、治理限额增发、发行方按需铸造、桥铸造、协议排放）；放弃权限后谁都不能再铸，但可升级合约的管理员仍可能改代码；转到死地址的币不减少合约记的总量，所以“总供应”要看是谁统计的。
+
+</Box>
+
+## 来源与延伸阅读
+
+- EIP-20（ERC-20 标准原文）：[eips.ethereum.org/EIPS/eip-20](https://eips.ethereum.org/EIPS/eip-20)
+- Solana 文档，Set Authority（铸造账户的 mint authority 与 freeze authority，及如何撤销）：[solana.com/docs/tokens/basics/set-authority](https://solana.com/docs/tokens/basics/set-authority)
+- Hyperliquid 文档，HIP-1：[hyperliquid.gitbook.io/hyperliquid-docs/hyperliquid-improvement-proposals-hips/hip-1-native-token-standard](https://hyperliquid.gitbook.io/hyperliquid-docs/hyperliquid-improvement-proposals-hips/hip-1-native-token-standard)
+- Uniswap 开发者文档，UNI（增发权限与是否使用）：[developers.uniswap.org/docs/ecosystem/governance/uni](https://developers.uniswap.org/docs/ecosystem/governance/uni)
+- Ekubo 文档，EKUBO 代币：[ekubo.org/docs/user-guides/ekubo-token](https://ekubo.org/docs/user-guides/ekubo-token)

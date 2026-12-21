@@ -5,8 +5,72 @@ sidebar:
   order: 0
 ---
 import BlockHeader from "~/components/BlockHeader.astro";
-import { Aside } from "@astrojs/starlight/components";
+import Flow from "~/components/diagram/Flow.astro";
+import Box from "~/components/Box.astro";
 
 <BlockHeader height={19} />
 
-<Aside type="note" title="写作中">本章正在编写，敬请期待。</Aside>
+你领过空投，也看过“下周解锁 X 亿美元”的新闻，可能还卖过一个上线就跌的新币。这一章把这些事背后的机制拆开：代币是怎么“造”出来的？总量、流通量、FDV 有什么区别？团队和投资人的币怎么锁？解锁为什么常常伴随下跌？空投的规则是谁定的、怎么防女巫？治理代币、回购、ve 锁仓到底给持有人带来了什么？
+
+核心问题：**一个代币从发行、解锁到空投，背后是什么机制？** 短答案：代币就是一个合约（或协议）里的余额表；“发行”是有权限的人改了这张表，“解锁”是事先写好的时间表把锁着的那部分慢慢放出来，“空投”是按一套规则把一部分直接记到用户名下。至于代币值多少钱，取决于持有它能得到什么（治理权、现金流、使用需求），以及未来还会有多少新币进入市场。
+
+本章只讲机制，**不构成任何投资建议**，也不推荐买卖任何代币。
+
+## 本章地图
+
+<Flow
+  width={500} height={720}
+  caption="19.1 先说清代币是什么、谁能造新币；19.2 讲供应的几个数和市值、FDV。左列是“币怎么到大家手里”：分配与解锁（19.3）、空投（19.4）；右列是“币凭什么值钱”：价值来源（19.5）和 ve 锁仓（19.6）。19.7 讲发行与上市，19.8 把风险和检查清单收在一起，并简述监管现状。"
+  nodes={[
+    { id: "s1", x: 125, y: 0, w: 250, label: "19.1 代币是什么", sub: "余额表、铸造权、ERC 编号", tone: "accent" },
+    { id: "s2", x: 125, y: 120, w: 250, label: "19.2 供应的几个数", sub: "总量、流通、市值、FDV", tone: "def" },
+    { id: "s3", x: 0, y: 250, w: 230, label: "19.3 分配与解锁", sub: "悬崖、线性释放" },
+    { id: "s5", x: 270, y: 250, w: 230, label: "19.5 价值从哪来", sub: "治理、现金流、使用" },
+    { id: "s4", x: 0, y: 380, w: 230, label: "19.4 空投", sub: "规则、积分、女巫" },
+    { id: "s6", x: 270, y: 380, w: 230, label: "19.6 ve 锁仓", sub: "锁越久票越多、贿选" },
+    { id: "s7", x: 125, y: 510, w: 250, label: "19.7 发行与上市", sub: "ICO、拍卖、做市商" },
+    { id: "s8", x: 125, y: 630, w: 250, label: "19.8 风险与检查清单", sub: "增发、蜜罐、监管", tone: "warn" },
+  ]}
+  edges={[
+    { from: "s1", to: "s2" },
+    { from: "s2", to: "s3" },
+    { from: "s2", to: "s5" },
+    { from: "s3", to: "s4" },
+    { from: "s5", to: "s6" },
+    { from: "s4", to: "s7" },
+    { from: "s6", to: "s7" },
+    { from: "s7", to: "s8" },
+  ]}
+/>
+
+## 本章各节
+
+1. [代币是什么：一张余额表](01-what-is-a-token/)：原生币（BTC、ETH、SOL）与合约代币（ERC-20、SPL、HIP-1）；“铸造”就是改一个数；谁有铸造权、固定总量与可增发、放弃权限
+2. [供应的几个数：总量、流通量、市值与 FDV](02-supply-fdv/)：最大供应、总供应、流通供应；市值与完全稀释估值；“低流通、高 FDV”；增发与销毁
+3. [分配与解锁：团队和投资人的币怎么锁](03-allocation-unlocks/)：典型分配表；悬崖与线性释放；ARB 的解锁节奏；解锁与价格的研究（含组件 **供应与解锁模拟器**）
+4. [空投：规则怎么定，怎么防女巫](04-airdrops/)：为什么空投；快照、交互标准、积分；女巫与反女巫；UNI、ARB、JUP、HYPE、Ekubo 和 2025–2026 的大型空投（含组件 **空投规则设计器**）
+5. [代币的价值从哪来](05-value-accrual/)：治理权、现金流、使用需求；回购、销毁、分红的区别；“价值累积”为什么难
+6. [ve 模型：锁得越久，票越多](06-ve-model/)：Curve 的 veCRV、gauge 投票、Convex 与贿选市场、ve(3,3)（含组件 **ve 锁仓投票**）
+7. [发行方式与上市](07-launch-listing/)：私募、ICO、IDO、LBP、荷兰式拍卖、公平发射、2025 年后的公开发售；做市商借币加期权；上交易所与建池
+8. [风险、检查清单与监管](08-risks-checklist/)：增发权限、无锁份额、蜜罐、税费代币、低流通操纵；查一个代币的清单；Howey 测试与截至 2026-12 的美国监管现状
+
+<Box kind="intuition" title="这一章和前后章节的关系">
+
+比特币的减半与 2100 万上限在 [8.4 节](../../foundations/08-bitcoin-blocks-mining/04-reward-supply/)；ERC-20、授权和 ERC 编号的含义在 [10.6 节](../../chains/10-ethereum/06-erc-standards/)；ETH 的发行与销毁在 [11.6 节](../../chains/11-ethereum-pos/06-issuance-burn/)；SOL 的通胀时间表在 [14.7 节](../../chains/14-solana/07-sol-staking/)；HYPE 的空投与援助基金回购在 [15.8 节](../../chains/15-hyperliquid/08-hype/)；协议的费用、收入、持有者收入和 Uniswap 的费用开关在 [18.6 节](../18-chains-and-protocols/06-revenue/)。本章引用这些结论，不再重讲。
+
+往后：新币怎样上 DEX、怎样提供流动性在[第 20 章](../20-dex/)；稳定币的铸造与赎回在[第 23 章](../23-stablecoins/)；质押与再质押在[第 24 章](../24-staking-restaking/)；pump.fun 的联合曲线在[第 26 章](../26-meme-launchpads/)；各链头部项目的代币在[第 27 章](../27-protocol-atlas/)；rug pull 与空投猎人的案例在[第 29 章](../29-security-lessons/)。
+
+</Box>
+
+<Box kind="asof" date="2026-12" source="见各节时效框与来源">
+
+本章的代币数据（分配、解锁、空投规模、回购）取自项目官方文档、治理论坛和主流媒体，供应量按 2026-12-21 从 CoinGecko 公开接口和链上 `totalSupply()` 读取。代币的分配和规则常被治理投票修改（例如 Jupiter 2026-02 暂停了年度空投），读者看到时可能又变了。
+
+</Box>
+
+## 前置知识
+
+- [第 10.2 节](../../chains/10-ethereum/02-accounts-state/)：合约账户与存储。
+- [第 10.6 节](../../chains/10-ethereum/06-erc-standards/)：ERC-20 与授权。
+- [第 14.2 节](../../chains/14-solana/02-accounts/)：Solana 的铸造账户与代币账户。
+- [第 18.6 节](../18-chains-and-protocols/06-revenue/)：费用、收入、持有者收入。

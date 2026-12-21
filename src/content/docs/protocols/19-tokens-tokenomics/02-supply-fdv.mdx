@@ -1,0 +1,167 @@
+---
+title: 19.2　供应的几个数：总量、流通量、市值与 FDV
+description: 最大供应是规则允许存在的上限，总供应是已经铸出来、还没销毁的，流通供应是现在能在市场上自由买卖的。市值 = 价格 × 流通量，完全稀释估值（FDV）= 价格 × 最大（或总）供应。流通占比很低的代币，未来要解锁的币需要有人接，这就是“低流通、高 FDV”的风险：Binance Research 2024-05 统计，2024 年上线的代币合计市值 / 合计 FDV 只有 12.3%。增发让总量变多、稀释不参与的人，销毁让它变少。
+sidebar:
+  label: 19.2　供应与 FDV
+  order: 2
+---
+import Box from "~/components/Box.astro";
+import Reveal from "~/components/Reveal.astro";
+import Flow from "~/components/diagram/Flow.astro";
+
+## 三个“总量”
+
+打开任何一个行情网站，一个代币下面常常列着三个数。它们分别回答三个不同的问题：
+
+<Flow
+  width={500} height={470}
+  caption="三个数的关系。最大供应是规则允许的上限（有的币没有上限）；总供应是已经铸出来、还没销毁的；其中锁在团队、投资人、国库合约里的不算流通，剩下的才是流通供应。"
+  nodes={[
+    { id: "max", x: 100, y: 0, w: 300, label: "最大供应 max supply", sub: "规则允许存在的上限", tone: "muted" },
+    { id: "nm", x: 0, y: 130, w: 230, label: "还没铸造", sub: "未来的排放、挖矿奖励", tone: "ghost" },
+    { id: "tot", x: 270, y: 130, w: 230, label: "总供应 total supply", sub: "已铸出、未销毁", tone: "def" },
+    { id: "lk", x: 0, y: 270, w: 230, label: "锁定中", sub: "团队、投资人、国库", tone: "warn" },
+    { id: "circ", x: 270, y: 270, w: 230, label: "流通供应", sub: "现在能自由买卖的", tone: "accent" },
+    { id: "mc", x: 270, y: 400, w: 230, label: "市值 = 价格 × 流通", sub: "FDV 用最大或总供应" },
+  ]}
+  edges={[
+    { from: "max", to: "nm" },
+    { from: "max", to: "tot" },
+    { from: "tot", to: "lk" },
+    { from: "tot", to: "circ" },
+    { from: "lk", to: "circ", label: "解锁" },
+    { from: "circ", to: "mc" },
+  ]}
+/>
+
+<Box kind="definition" title="三种供应">
+
+- **最大供应**（max supply）：规则允许存在的最多数量。BTC 是约 2100 万；ETH、SOL 没有上限。
+- **总供应**（total supply）：已经铸造出来、扣掉销毁之后的数量。包括还锁着的。
+- **流通供应**（circulating supply）：现在就能在市场上自由交易的数量。锁在团队、投资人、基金会、国库手里的通常**不算**。
+
+</Box>
+
+用股票打个比方：公司章程允许发行的股数（≈ 最大供应）、已经发行的股数（≈ 总供应）、其中能在交易所自由买卖的部分（≈ 流通股）。
+
+流通量怎么算，各数据网站的口径并不完全一致：国库里的币算不算？质押中的算不算？援助基金买回来“视同销毁”的算不算？所以**同一个币在不同网站上流通量可能差很多**。
+
+<Box kind="asof" date="2026-12" source="CoinGecko 公开接口（2026-12-21 读取）；BTC 见 8.4 节，ETH 见 11.6 节，SOL 见 14.7 节，HYPE 见 15.8 节；UNI 死地址余额为本书链上读取">
+
+| 代币 | 最大 / 总供应 | 流通 | 流通占比 |
+|---|---|---|---|
+| BTC | 上限约 2100 万 | 约 2012 万 | 约 96% |
+| SOL | 无上限；总约 6.40 亿 | 约 5.96 亿 | 约 93% |
+| ARB | 总 100 亿 | 约 72.1 亿 | 约 72% |
+| UNI | 合约记 10 亿；扣死地址约 8.84 亿 | 约 6.06 亿 | 约 69% |
+| OP | 总约 42.9 亿 | 约 22.9 亿 | 约 53% |
+| JUP | 总约 68.6 亿（原 100 亿，2025-01 销毁 30 亿） | 约 34.0 亿 | 约 50% |
+| HYPE | 上限 10 亿 | 约 3.0 亿 | 约 30% |
+
+流通占比 = 流通 ÷ 表中第二列（UNI 用扣除死地址后的 8.84 亿，HYPE 用上限 10 亿）。
+
+HYPE 一行用的是 15.8 节按官方接口算的口径；同一天 CoinGecko 显示 HYPE 流通约 2.35 亿、总量约 9.48 亿（大致相当于扣除了援助基金“视同销毁”的部分），这就是“各网站口径不同”的一个例子。
+
+</Box>
+
+## 市值与完全稀释估值
+
+两个最常用的估值数字：
+
+$$
+\begin{aligned}
+\text{市值} &= \text{价格} \times \text{流通供应} \\
+\text{FDV} &= \text{价格} \times \text{最大供应}
+\end{aligned}
+$$
+
+没有最大供应的币，FDV 用总供应代替。
+
+**完全稀释估值**（fully diluted valuation，FDV）回答的是：“假如所有的币都已经放出来，按今天的价格，整个项目值多少？”
+
+例子：一个代币价格 2 美元，流通 1 亿枚，最大供应 10 亿枚。市值 = 2 亿美元；FDV = 20 亿美元。市值/FDV = 10%：今天市场上只有 1/10 的币，另外 9/10 将来会陆续进来。
+
+<Box kind="pitfall" title="FDV 用的是哪个数？">
+
+CoinMarketCap 用“最大供应 × 价格”；CoinGecko 的说明里，有的页面写“全部供应”，有的写“总供应 × 价格”。没有上限的币（ETH、SOL）只能用总供应，而总供应每天都在变。比较两个网站的 FDV 之前，先看它们用的是哪个“总量”。
+
+</Box>
+
+## “低流通、高 FDV”为什么危险
+
+设想上面那个代币，未来三年还有 9 亿枚要解锁。假如解锁的人全部想卖，**市场必须新增约 18 亿美元的买盘，价格才能维持在 2 美元**。买盘不够，价格就要下跌，直到有人愿意接。
+
+这不是说一定会跌（拿到币的人不一定卖，项目也可能成长），而是说：**市值只反映了今天的那一小部分币，FDV 才提醒你后面还有多少**。
+
+<Box kind="asof" date="2024-05" source="Binance Research，“Low Float & High FDV: How Did We Get Here?”（2024-05）；CoinDesk（WLD，2023-07-24）；The Block（STRK，2024-02）">
+
+- Binance Research 统计：2024 年上线的代币，合计市值 / 合计 FDV 只有 **12.3%**，是三年来最低；最近上线的代币流通占比“低到 6%，没有一个超过 20%”。
+- 2024–2030 年全市场待解锁的代币约 **1,550 亿美元**（按当时价格）。仅 2024 年上线的这批代币，要在解锁过程中维持价格，就需要约 **800 亿美元**的新买盘。
+- 报告认为原因之一是一级市场（风投）资金充裕、估值被推高，项目方倾向于少放流通、维持高价。
+- 例子：WLD 2023-07 上线时，100 亿总量里最多约 1.43 亿可流通（约 1.4%，其中 1 亿是借给做市商的）；STRK 2024-02 上线时空投 7.28 亿，约占 100 亿总量的 7.3%。
+
+</Box>
+
+流通少还有一个副作用：**价格容易被少量资金推动**。流通市值 1 亿美元的币，几百万美元的买单就能让价格大幅波动，这也给操纵留下了空间（19.8 节）。
+
+## 增发与销毁：总量本身也在动
+
+总供应的变化可以写成一句话：
+
+$$
+\Delta\,\text{总供应} = \text{新铸造（增发）} - \text{销毁}
+$$
+
+前面几章已经算过几条主要的链（截至 2026-12）：
+
+| 代币 | 新币从哪来 | 销毁从哪来 | 近一年净变化 |
+|---|---|---|---|
+| BTC | 区块补贴，每 4 年减半 | 无 | 约 +0.8% |
+| ETH | 共识层奖励 | base fee 烧掉 | 约 +0.84% |
+| SOL | 通胀时间表，发给质押者 | 一半基础费烧掉（量很小） | 约 +3.5% |
+| HYPE | 未来排放（质押奖励） | 援助基金回购视同销毁、HyperEVM gas | 取决于交易量 |
+
+**增发是对谁的稀释？** 如果新币全部发给质押者，那么质押的人份额不变甚至变大，**不质押的人份额被稀释**。例子：一年增发 5%，全部发给占总量 65% 的质押者。质押者名义收益 ≈ $5\% \div 65\% \approx 7.7\%$；不质押的人数量不变，但占总量的比例变为原来的 $1/1.05 \approx 95.2\%$，相当于“缩水”约 4.8%。这就是为什么 SOL 的通胀被说成“不质押就被稀释”（[14.7 节](../../../chains/14-solana/07-sol-staking/)）。
+
+**销毁对谁有利？** 销毁让每一枚剩下的币占总量的比例变大，所有持有人按比例受益；但前提是销毁用的钱真的来自协议收入，而不是左手倒右手（19.5 节）。
+
+想直观看到“流通量、总量、增发、销毁”怎样一起随时间变化，下一节的模拟器可以把它画出来。
+
+## 自测
+
+**1.** 一个代币价格 0.5 美元，流通 4 亿枚，总供应 20 亿枚，没有最大供应。它的市值、FDV、流通占比各是多少？
+
+<Reveal>
+
+市值 = 0.5 × 4 亿 = **2 亿美元**；FDV = 0.5 × 20 亿 = **10 亿美元**（没有最大供应，用总供应）；流通占比 = 4 ÷ 20 = **20%**。另外 16 亿枚若在未来全部进入市场，按 0.5 美元需要 8 亿美元的买盘承接。
+
+</Reveal>
+
+**2.** 为什么 UNI 在不同网站上的“总供应”可能显示成 10 亿或约 8.84 亿？
+
+<Reveal>
+
+UNI 合约没有销毁函数，治理销毁的 1 亿和其他被转进死地址的 UNI 仍然记在合约的 `totalSupply()` 里，所以直接读合约是 10 亿；数据网站把死地址里约 1.16 亿当作已销毁扣掉，显示约 8.84 亿。两者都“对”，只是口径不同。
+
+</Reveal>
+
+**3.** 一条链每年增发 3%，全部发给质押者，质押率 50%。不考虑手续费，质押者的名义年化大约多少？一个不质押的人一年后占总量的比例变成原来的多少？
+
+<Reveal>
+
+名义年化 ≈ 3% ÷ 50% = **6%**。不质押的人数量不变，总量变成 1.03 倍，占比变为原来的 $1/1.03 \approx 97.1\%$，相当于被稀释约 2.9%。注意“名义年化 6%”里有一半只是抵消了稀释：质押者的份额一年后约是原来的 $1.06/1.03 \approx 1.029$ 倍。
+
+</Reveal>
+
+<Box kind="summary">
+
+最大供应是规则允许的上限，总供应是已铸出、未销毁的，流通供应是现在能自由买卖的，各网站口径不一；市值 = 价格 × 流通，FDV = 价格 × 最大（或总）供应，二者的差距就是未来还要进入市场的币；2024 年新币的市值/FDV 平均只有约 12%，未解锁部分需要大量新买盘承接；增发稀释不参与的人，销毁让剩下的每枚占比变大，总量的变化 = 增发 − 销毁。
+
+</Box>
+
+## 来源与延伸阅读
+
+- Binance Research，“Low Float & High FDV: How Did We Get Here?”（2024-05，PDF）：[public.bnbstatic.com/…/low-float-and-high-fdv-how-did-we-get-here.pdf](https://public.bnbstatic.com/static/files/research/low-float-and-high-fdv-how-did-we-get-here.pdf)
+- CoinGecko，What Is Fully Diluted Valuation (FDV)?：[coingecko.com/learn/what-is-fully-diluted-valuation-fdv-in-crypto](https://www.coingecko.com/learn/what-is-fully-diluted-valuation-fdv-in-crypto)
+- CoinDesk，供应量的三种说法：[coindesk.com/learn/crypto-token-supply-whats-the-difference-between-maximum-circulating-and-total-supply](https://www.coindesk.com/learn/crypto-token-supply-whats-the-difference-between-maximum-circulating-and-total-supply)
+- CoinDesk，Worldcoin 上线时的代币经济（2023-07-24）：[coindesk.com/business/2023/07/24/worldcoin-release-tokenomics-report-geofenced-for-some-countries](https://www.coindesk.com/business/2023/07/24/worldcoin-release-tokenomics-report-geofenced-for-some-countries/)
