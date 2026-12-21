@@ -1,0 +1,158 @@
+---
+title: 5.3　以太坊地址与其他链
+description: 以太坊地址是未压缩公钥（去掉 04）的 Keccak-256 哈希的最后 20 字节，写成 0x 加 40 个十六进制字符。同一个私钥在比特币和以太坊上对应完全不同的地址；所有 EVM 链共用同一个地址。Solana 换了一条曲线，地址就是公钥本身。
+sidebar:
+  label: 5.3　以太坊与其他链
+  order: 3
+---
+import Box from "~/components/Box.astro";
+import Reveal from "~/components/Reveal.astro";
+import Flow from "~/components/diagram/Flow.astro";
+
+以太坊用的是和比特币**同一条曲线** secp256k1，私钥、公钥的算法一模一样。不同的只有最后一步：公钥怎样变成地址。
+
+## 以太坊地址：三步
+
+<Flow
+  width={400} height={380}
+  caption="以太坊地址：未压缩公钥去掉 04 前缀，做 Keccak-256，只留最后 20 字节，写成 0x 开头的 40 个十六进制字符，再按 EIP-55 把部分字母改成大写。"
+  nodes={[
+    { id: "K", x: 0, y: 0, w: 240, label: "未压缩公钥去掉 04", sub: "x ‖ y，64 字节", tone: "def" },
+    { id: "h", x: 0, y: 110, w: 240, label: "Keccak-256", sub: "32 字节的哈希" },
+    { id: "t", x: 0, y: 220, w: 240, label: "只留最后 20 字节", sub: "0x + 40 个十六进制字符" },
+    { id: "a", x: 0, y: 324, w: 240, label: "EIP-55 大小写", sub: "0x…（大小写混排）", tone: "accent" },
+    { id: "drop", x: 270, y: 165, w: 130, label: "前 12 字节", sub: "扔掉", tone: "ghost" },
+  ]}
+  edges={[
+    { from: "K", to: "h", label: "哈希" },
+    { from: "h", to: "t", label: "截断" },
+    { from: "h", to: "drop", dashed: true },
+    { from: "t", to: "a", label: "校验" },
+  ]}
+/>
+
+用公式写：
+
+$$
+\text{以太坊地址} = \text{Keccak-256}(x \,\|\, y) \text{ 的最后 20 字节} .
+$$
+
+这里 $x$、$y$ 是公钥两个坐标的 32 字节写法，拼起来 64 字节。
+
+几点说明：
+
+- **用的是 Keccak-256，不是标准的 SHA3-256。** 两者只差填充规则，输出却完全不同（第 3.4 节）。
+- **只用未压缩公钥**，而且不带 `04` 前缀。所以以太坊上**没有**“压缩、未压缩两个地址”的问题。
+- **20 字节 = 160 位 = 40 个十六进制字符**，前面加上 `0x` 表示“这是十六进制”，一共 42 个字符。
+- **没有版本号，也没有额外的校验字符。** 原始规则里地址是全小写的，打错一位谁也发现不了。2016 年的 **EIP-55** 想了个巧办法：把校验信息藏进字母的大小写里，5.4 节细讲。
+
+<Box kind="definition" title="EOA：外部账户">
+
+以太坊有两种账户。由私钥控制、地址按上面规则算出的叫**外部账户**（Externally Owned Account，EOA），就是 MetaMask 这类钱包里的普通账户。另一种是**合约账户**，地址由部署方式决定，没有私钥（第 10 章）。
+
+本节说的“地址”都是 EOA 地址。
+
+</Box>
+
+## 同一个私钥，在比特币和以太坊上
+
+数学上，同一个 secp256k1 私钥 $k$ 既能当比特币私钥，也能当以太坊私钥：
+
+| | 比特币（以 P2WPKH 为例） | 以太坊 |
+|---|---|---|
+| 用哪种公钥 | 压缩公钥（33 字节） | 未压缩公钥去掉 `04`（64 字节） |
+| 哈希 | HASH160 = RIPEMD-160(SHA-256) | Keccak-256，取后 20 字节 |
+| 编码 | Bech32，`bc1q…` | 十六进制 + EIP-55，`0x…` |
+
+两边都得到 20 字节，但**输入不同、哈希函数不同**，所以这两个 20 字节毫无关系；再加上编码不同，两个地址看起来完全不像。5.2 节的组件最后一张卡片就是同一个私钥的以太坊地址。
+
+<Box kind="pitfall" title="实际的钱包里，比特币和以太坊用的通常不是同一把私钥">
+
+上面说的是“能不能”。实际上，用同一个助记词的多链钱包会沿着**不同的派生路径**给比特币和以太坊各生成一把私钥（比特币走 `m/84'/0'/…`，以太坊走 `m/44'/60'/…`，5.6 节）。所以你钱包里的比特币地址和以太坊地址，背后通常是两把不同的私钥。
+
+把同一把私钥同时用在两条链上不是好习惯：一边泄露，另一边也跟着完了。
+
+</Box>
+
+## 所有 EVM 链，同一个地址
+
+**EVM**（以太坊虚拟机）是以太坊执行智能合约的引擎。很多链直接照搬了以太坊的账户和地址规则，统称 **EVM 链**，例如 Arbitrum、Optimism、Base、BNB Chain、Polygon、Avalanche 的 C 链。
+
+地址规则相同，意味着：**同一把私钥在所有 EVM 链上是同一个地址。** 你在 MetaMask 里切换网络，地址不变，变的只是“去哪条链的账本上查余额”。
+
+<Flow
+  width={420} height={250}
+  caption="同一把私钥、同一个 0x 地址，在每条 EVM 链上各有一本独立的账本；余额互不相通，要靠跨链桥搬运（第 17 章）。"
+  nodes={[
+    { id: "k", x: 110, y: 0, w: 200, label: "一把私钥", sub: "一个 0x… 地址", tone: "warn" },
+    { id: "e", x: 0, y: 150, w: 120, label: "Ethereum", sub: "余额 A", tone: "def" },
+    { id: "b", x: 150, y: 150, w: 120, label: "Base", sub: "余额 B", tone: "def" },
+    { id: "a", x: 300, y: 150, w: 120, label: "Arbitrum …", sub: "余额 C", tone: "def" },
+  ]}
+  edges={[
+    { from: "k", to: "e" },
+    { from: "k", to: "b" },
+    { from: "k", to: "a" },
+  ]}
+/>
+
+这带来一个常见的小事故和一个不常见的大事故：
+
+- **转错链（EOA）**：你想在以太坊上收 USDC，对方却从 Base 上转了过来。钱到了 Base 上你的同一个地址，你的私钥在 Base 上照样能用，切换网络就能看到、花掉。通常能找回。
+- **转错链（合约钱包）**：多签钱包等合约账户的地址由部署方式决定，同一个地址在另一条链上可能**根本还没部署**。2022 年 6 月出过一个真实案例：做市商 Wintermute 给了 Optimism 基金会一个收款地址，这个地址是它在**以太坊主网**上的多签钱包（Gnosis Safe）。基金会**在 Optimism 链上**把 2000 万枚 OP 代币转到了这个地址，可这个多签当时在 Optimism 上还没部署，地址在那里没有主人。攻击者把以太坊上当年部署 Safe 工厂合约的旧交易拿到 Optimism 上重放，再用这个工厂一次次创建合约，直到抢先占下同一个地址，变成自己控制的合约，拿走了代币。事后攻击者归还了其中 1700 万枚。
+
+## 其他链：换一条曲线，规则就全变了
+
+不是所有链都用 secp256k1。最典型的是 **Solana**：
+
+- 曲线换成了 **Ed25519**（基于另一条叫 Curve25519 的曲线，第 6 章会再见到它）；
+- 地址**不做哈希**，就是 32 字节的公钥本身，用 Base58 编码写出来，通常 32–44 个字符；
+- 从助记词派生时用的是另一套规则（SLIP-0010），路径每一层都是“硬化”的（5.6 节）。
+
+| | 曲线 | 地址从哪来 | 样子 |
+|---|---|---|---|
+| 比特币 | secp256k1 | 公钥哈希或调整后的公钥 | `1…` `3…` `bc1…` |
+| 以太坊等 EVM 链 | secp256k1 | 公钥 Keccak 的后 20 字节 | `0x…` |
+| Solana | Ed25519 | 公钥本身 | Base58 |
+
+所以，**一个 secp256k1 私钥不能直接当 Solana 私钥用**：曲线不同，私钥和公钥的关系也不同。多链钱包之所以能用一个助记词同时管 Solana，是因为它从同一颗种子出发，按 Solana 的规则另外派生出一把 Ed25519 密钥。
+
+## 自测
+
+**1.** 以太坊地址有多少位？为什么写出来是 42 个字符？
+
+<Reveal>
+
+20 字节 = 160 位。每个十六进制字符表示 4 位，所以是 $160 / 4 = 40$ 个字符，再加上前缀 `0x` 两个字符，共 42 个。
+
+</Reveal>
+
+**2.** 你在 MetaMask 里的地址，朋友误从 Arbitrum 转来了 ETH，而你一直只用以太坊主网。钱找得回来吗？
+
+<Reveal>
+
+一般找得回来。MetaMask 的普通账户是 EOA，同一把私钥在 Arbitrum 上是同一个地址。只要在钱包里添加并切换到 Arbitrum 网络，就能看到这笔钱，并用同一把私钥花掉。如果收款地址是一个多签之类的合约钱包，就要先确认它在 Arbitrum 上是否也部署并由你控制。
+
+</Reveal>
+
+**3.** 同一个 secp256k1 私钥，以太坊地址和比特币 `bc1q…` 地址里的 20 字节相同吗？
+
+<Reveal>
+
+不同。比特币对**压缩公钥**做 SHA-256 再 RIPEMD-160；以太坊对**未压缩公钥去掉 04** 做 Keccak-256 再取后 20 字节。输入和哈希函数都不同，结果毫无关系。
+
+</Reveal>
+
+<Box kind="summary">
+
+以太坊地址是 Keccak-256(公钥的 $x \| y$) 的最后 20 字节，写成 `0x` 加 40 个十六进制字符；同一个私钥在比特币和以太坊上得到完全不同的地址，而在所有 EVM 链上是同一个地址；Solana 换了曲线（Ed25519），地址就是公钥本身。
+
+</Box>
+
+## 来源与延伸阅读
+
+- Gavin Wood，*Ethereum Yellow Paper*，附录 F（地址 = Keccak-256 公钥哈希的后 160 位）：[ethereum.github.io/yellowpaper](https://ethereum.github.io/yellowpaper/paper.pdf)
+- ethereum.org：[以太坊账户](https://ethereum.org/zh/developers/docs/accounts/)
+- EIP-55：[Mixed-case checksum address encoding](https://eips.ethereum.org/EIPS/eip-55)
+- The Block，[Attacker snipes 20 million OP tokens intended for Wintermute loan](https://www.theblock.co/post/150966/attacker-snipes-20-million-op-tokens-intended-for-wintermute-loan)（2022-06）；[Hacker returns 17 million OP tokens](https://www.theblock.co/post/151344/hacker-returns-17-million-op-tokens)
+- Solana 文档：[Accounts](https://solana.com/docs/core/accounts)

@@ -5,8 +5,55 @@ sidebar:
   order: 0
 ---
 import BlockHeader from "~/components/BlockHeader.astro";
-import { Aside } from "@astrojs/starlight/components";
+import Flow from "~/components/diagram/Flow.astro";
 
 <BlockHeader height={5} />
 
-<Aside type="note" title="写作中">本章正在编写，敬请期待。</Aside>
+第 4 章说：私钥是一个随机数 $k$，公钥是曲线上的点 $kG$。可你在钱包里看到的从来不是一个点，而是一串以 `1`、`3`、`bc1q`、`bc1p` 或 `0x` 开头的**地址**。
+
+这一章讲清楚公钥怎样变成地址，并回答两个常被混在一起的问题：
+
+1. **一个私钥为什么能对应好几个地址？** 因为同一个公钥可以有不同的写法、配不同的“锁”、用不同的编码，还能用在不同的链上。
+2. **一个助记词为什么能管无数个地址？** 因为助记词先变成一颗种子，种子再按“路径”派生出无数把私钥。每把私钥又能编出好几种地址。
+
+最后说清楚钱包到底是什么：**钱包里没有币，只有钥匙。**
+
+## 本章地图
+
+<Flow
+  width={470} height={430}
+  caption="5.1–5.4 回答“一个私钥 → 多个地址”；5.5–5.6 回答“一个助记词 → 无数私钥 → 无数地址”；5.7 把它们装进“钱包”。"
+  nodes={[
+    { id: "s1", x: 0, y: 0, w: 200, label: "5.1 私钥 → 公钥 → 地址", sub: "公钥的两种写法", tone: "accent" },
+    { id: "s2", x: 270, y: 0, w: 200, label: "5.2 比特币的四种地址", sub: "同一把钥匙，不同的锁" },
+    { id: "s3", x: 270, y: 120, w: 200, label: "5.3 以太坊与其他链", sub: "Keccak、EVM 通用" },
+    { id: "s4", x: 0, y: 120, w: 200, label: "5.4 地址里的校验和", sub: "输错一个字符会怎样" },
+    { id: "s5", x: 0, y: 245, w: 200, label: "5.5 助记词", sub: "12 个词怎么来", tone: "def" },
+    { id: "s6", x: 270, y: 245, w: 200, label: "5.6 HD 钱包派生树", sub: "一个种子，无数把钥匙", tone: "def" },
+    { id: "s7", x: 135, y: 370, w: 200, label: "5.7 钱包到底是什么", sub: "钱包里只有钥匙", tone: "accent" },
+  ]}
+  edges={[
+    { from: "s1", to: "s2", label: "多种锁" },
+    { from: "s2", to: "s3", label: "换条链" },
+    { from: "s3", to: "s4", label: "防输错" },
+    { from: "s4", to: "s5", label: "钥匙多了\n怎么备份" },
+    { from: "s5", to: "s6", label: "种子" },
+    { from: "s6", to: "s7" },
+  ]}
+/>
+
+## 本章各节
+
+1. [私钥 → 公钥 → 地址](01-key-to-address/)：三层单向变换；公钥的压缩与未压缩写法，以及同一私钥的两个 `1…` 地址
+2. [比特币的四种地址](02-bitcoin-address-types/)：P2PKH、P2SH-P2WPKH、P2WPKH、P2TR，同一把钥匙开的不同的锁（含组件 **“一把私钥，多种地址”**）
+3. [以太坊地址与其他链](03-ethereum-and-others/)：Keccak-256 取后 20 字节；所有 EVM 链共用一个地址；Solana 换了一条曲线
+4. [地址里的校验和](04-checksums/)：Base58Check、Bech32/Bech32m、EIP-55 怎样发现输入错误（含组件 **“打错一个字符”**）
+5. [助记词：12 个词是怎么来的](05-mnemonic/)：128 位随机数 + 4 位校验 = 12 个词；种子怎样生成
+6. [HD 钱包：一个助记词，无数个地址](06-hd-wallet/)：树状派生、派生路径、硬化派生与只读钱包（含**派生树组件**）
+7. [钱包到底是什么](07-what-is-a-wallet/)：托管与自托管、热钱包与冷钱包、多签，以及“助记词就是一切”
+
+## 前置知识
+
+- [第 3 章](../03-hashes-merkle/)：哈希的[单向性](../03-hashes-merkle/02-security-properties/)，以及 [SHA-256、RIPEMD-160、Keccak-256](../03-hashes-merkle/04-inside-sha256/) 这几个具体的哈希。
+- [第 4 章](../04-elliptic-curves/)：私钥 $k$、公钥 $kG$、[secp256k1](../04-elliptic-curves/06-secp256k1/)，以及“从公钥倒推私钥做不到”（[ECDLP](../04-elliptic-curves/05-ecdlp/)）。
+- 二进制与十六进制：1 个字节 = 8 位 = 2 个十六进制字符。

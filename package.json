@@ -16,6 +16,9 @@
     "@astrojs/svelte": "^9.0.1",
     "@noble/curves": "^2.5.1",
     "@noble/hashes": "^2.5.1",
+    "@scure/base": "^2.5.1",
+    "@scure/bip32": "^2.5.0",
+    "@scure/bip39": "^2.5.0",
     "astro": "^7.3.8",
     "katex": "^0.19.1",
     "rehype-katex": "^7.0.1",
@@ -23,6 +26,8 @@
     "svelte": "^5.63.0"
   },
   "devDependencies": {
+    "@scure/btc-signer": "^2.5.0",
+    "micro-eth-signer": "^0.21.0",
     "playwright-core": "^1.66.1",
     "rehype-stringify": "^10.0.1",
     "remark-parse": "^11.0.0",

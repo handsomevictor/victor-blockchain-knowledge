@@ -1,0 +1,219 @@
+---
+title: 5.2　比特币的四种地址：同一把钥匙，不同的锁
+description: 比特币地址其实是一把“锁”的简写。同一个公钥可以配四种常见的锁：P2PKH（1…）、P2SH-P2WPKH（3…）、P2WPKH（bc1q…）、P2TR（bc1p…）。锁不同、编码不同，地址就不同；钱在哪种锁里，就要用哪种方式打开。
+sidebar:
+  label: 5.2　比特币的四种地址
+  order: 2
+---
+import Box from "~/components/Box.astro";
+import Reveal from "~/components/Reveal.astro";
+import Widget from "~/components/Widget.astro";
+import Flow from "~/components/diagram/Flow.astro";
+import KeyToAddresses from "~/widgets/addr/KeyToAddresses.svelte";
+
+上一节看到，公钥换一种写法，地址就变了。这一节看第二个、也是更大的原因：**同一个公钥可以配不同的“锁”。**
+
+## 地址其实是一把锁的简写
+
+比特币里没有“账户”。每一笔钱在链上都带着一把**锁**，写明“满足什么条件才能花这笔钱”。这把锁叫**锁定脚本**（locking script），第 7 章会细讲。
+
+地址就是这把锁的**简写**：钱包看到地址，就知道该给这笔钱装上什么样的锁。
+
+- 地址的**开头**告诉你锁的**类型**；
+- 地址的**主体**是锁里要核对的那串字节（通常是公钥或脚本的哈希）；
+- 地址的**结尾**藏着校验和，防止输错（5.4 节）。
+
+同一把钥匙（私钥）可以开好几种不同的锁。别人往哪种锁里放钱，你就要用那种锁要求的方式去开。
+
+## 四种常见的锁
+
+| 地址 | 锁里核对什么 | 编码，启用年份 |
+|---|---|---|
+| `1…` P2PKH | 公钥的 HASH160 | Base58Check，2009 |
+| `3…` P2SH | 一段脚本的 HASH160 | Base58Check，2012 |
+| `bc1q…` P2WPKH | 压缩公钥的 HASH160 | Bech32，2017 |
+| `bc1p…` P2TR | 调整后公钥的 $x$ 坐标 | Bech32m，2021 |
+
+前三种核对的都是 20 字节的哈希，P2TR 核对的是 32 字节的坐标。
+
+名字里的 **P2** 是 “Pay to”（付给）的缩写。下面逐个用大白话说。
+
+### 1… P2PKH：付给一个公钥哈希
+
+全称 Pay to Public Key Hash。锁上写着：
+
+> 出示一个公钥，它的 HASH160 必须等于这 20 字节；再出示一个用对应私钥做的签名。
+
+就是 5.1 节讲的那种地址。公钥可以是压缩的，也可以是未压缩的，所以有两个。
+
+### 3… P2SH：付给一段脚本的哈希
+
+全称 Pay to Script Hash，2012 年 4 月启用（BIP-16）。锁上写着：
+
+> 出示一段脚本，它的 HASH160 必须等于这 20 字节；再满足这段脚本本身的要求。
+
+脚本可以很复杂，比如“3 把钥匙里任意 2 把签名才能花”（多签，5.7 节）。付款的人不用关心脚本细节，只要一个 `3` 开头的地址。
+
+单签钱包也会用 `3…` 地址，那就是 **P2SH-P2WPKH**（也叫“嵌套 SegWit”）：把下面要讲的 P2WPKH 锁当成一段脚本，装进 P2SH 里。这是 SegWit 刚上线时的过渡办法，让只认识 `1`、`3` 地址的旧钱包也能给新式地址付款。
+
+### bc1q… P2WPKH：原生 SegWit
+
+全称 Pay to Witness Public Key Hash，2017 年 8 月随 **SegWit**（隔离见证）升级启用。
+
+它核对的东西和 P2PKH **完全一样**：压缩公钥的 HASH160。区别有两点：
+
+- 签名放在交易里一个叫“见证”（witness）的独立区域，手续费更便宜（第 7 章）；
+- 地址换成了新的 **Bech32** 编码：全小写、以 `bc1` 开头，第一个数据字符 `q` 表示“见证版本 0”。
+
+于是出现了一件有趣的事：**`1…` 地址（压缩公钥）和 `bc1q…` 地址里装的是同一串 20 字节**，只是锁的类型和编码不同，看起来毫不相干。下面的组件里可以亲眼核对。
+
+### bc1p… P2TR：Taproot
+
+全称 Pay to Taproot，2021 年 11 月随 **Taproot** 升级启用。`p` 表示“见证版本 1”，编码换成改进版的 **Bech32m**（5.4 节讲为什么要改）。
+
+它和前三种有两点不同：
+
+1. **不再哈希**：地址里直接放一个公钥，且只放 $x$ 坐标（32 字节）。$y$ 约定取偶数，所以连 `02`/`03` 前缀都省了，叫 **x-only 公钥**。
+2. **放的不是原公钥，而是“调整过”的公钥**。
+
+**调整（tweak）是什么？** 用大白话说：Taproot 允许你在主钥匙之外，准备一份“备用开锁方案”清单（比如“或者等一年后由另一把钥匙开”）。它把这份清单的指纹**揉进公钥里**：
+
+$$
+\begin{aligned}
+t &= \operatorname{Hash}_{\text{TapTweak}}(P_x \,\|\, r) , \\
+Q &= P + t \cdot G .
+\end{aligned}
+$$
+
+这里 $P$ 是你原来的公钥（叫**内部公钥**），$P_x$ 是它的 $x$ 坐标，$r$ 是备用方案清单的指纹；$t$ 是由哈希算出的一个数，叫**调整值**；$Q$ 是放进地址里的**输出公钥**。平时用主钥匙花钱时，别人只看到 $Q$ 和一个签名，**看不出背后有没有备用方案**。
+
+普通单签钱包没有备用方案，但仍然要调整一次，只是公式里没有清单那一项（BIP-86）。这样可以向别人证明“这里没有藏着备用方案”。
+
+<Box kind="math" title="为什么调整后你仍然能花这笔钱">
+
+设内部公钥 $P = kG$（如果 $kG$ 的 $y$ 是奇数，先把 $k$ 换成 $n - k$，让 $P$ 的 $y$ 变成偶数）。调整值 $t$ 是公开算得出来的数，于是
+
+$$
+Q = P + tG = kG + tG = (k + t)\,G .
+$$
+
+所以 $Q$ 对应的私钥就是 $k + t \pmod n$。你知道 $k$，也算得出 $t$，自然能用 $k + t$ 签名（如果 $Q$ 的 $y$ 是奇数，签名时要改用 $n - (k + t)$，道理和上面 x-only 的规则一样）。别人只知道 $P$（甚至只知道 $Q$），仍然面对 ECDLP，算不出 $k + t$。
+
+</Box>
+
+<Box kind="intuition" title="P2TR 地址直接暴露公钥">
+
+前三种地址里是公钥的哈希，花钱之前公钥不公开；P2TR 地址里直接就是（调整后的）公钥。对今天的计算机这没有区别，因为从公钥求私钥是 ECDLP。它只在讨论未来量子计算机的威胁时才被关注，详见第 30 章。
+
+</Box>
+
+## 为什么一个私钥能有这么多地址
+
+把前面的内容拼起来，同一个私钥 $k$ 在比特币上至少能得到 5 个常见的地址：
+
+<Flow
+  width={440} height={370}
+  caption="同一个私钥、同一个点：公钥两种写法 × 几种锁 × 几种编码，得到 5 个比特币地址。它们全都由 k 控制，但钱分别存在 5 把不同的锁里。"
+  nodes={[
+    { id: "k", x: 120, y: 0, w: 200, label: "私钥 k", tone: "warn" },
+    { id: "u", x: 0, y: 105, w: 130, label: "未压缩公钥", sub: "65 字节", tone: "muted" },
+    { id: "c", x: 155, y: 105, w: 130, label: "压缩公钥", sub: "33 字节", tone: "def" },
+    { id: "x", x: 310, y: 105, w: 130, label: "x-only 公钥", sub: "调整成 Q", tone: "accent" },
+    { id: "a1", x: 0, y: 235, w: 130, label: "1…", sub: "P2PKH" },
+    { id: "a2", x: 155, y: 235, w: 130, label: "1… / 3… / bc1q…", sub: "三种锁" },
+    { id: "a5", x: 310, y: 235, w: 130, label: "bc1p…", sub: "P2TR" },
+    { id: "note", x: 90, y: 314, w: 260, label: "共 5 个比特币地址", sub: "（以太坊上还有 1 个，见 5.3 节）", tone: "ghost" },
+  ]}
+  edges={[
+    { from: "k", to: "u" },
+    { from: "k", to: "c" },
+    { from: "k", to: "x" },
+    { from: "u", to: "a1", label: "HASH160" },
+    { from: "c", to: "a2", label: "HASH160" },
+    { from: "x", to: "a5", label: "Q 的 x" },
+  ]}
+/>
+
+三个关键点：
+
+1. **地址不同，钥匙相同。** 这 5 个地址都能用同一个私钥花，但它们在链上是**完全独立的 5 把锁**，余额各算各的。
+2. **钱在哪种锁里，就要用哪种方式开。** P2PKH 要出示公钥和签名；P2WPKH 把这些放进见证区域；P2TR 要用调整后的私钥 $k + t$ 做 Schnorr 签名（第 6 章）。钱包必须知道钱在哪种锁里，才能拼出正确的开锁方式。
+3. **钱包只看它认识的锁。** 一个只扫描 `bc1q…` 地址的钱包，看不到同一私钥下 `1…` 或 `bc1p…` 地址上的钱。钱没丢，换一个会看那种地址的钱包就能看到。
+
+<Box kind="pitfall" title="“一个私钥，多个地址”不等于“一个账户，多个别名”">
+
+银行账户可以有多个别名，余额只有一份。比特币不是这样：这 5 个地址是 5 把不同的锁，钱放进哪把锁就只在哪把锁里，余额要分别加起来。
+
+</Box>
+
+下面在你的浏览器里真的算一遍。
+
+<Widget title="一把私钥，多种地址" desc="私钥由浏览器的安全随机数生成；公钥、HASH160、Base58Check、Bech32/Bech32m、Taproot 调整、Keccak-256、EIP-55 全部真实计算。点开每张卡片，看每一步的中间值。">
+  <KeyToAddresses client:visible />
+</Widget>
+
+在组件里可以验证上面说的几件事：
+
+- “P2PKH（压缩公钥）”和“P2WPKH”展开后，**第 2 步的 HASH160 完全相同**；
+- “P2PKH（未压缩公钥）”的 HASH160 和它们完全不同；
+- P2TR 的第 1 步是压缩公钥去掉前缀后的 32 字节，第 3 步才是地址里真正放的东西。
+
+## 今天哪种地址最常用
+
+<Box kind="asof" date="2026-12" source="mainnet.observer（截至 2026-12-21 的近 30 天平均，按被花掉的输出计）；Glassnode，Spent Output Types Share">
+
+按**被花掉的输出**的类型、取近 30 天的平均：
+
+- `bc1q…`（P2WPKH）约占三分之二；
+- `bc1p…`（P2TR）约 12–13%；
+- `1…`（P2PKH）约 7%；
+- `3…` 开头的 P2SH 系列（主要是嵌套 SegWit）约 5–6%；
+- P2A 约 5%（Pay to Anchor，2024 年起成为标准的新型输出，用来给卡住的交易加速，不对应普通收款地址），每天波动很大；
+- P2WSH（原生 SegWit 的脚本版，多用于多签）约 2%。
+
+只看数量级即可。
+
+</Box>
+
+新建钱包时，主流钱包多默认用 `bc1q…`（如 Bitcoin Core、Sparrow、Trezor Suite），不少钱包也可以选 `bc1p…`。旧的 `1…`、`3…` 地址仍然完全有效，可以正常收款和花费。
+
+## 自测
+
+**1.** 同一个私钥的“P2PKH（压缩公钥）”地址和 P2WPKH 地址，里面哪一部分是相同的？为什么看起来完全不一样？
+
+<Reveal>
+
+两者里的 20 字节都是压缩公钥的 HASH160，完全相同。但锁的类型不同（一个是传统锁，一个是见证版本 0 的锁），编码也不同（Base58Check 对 Bech32，前缀、字母表、校验和都不同），所以字符串看起来毫不相干。
+
+</Reveal>
+
+**2.** 有人往你的 `bc1p…` 地址转了钱，但你的钱包只显示 `bc1q…` 地址的余额。钱丢了吗？
+
+<Reveal>
+
+没丢。`bc1p…` 是同一私钥（或同一助记词）下的另一把锁，你的钱包只是没去扫描这种地址。换一个支持 Taproot 的钱包（或在钱包设置里打开 Taproot 账户），用同一份助记词恢复，就能看到并花掉它。
+
+</Reveal>
+
+**3.** 为什么 `bc1p…` 地址（62 个字符）比 `bc1q…` 地址（42 个字符）长？
+
+<Reveal>
+
+`bc1q…` 里放的是 20 字节的哈希，`bc1p…` 里放的是 32 字节的 $x$ 坐标。Bech32 每个字符装 5 位：20 字节 = 160 位 = 32 个字符，32 字节 = 256 位，要 $\lceil 256 / 5 \rceil = 52$ 个字符。再加上 `bc`、分隔符 `1`、版本字符和 6 个校验字符：$2 + 1 + 1 + 32 + 6 = 42$，$2 + 1 + 1 + 52 + 6 = 62$。
+
+</Reveal>
+
+<Box kind="summary">
+
+比特币地址是一把锁的简写：同一个公钥可以配 P2PKH（`1…`）、P2SH-P2WPKH（`3…`）、P2WPKH（`bc1q…`）、P2TR（`bc1p…`）等不同的锁，加上公钥的两种写法，一个私钥就有至少 5 个比特币地址；它们是彼此独立的锁，钱在哪把锁里，就要用那把锁要求的方式去开。
+
+</Box>
+
+## 来源与延伸阅读
+
+- BIP-16（P2SH）、BIP-141/143（SegWit）、BIP-173（Bech32）、BIP-341/350/86（Taproot、Bech32m、单签 Taproot 的派生与调整）：[github.com/bitcoin/bips](https://github.com/bitcoin/bips)
+- *Mastering Bitcoin*（第 3 版），第 4 章“Keys and Addresses”：[github.com/bitcoinbook/bitcoinbook](https://github.com/bitcoinbook/bitcoinbook/blob/develop/ch04_keys.adoc)
+- Bitcoin Optech，[Taproot](https://bitcoinops.org/en/topics/taproot/) 专题
+- learn me a bitcoin：[Address](https://learnmeabitcoin.com/technical/keys/address/)（各类地址的逐步图解）
+- mainnet.observer：[Input Types by Count](https://mainnet.observer/charts/inputs-types-by-count/)；Glassnode Studio：[Spent Output Types Share](https://studio.glassnode.com/charts/transactions.SpentOutputTypesShare)
+- 钱包默认地址类型：[Bitcoin Core 0.19.0 起默认 bech32](https://bitcoincore.org/en/releases/0.19.0.1/)；[Sparrow 快速入门](https://sparrowwallet.com/docs/quick-start.html)；[Trezor：Bitcoin account types](https://trezor.io/learn/a/bitcoin-account-types)
