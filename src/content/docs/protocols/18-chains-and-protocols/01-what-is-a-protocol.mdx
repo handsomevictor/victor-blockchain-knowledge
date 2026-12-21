@@ -1,0 +1,172 @@
+---
+title: 18.1　协议是什么：链上的一组合约加一套规则
+description: 链是一台谁都能用、没人能单独关掉的公共计算机；协议是跑在这台计算机上的一组合约，加上合约里写死的规则。协议不是公司：Uniswap 的合约、开发它的 Uniswap Labs、投票的 UNI 持有者、官方网页、UNI 代币，是五样不同的东西，归不同的人管。协议也可以直接写进链里（Hyperliquid），或者自己就是一条链（dYdX v4）。
+sidebar:
+  label: 18.1　协议是什么
+  order: 1
+---
+import Box from "~/components/Box.astro";
+import Reveal from "~/components/Reveal.astro";
+import Flow from "~/components/diagram/Flow.astro";
+
+## 先打个比方
+
+把一条链想成一座城市里的**公共设施**：道路、电网、自来水。谁都能用，按表计费，没有哪一家公司能单独把它关掉。
+
+协议就是有人在公共广场上装的一台**自动兑换机**：
+
+- 机器的规则刻在机器里：投 100 USDC，按牌价吐出 ETH，抽 0.3% 手续费；
+- 装好以后，谁都能来用，不用登记、不用审批；
+- 造机器的公司也不能随手打开机器拿钱，除非当初就给自己留了钥匙（18.5 节专门讲“谁有钥匙”）。
+
+这个比方比“操作系统和应用”更贴切：手机上的应用归开发公司所有，公司可以随时改、随时下架；而很多协议一旦装进链里，连写它的人也改不了。
+
+<Box kind="definition" title="链与协议">
+
+- **链**（chain）：一台由全网节点共同运行的公共计算机，负责记账、执行程序、给交易排序（[10.1 节](../../../chains/10-ethereum/01-world-computer/)）。以太坊、Solana、Hyperliquid 都是链。
+- **协议**（protocol）：部署在链上的**一组智能合约**（或者写进链本身的模块），加上这些代码执行的**规则**。Uniswap、Aave、pump.fun 都是协议。
+- 一句话：**链提供“计算和记账”，协议决定“这笔钱按什么规则流动”。**
+
+</Box>
+
+## 一个协议由哪些合约组成
+
+以以太坊上的 Uniswap v3 为例，“Uniswap”不是一个程序，而是好几类合约：
+
+| 合约 | 做什么 | 数量 |
+|---|---|---|
+| 工厂合约（Factory） | 负责“开新池子”：谁都能调用它，为一个交易对 + 一个费率档建池子 | 每条链一个 |
+| 池子合约（Pool） | 真正存放代币、按公式成交（[第 20 章](../../20-dex/)） | 每个交易对、每个费率档一个，成千上万个 |
+| 路由合约（Router） | 帮你把“我想用 USDC 换 ETH”翻译成对池子的调用，必要时串起好几个池子 | 几个 |
+| 头寸管理合约 | 把 LP 的仓位做成 NFT（ERC-721，[10.6 节](../../../chains/10-ethereum/06-erc-standards/)） | 一个 |
+
+v4（2025-01 上线）换了思路：所有池子都放进**一个**叫 PoolManager 的合约里，每个池子只是它里面的一条记录。不管哪种设计，“协议”指的都是这一整组合约。
+
+在 Solana 上道理一样，只是叫法不同：合约叫**程序**（program），程序本身不存数据，数据放在它拥有的账户里（[14.2 节](../../../chains/14-solana/02-accounts/)）。Jupiter、Kamino、pump.fun 都是“一组程序 + 一堆账户”。
+
+## 协议不是公司：五样不同的东西
+
+你说“Uniswap”时，可能指的是下面任意一样。它们归不同的人管：
+
+| 东西 | 是什么 | 谁控制 |
+|---|---|---|
+| **协议（合约）** | 链上那组合约，钱就存在里面 | 代码说了算；Uniswap 的核心合约不可升级，治理只能改费用参数 |
+| **开发公司** | Uniswap Labs：写代码、做产品的公司 | 公司股东 |
+| **治理** | UNI 持有者投票，通过后由时间锁合约执行 | UNI 持有者；2025 年起有个法律外壳叫 DUNI（怀俄明州的“去中心化非法人非营利协会”） |
+| **前端** | app.uniswap.org 网页、钱包、API | 公司；可以屏蔽地址、下架代币 |
+| **代币** | UNI，一个 ERC-20 合约 | 合约规则；持有者用它投票 |
+
+还有一个**基金会**（Uniswap Foundation），过去负责资助生态项目。2025-12 的 UNIfication 提案通过后，大部分基金会员工并入 Labs，基金会只保留一个小的资助团队（18.6 节）。
+
+<Flow
+  width={500} height={460}
+  caption="Uniswap 里“谁控制什么”。左边一列是链上的：UNI 持有者投票，时间锁合约等 2 天后执行，而它能改的只有核心合约的费用参数。右边一列是链下的：公司运营前端，前端只是帮你生成交易。你可以走前端，也可以绕过它直接调用合约。"
+  nodes={[
+    { id: "gov", x: 0, y: 0, w: 230, label: "UNI 持有者", sub: "治理投票；法律外壳 DUNI" },
+    { id: "labs", x: 270, y: 0, w: 230, label: "Uniswap Labs", sub: "公司：写代码、做产品" },
+    { id: "tl", x: 0, y: 130, w: 230, label: "时间锁合约", sub: "投票通过后等 2 天执行", tone: "def" },
+    { id: "fe", x: 270, y: 130, w: 230, label: "前端、钱包、API", sub: "公司的产品，可屏蔽、可下架" },
+    { id: "core", x: 0, y: 260, w: 230, label: "核心合约", sub: "工厂与池子；不可升级", tone: "accent" },
+    { id: "user", x: 135, y: 400, w: 230, label: "LP 与交易者", sub: "钱存在核心合约里" },
+  ]}
+  edges={[
+    { from: "gov", to: "tl", label: "投票" },
+    { from: "tl", to: "core", label: "只能改费用" },
+    { from: "labs", to: "fe" },
+    { from: "fe", to: "core", label: "生成交易" },
+    { from: "user", to: "fe" },
+    { from: "user", to: "core" },
+  ]}
+/>
+
+这张图说明了几件你可能一直搞不清的事：
+
+- **公司倒闭了，协议还在。** 合约已经部署在链上，全网节点都在执行它。Labs 明天关门，池子里的钱照样能交易、能取。
+- **前端被封了，协议还在。** 网页只是“帮你填表”的工具。网页打不开，换一个前端或直接调用合约就行（18.2、18.5 节）。
+- **代币不等于股权。** UNI 持有者能投票改费用参数、花金库的钱，但不拥有 Labs 这家公司，也拿不到公司的利润。
+
+<Box kind="pitfall" title="“去中心化”不是一个开关">
+
+“协议是去中心化的”这句话要拆开问：代码能不能被改？谁能暂停？前端归谁？代币投票有多集中？Uniswap 的核心合约不可升级，但前端和品牌属于一家公司；Aave 的合约可以被治理升级，还有多签能紧急暂停市场。18.5 节给一张检查清单。
+
+</Box>
+
+## 协议的三种“住法”
+
+合约只是协议的一种形态。按“协议的规则写在哪里”，可以分成三种：
+
+<Flow
+  width={500} height={300}
+  caption="协议的三种形态。左：规则写在合约里，和成千上万个别的协议共用一条链。中：规则直接写在链的节点软件里（Hyperliquid 的订单簿、保证金、清算都不是合约）。右：一个协议自己就是一条链（dYdX v4 是 Cosmos 应用链）。越往右，协议越能为自己定制，但也越要自己负责安全。"
+  nodes={[
+    { id: "a", x: 0, y: 0, w: 156, h: 64, label: "合约型", sub: "Uniswap、Aave", tone: "def" },
+    { id: "b", x: 172, y: 0, w: 156, h: 64, label: "写进链里", sub: "Hyperliquid", tone: "accent" },
+    { id: "c", x: 344, y: 0, w: 156, h: 64, label: "应用链", sub: "dYdX v4" },
+    { id: "a2", x: 0, y: 150, w: 156, h: 64, label: "共用一条链", sub: "以太坊、Solana……", tone: "muted" },
+    { id: "b2", x: 172, y: 150, w: 156, h: 64, label: "节点软件本身", sub: "HyperCore", tone: "muted" },
+    { id: "c2", x: 344, y: 150, w: 156, h: 64, label: "自己的验证者", sub: "Cosmos SDK", tone: "muted" },
+  ]}
+  edges={[
+    { from: "a", to: "a2", label: "跑在" },
+    { from: "b", to: "b2", label: "就是" },
+    { from: "c", to: "c2", label: "自带" },
+  ]}
+/>
+
+| 形态与例子 | 改规则需要谁同意 |
+|---|---|
+| **合约型**：Uniswap、Aave、Jupiter、pump.fun | 看合约怎么写：不可升级就谁也改不了；可升级就看治理、多签（18.5 节） |
+| **写进链里**：Hyperliquid 的 HyperCore | 验证者升级节点软件；截至 2026-12 节点代码仍未开源 |
+| **应用链**：dYdX v4 | DYDX 质押者链上投票，验证者按结果升级节点软件 |
+
+**Hyperliquid 为什么不写合约？** 订单簿每秒要处理大量挂单、撤单，如果每一笔都是合约调用、都付 gas，太慢太贵。它把撮合、保证金、清算直接写进节点软件，共识层甚至“认得”订单类交易（[15.1 节](../../../chains/15-hyperliquid/01-design/)）。代价是：你不能像读 Uniswap 合约那样逐行读它的规则，改规则也是改整条链。
+
+**dYdX 为什么自己造链？** 理由类似，它从以太坊上的 v3 搬到了自己的 Cosmos 链，交易手续费归本链质押者（[16.4 节](../../../chains/16-other-chains/04-cosmos-modular/)）。开发公司也有同样的“公司 vs 协议”区分：dYdX Trading Inc.（2025-08 起以 dYdX Labs 为名）、dYdX 基金会、dYdX 链是三样东西。
+
+<Box kind="asof" date="2026-12" source="Uniswap 文档（治理流程）、Uniswap v3 白皮书、Uniswap 治理论坛 DUNI 提案、Uniswap 博客 UNIfication；Hyperliquid 文档 HyperCore 概览；dYdX 博客（2025-08 路线图）">
+
+- Uniswap：核心合约不可升级，治理只能改协议费参数、增加费率档；时间锁 2 天；DUNI 于 2025-09 经链上投票设立；2025-12 UNIfication 通过后，大部分基金会员工并入 Labs。
+- Hyperliquid：HyperCore（订单簿、保证金、撮合）是 L1 执行和共识的一部分，不是智能合约；节点代码截至 2026-12 仍闭源。
+- dYdX：开发公司 2025-08-26 起以 dYdX Labs 为名对外，法律主体仍是 dYdX Trading Inc.。
+
+</Box>
+
+## 自测
+
+**1.** 朋友说：“Uniswap Labs 要是被美国政府关掉，我存在 Uniswap 池子里的钱就没了。”这话对吗？
+
+<Reveal>
+
+不对。钱存在链上的池子合约里，不在 Labs 手里。Uniswap 的核心合约不可升级，Labs 也没有“取走 LP 资金”的权限。Labs 关门最多让官方网页打不开；你可以用别的前端、聚合器，或者在区块浏览器里直接调用合约取回流动性。
+
+</Reveal>
+
+**2.** 下面哪些属于“协议”本身，哪些不是：① Aave 在以太坊上的借贷池合约；② aave.com 网页；③ AAVE 代币合约；④ Aave Labs 公司；⑤ Hyperliquid 的撮合引擎。
+
+<Reveal>
+
+① 是协议本身。② 是前端，不是协议。③ 代币合约是协议生态的一部分（用来治理），但不是借贷规则本身。④ 是开发公司，不是协议。⑤ 是协议本身，只不过它写在 Hyperliquid 的节点软件里，而不是合约里。
+
+</Reveal>
+
+**3.** 为什么说 Hyperliquid 的“协议”和“链”几乎分不开，而 Uniswap 和以太坊分得很清楚？
+
+<Reveal>
+
+Uniswap 是以太坊上的一组合约，以太坊不知道也不关心 Uniswap 的规则，同一条链上还有成千上万个别的协议；Uniswap 也可以去别的链部署（18.4 节）。Hyperliquid 的订单簿、保证金、清算写在节点软件里，改交易规则就是升级整条链，验证者既在维护链，也在维护这个交易所。
+
+</Reveal>
+
+<Box kind="summary">
+
+链是一台公共计算机，协议是跑在上面的一组合约加一套规则；协议不是公司：Uniswap 的合约（不可升级）、Uniswap Labs（公司）、UNI 持有者与 DUNI（治理）、官方前端、UNI 代币是五样东西、归不同的人管，公司倒闭或前端被封，合约照常运行；协议有三种住法：合约型（Uniswap、Aave）、写进链里（Hyperliquid 的 HyperCore）、自己就是一条应用链（dYdX v4），越往后越能定制，也越要自己负责安全。
+
+</Box>
+
+## 来源与延伸阅读
+
+- Uniswap 文档，治理流程（门槛、时间锁）：[developers.uniswap.org/docs/ecosystem/governance/governance-process](https://developers.uniswap.org/docs/ecosystem/governance/governance-process.md)
+- Uniswap v3 白皮书（核心合约不可升级）：[uniswap.org/whitepaper-v3.pdf](https://uniswap.org/whitepaper-v3.pdf)
+- Uniswap 治理论坛，“Establish Uniswap Governance as DUNI”：[gov.uniswap.org/t/governance-proposal-establish-uniswap-governance-as-duni-a-wyoming-duna/25770](https://gov.uniswap.org/t/governance-proposal-establish-uniswap-governance-as-duni-a-wyoming-duna/25770)
+- Hyperliquid 文档，HyperCore 概览：[hyperliquid.gitbook.io/hyperliquid-docs/hypercore/overview](https://hyperliquid.gitbook.io/hyperliquid-docs/hypercore/overview)
+- dYdX 博客，2025-08 路线图更新（dYdX Labs）：[dydx.xyz/blog/august-roadmap-update](https://www.dydx.xyz/blog/august-roadmap-update)

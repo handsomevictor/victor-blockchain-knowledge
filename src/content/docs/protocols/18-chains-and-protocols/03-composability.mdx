@@ -1,0 +1,191 @@
+---
+title: 18.3　可组合性：协议像乐高一样拼起来
+description: 链上任何合约都可以调用任何别的公开合约，不需要谁批准，这叫可组合性。一笔交易里可以先闪电贷、再去 DEX 换币、再存进借贷协议、再借出来还掉闪电贷，全部原子执行：要么全成功，要么全回滚。聚合器（1inch、Jupiter）就是把很多 DEX 拼起来找最好的价格。可组合性的另一面是风险传染：一个协议出事，依赖它的协议一起出事，USDC 脱锚、Curve 漏洞、Stream 崩盘、Kelp 被盗都是例子。本节附可组合交易模拟器。
+sidebar:
+  label: 18.3　可组合性
+  order: 3
+---
+import Box from "~/components/Box.astro";
+import Reveal from "~/components/Reveal.astro";
+import Flow from "~/components/diagram/Flow.astro";
+import Widget from "~/components/Widget.astro";
+import Composer from "~/widgets/composer/Composer.svelte";
+
+## “乐高”到底指什么
+
+传统金融里，你想把 A 银行的存款直接拿去 B 券商当保证金，得两边都签协议、对接系统、走审批。链上不用：
+
+<Box kind="definition" title="可组合性（composability）">
+
+链上的合约都是**公开的**：任何人、任何合约都可以调用别的合约的公开函数，**不需要对方批准**。所以一个协议可以把另一个协议当零件用，就像乐高积木都用同一种凸点，谁都能往上搭。
+
+</Box>
+
+“同一种凸点”就是**标准**。ERC-20 规定了每个代币都有 `transfer`、`approve`、`transferFrom`（[10.6 节](../../../chains/10-ethereum/06-erc-standards/)），所以任何 DEX、借贷协议都能直接支持一个它从没见过的新代币。
+
+可组合性有三种常见用法：
+
+| 用法 | 是什么 | 例子 |
+|---|---|---|
+| **代币可组合** | 一个协议发的凭证，被另一个协议当资产用 | 质押 ETH 得到 stETH，再把 stETH 存进 Aave 当抵押（第 24 章） |
+| **调用可组合** | 一笔交易里依次调用好几个协议 | 闪电贷 → DEX → 借贷，本节的模拟器 |
+| **聚合** | 一个协议把很多同类协议拼起来 | 1inch、Jupiter 在多个 DEX 之间找最好的价格 |
+
+## 原子性：要么全成功，要么全回滚
+
+一笔交易里不管调用了多少个合约，都是**原子的**（atomic）：只要有一步失败，前面所有步骤的改动一起撤销，就像什么都没发生过（[10.5 节](../../../chains/10-ethereum/05-transaction-lifecycle/)）。
+
+这让一种在传统金融里不可能的东西成为可能：**闪电贷**（flash loan）。借款不要抵押，只要求“这笔交易结束前还回来”；不还，借出这件事也一起被撤销（[17.6 节](../../../chains/17-bridges-oracles/06-oracle-manipulation/)讲过它被拿去砸预言机，这里看它正经的用法）。
+
+## 例子：一笔交易“加杠杆”
+
+你有 1 ETH，想做多约 2 倍。笨办法是：存 1 ETH 进借贷协议 → 借 USDC → 换 ETH → 再存 → 再借……来回好几轮、好几笔交易。用可组合性，一笔就够：
+
+<Flow
+  width={500} height={620}
+  caption="一笔原子交易里的五步，横跨三个协议。第 1 步借的钱在第 5 步还清，所以闪电贷池不担心你跑路：还不上，整笔交易回滚。结束时你在借贷协议里押着约 1.996 ETH、欠 2,001 USDC。"
+  nodes={[
+    { id: "a", x: 100, y: 0, w: 300, label: "① 闪电贷借 2,000 USDC", sub: "闪电贷池；交易结束前要还 2,001", tone: "accent" },
+    { id: "b", x: 100, y: 110, w: 300, label: "② DEX 里换成 ETH", sub: "得到约 0.996 ETH（手续费 + 价格冲击）" },
+    { id: "c", x: 100, y: 220, w: 300, label: "③ 存进借贷协议", sub: "自己的 1 ETH + 换来的，约 1.996 ETH", tone: "def" },
+    { id: "d", x: 100, y: 330, w: 300, label: "④ 借出 2,001 USDC", sub: "额度上限约 3,194（抵押价值的 80%）", tone: "def" },
+    { id: "e", x: 100, y: 440, w: 300, label: "⑤ 归还闪电贷 2,001 USDC", sub: "闪电贷池检查：钱回来了", tone: "accent" },
+    { id: "f", x: 100, y: 550, w: 300, label: "交易成功，一次性生效", sub: "任一步失败则全部回滚", tone: "muted" },
+  ]}
+  edges={[
+    { from: "a", to: "b" }, { from: "b", to: "c" }, { from: "c", to: "d" }, { from: "d", to: "e" }, { from: "e", to: "f" },
+  ]}
+/>
+
+数字怎么来的（全部虚构）：
+
+- DEX 池子有 200 万 USDC + 1,000 ETH（价格 2,000），手续费 0.3%。投入 2,000 USDC，扣手续费后有效投入 1,994，得到 $\dfrac{1000 \times 1994}{2{,}000{,}000 + 1994} \approx 0.99601$ ETH（恒定乘积公式，[第 20 章](../../20-dex/)细讲）。
+- 借贷协议按预言机价 2,000、最多借抵押价值的 80%：$1.99601 \times 2000 \times 80\% \approx 3{,}193.6$ USDC，借 2,001 没问题。
+- 闪电贷手续费 0.05%：$2000 \times 0.05\% = 1$，所以要还 2,001。
+
+结果：你用 1 ETH 本金，在借贷协议里押着约 1.996 ETH、欠 2,001 USDC。ETH 每涨 1%，你的净值（抵押价值减负债，约 1,991 USDC）涨约 2%；跌也一样翻倍。这就是很多“一键杠杆”“循环贷”产品在背后做的事。杠杆和清算的风险在[第 22 章](../../22-lending/)讲。
+
+<Widget title="可组合交易模拟器" desc="拼一笔原子交易：闪电贷、DEX 兑换、存入抵押、借款、还闪电贷。逐步执行，看每个协议的余额怎么变；任一步失败（滑点超限、抵押不足、还不上闪电贷），整笔回滚。可以增删、上下移动步骤，金额可写“全部”。">
+  <Composer client:visible />
+</Widget>
+
+试试这几件事：
+
+1. **一键加杠杆**：一步步点“执行下一步”，注意表格最后一行“合计”从头到尾不变：代币只是在四个账户之间换了主人，没有凭空多出来。
+2. **滑点超限**：在你之前有人用 4 万 USDC 买了 ETH，池子价格涨了约 4%。第 2 步只能换到约 0.957 ETH，低于最少可得约 0.986，失败。注意第 1 步已经成功借到的 2,000 USDC 也被一起撤销。
+3. **忘了还闪电贷**：前四步全成功，但结束检查失败，整笔回滚。闪电贷的安全感就来自这里。
+4. 自己拼：把第 4 步的金额改成“全部”，看借贷协议允许你借多少；把步骤顺序打乱，比如先“借出”再“存入”，看哪一步报错。
+
+## 聚合器：把很多 DEX 拼成一个
+
+同一对币，往往在好几个 DEX、好几个池子里都有流动性。**聚合器**（aggregator）帮你把一笔大单拆开，分到不同的池子里，拿到更好的总价。以太坊等 EVM 链上常见的是 1inch、CoW Swap，Solana 上是 Jupiter。
+
+为什么拆单更划算？算一个例子。两个池子一模一样，都是 100 万 USDC + 500 ETH，手续费 0.3%，你要用 2 万 USDC 买 ETH：
+
+- **全放一个池子**：$\dfrac{500 \times 19{,}940}{1{,}000{,}000 + 19{,}940} \approx 9.775$ ETH；
+- **两个池子各放 1 万**：$2 \times \dfrac{500 \times 9{,}970}{1{,}000{,}000 + 9{,}970} \approx 9.872$ ETH。
+
+多换到约 0.097 ETH。原因是价格冲击：在一个池子里买得越多，价格被推得越高，后面每一份都更贵。分开买，每个池子的价格都只被推高一点点。
+
+<Flow
+  width={500} height={290}
+  caption="聚合器的工作：在链下找最优拆法，在链上一笔交易里依次调用多个池子，最后检查总数够不够“最少可得”。任何一个池子出问题，整笔回滚。"
+  nodes={[
+    { id: "u", x: 150, y: 0, w: 200, label: "你：2 万 USDC", sub: "最少要 9.8 ETH", tone: "accent" },
+    { id: "ag", x: 150, y: 110, w: 200, label: "聚合器合约", sub: "按链下算好的路线执行", tone: "def" },
+    { id: "p1", x: 0, y: 230, w: 150, h: 56, label: "池子 A", sub: "1 万 USDC" },
+    { id: "p2", x: 175, y: 230, w: 150, h: 56, label: "池子 B", sub: "1 万 USDC" },
+    { id: "p3", x: 350, y: 230, w: 150, h: 56, label: "池子 C", sub: "这次没用上", tone: "ghost" },
+  ]}
+  edges={[
+    { from: "u", to: "ag" },
+    { from: "ag", to: "p1" },
+    { from: "ag", to: "p2" },
+    { from: "ag", to: "p3", dashed: true },
+  ]}
+/>
+
+聚合器本身也是一个协议，它“组合”的是别的协议。现实中的路线还会经过中间币（USDC → WETH → 某个小币）、跨不同类型的池子，链下的寻路算法是各家竞争的重点。
+
+## 可组合性的另一面：风险传染
+
+乐高拼得越高，抽掉底下一块，上面倒得越多。协议互相依赖，**一个协议出事，所有把它当零件的协议都会被波及**：
+
+<Flow
+  width={500} height={420}
+  caption="风险传染的典型路径（以 2025-11 Stream Finance 为例）：一个收益代币崩盘，接受它当抵押品的借贷市场出现坏账，借给它钱的另一个稳定币也跟着失去支撑。每一层都以为自己只依赖“上一层”，没有看到更底下的风险。"
+  nodes={[
+    { id: "a", x: 125, y: 0, w: 250, label: "Stream 的 xUSD", sub: "外部基金经理亏损约 9,300 万美元", tone: "warn" },
+    { id: "b", x: 0, y: 140, w: 230, label: "借贷市场", sub: "接受 xUSD 当抵押的金库" },
+    { id: "c", x: 270, y: 140, w: 230, label: "Elixir 的 deUSD", sub: "约 6,800 万借给了 Stream" },
+    { id: "d", x: 0, y: 290, w: 230, label: "存款人", sub: "金库出现坏账", tone: "muted" },
+    { id: "e", x: 270, y: 290, w: 230, label: "deUSD 持有者", sub: "稳定币被清盘，跌到几分钱", tone: "muted" },
+  ]}
+  edges={[
+    { from: "a", to: "b", label: "抵押品崩盘" },
+    { from: "a", to: "c", label: "欠款收不回" },
+    { from: "b", to: "d" },
+    { from: "c", to: "e" },
+  ]}
+/>
+
+<Box kind="asof" date="2026-12" source="美联储 FEDS Notes（2025-12，SVB 与稳定币）；Cointelegraph、CoinDesk（Curve/Vyper，2023-07）；CoinDesk、Cointelegraph、Balancer 论坛事后报告（Euler，2023-03/04）；The Block、Cointelegraph（Stream / Elixir，2025-11）；CoinDesk（2026-04-20，Aave could face up to $230 million in losses）、Aave 治理论坛 LlamaRisk 事件报告、CoinDesk、The Block（Kelp DAO，2026-04）">
+
+| 事件 | 第一块倒下的积木 | 怎么传开 |
+|---|---|---|
+| USDC 脱锚，2023-03 | Circle 约 33 亿美元储备卡在倒闭的硅谷银行，USDC 跌到约 0.88 美元 | DAI 的储备里有大量 USDC，跟着跌到约 0.90；FRAX 也跌；美国政府兜底后两三天恢复 |
+| Euler，2023-03 | 借贷协议 Euler 被闪电贷攻击，约 1.97 亿美元 | 把资金放在 Euler 里的协议一起受损：据 Cointelegraph 统计至少 11 个，如 Balancer 的一个池子（约 1,190 万美元）、Angle（约 1,700 万 USDC）；2023-04 初可追回资金全部归还 |
+| Curve / Vyper，2023-07 | Vyper 编译器几个旧版本的重入锁失效，几个 Curve 池子被盗共约 7,000 万美元 | CRV 价格下跌；创始人以约 4.27 亿 CRV 抵押借了约 1 亿美元（Aave、Fraxlend 等），一旦被清算，借贷协议可能留下坏账；他场外卖出 CRV 才化解 |
+| Stream Finance，2025-11 | 外部基金经理亏损约 9,300 万美元，xUSD 崩盘 | 借给 Stream 的总额约 2.85 亿；Elixir 的 deUSD 被清盘；Euler、Silo、Morpho 上的部分金库出现坏账 |
+| Kelp DAO，2026-04 | 跨链配置只有一个验证者，被伪造消息放出约 2.9 亿美元的 rsETH（[17.4 节](../../../chains/17-bridges-oracles/04-bridge-hacks/)） | 攻击者把 rsETH 押进 Aave 借走 WETH，Aave 坏账按两种分摊方式估计约 1.24 亿–2.30 亿美元（据 Aave 风险管理方 LlamaRisk，2026-04；假设被扣押的资金归还后，分别降到约 0.62 亿、1.63 亿）；AAVE 下跌，资金从多个协议撤出 |
+
+</Box>
+
+规律是：**你用的协议的安全性，等于它依赖的所有协议里最弱的那一个。** 你存进一个“稳定收益金库”，它可能押着某个收益代币，那个代币背后又是另一家协议的策略……链条上任何一环断掉，最后都可能落到你身上。这些案件的逐步复盘在[第 29 章](../../29-security-lessons/)。
+
+<Box kind="pitfall" title="“经过审计”只覆盖它自己">
+
+审计报告检查的是一个协议自己的代码。它接受了哪些代币当抵押品、它的稳定币押了什么、它的预言机读谁的价格，这些依赖的风险，往往不在审计范围里。Curve 的那次事件甚至出在**编译器**上：代码本身没写错，是把代码翻译成字节码的工具有 bug。
+
+</Box>
+
+## 自测
+
+**1.** 在模拟器的“一键加杠杆”里，第 4 步只借出 1,500 USDC（不是 2,001）。会发生什么？你的 1 ETH 还在吗？
+
+<Reveal>
+
+第 5 步要还 2,001 USDC，你手里只有 1,500，还不上，交易失败、整笔回滚。闪电贷借的 2,000、换来的 ETH、存进去的抵押全部撤销，你仍然持有原来的 1 ETH（只损失了 gas）。这就是原子性：不会停在“钱借了、还没还”的中间状态。
+
+</Reveal>
+
+**2.** 用本节的数字验证：同样 2 万 USDC，为什么拆到两个一样的池子里能多换约 0.1 ETH？如果第二个池子的深度只有第一个的十分之一，还应该平分吗？
+
+<Reveal>
+
+恒定乘积池里，买得越多价格被推得越高，单池 2 万的平均价比两池各 1 万更差：$9.775$ vs $9.872$ ETH。如果第二个池子很浅，平分会让它的价格被推得很高，反而吃亏。最优拆法是让两个池子“最后一块钱”的边际价格相等，所以深池分得多、浅池分得少。聚合器的寻路算法就在算这个。
+
+</Reveal>
+
+**3.** 一个金库宣传“年化 15%、存 USDC”。从可组合性的角度，你应该问哪些问题？
+
+<Reveal>
+
+钱最后去了哪：借给了谁、押了什么抵押品、换成了哪些代币。每一层依赖什么：它押的收益代币背后是谁的策略，那个策略的钱又放在哪；预言机读谁的价格；能不能被管理员随时改策略（18.5 节）。收益越高，通常链条越长、越难看清。Stream 的 xUSD 就是一个“看起来是稳定币收益、背后是不透明外部策略”的例子。
+
+</Reveal>
+
+<Box kind="summary">
+
+可组合性指链上任何合约都能不经批准地调用别的公开合约，靠 ERC-20 这类标准像乐高一样拼接；一笔交易里可以闪电贷 → DEX → 借贷 → 还款，原子执行，任一步失败整笔回滚、所有余额复原（代币只换主人、总量守恒）；聚合器把多个 DEX 拼起来拆单，减少价格冲击；另一面是风险传染：USDC 脱锚拖累 DAI、Curve 漏洞威胁 CRV 抵押借款、Stream 崩盘拖垮 deUSD 和多个金库、Kelp 被盗给 Aave 留下坏账，一个协议的安全等于它依赖链上最弱的一环。
+
+</Box>
+
+## 来源与延伸阅读
+
+- Aave 文档，“Flash Loans”：[aave.com/docs/aave-v3/guides/flash-loans](https://aave.com/docs/aave-v3/guides/flash-loans)
+- 美联储 FEDS Notes，硅谷银行倒闭对稳定币的影响（2025-12）：[federalreserve.gov/econres/notes/feds-notes/…20251217](https://www.federalreserve.gov/econres/notes/feds-notes/in-the-shadow-of-bank-run-lessons-from-the-silicon-valley-bank-failure-and-its-impact-on-stablecoins-20251217.html)
+- Cointelegraph，Curve / Vyper 事件全过程：[cointelegraph.com/news/curve-vyper-exploit-whole-story-so-far](https://cointelegraph.com/news/curve-vyper-exploit-whole-story-so-far)
+- Cointelegraph，Euler 攻击波及 11 个协议：[cointelegraph.com/news/euler-attack-causes-locked-tokens-losses-in-11-defi-protocols-including-balancer](https://cointelegraph.com/news/euler-attack-causes-locked-tokens-losses-in-11-defi-protocols-including-balancer)
+- Cointelegraph，Elixir 因 Stream 事件关停 deUSD：[cointelegraph.com/news/elixir-sunsets-stablecoin-amid-stream-finance-saga](https://cointelegraph.com/news/elixir-sunsets-stablecoin-amid-stream-finance-saga)
+- CoinDesk，Kelp DAO 被盗约 2.92 亿美元（2026-04-19）：[coindesk.com/tech/2026/04/19/…kelp-dao-hit-for-usd292-million…](https://www.coindesk.com/tech/2026/04/19/2026-s-biggest-crypto-exploit-kelp-dao-hit-for-usd292-million-with-wrapped-ether-stranded-across-20-chains)

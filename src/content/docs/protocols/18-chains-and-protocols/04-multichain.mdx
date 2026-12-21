@@ -1,0 +1,161 @@
+---
+title: 18.4　同一个协议，为什么能在多条链上
+description: “Uniswap 在 Base 上”的意思是：有人把同样的合约在 Base 上又部署了一份。每条链上的合约各管各的，池子、流动性、价格都互不相通，治理决定则靠跨链消息从以太坊送过去。EVM 链之间几乎可以原样复制代码；去 Solana、Move 链、Starknet 就得重写，Hyperliquid 这类“协议就是链”的则根本搬不走。截至 2026-12，Uniswap v4 约 63% 的 TVL、Aave v3 约 85% 的 TVL 仍在以太坊主网。
+sidebar:
+  label: 18.4　多链部署
+  order: 4
+---
+import Box from "~/components/Box.astro";
+import Reveal from "~/components/Reveal.astro";
+import Flow from "~/components/diagram/Flow.astro";
+
+## 多链部署 = 每条链各放一份
+
+18.1 节说过，协议是“一组合约”。合约是部署在**某一条链**上的：以太坊上的 Uniswap 合约，只存在于以太坊的世界状态里。
+
+所以“Uniswap 支持 Base”的真实意思是：**同样的代码，在 Base 上又部署了一份**。两份合约：
+
+- 地址不同（各链各自生成）；
+- **状态完全独立**：以太坊上的 USDC/ETH 池子和 Base 上的 USDC/ETH 池子是两个不同的池子，各有各的 LP、各有各的价格；
+- 互相看不见：Base 上的合约读不到以太坊上池子的储备（链看不见外面，[17.1 节](../../../chains/17-bridges-oracles/01-the-problem/)）。
+
+两个池子的价格靠**套利者**拉齐：哪边便宜就在哪边买、贵的那边卖，再用跨链桥把资产搬回来（[第 17 章](../../../chains/17-bridges-oracles/)）。平时两边价差很小；链拥堵或桥出问题时，价差可能明显拉大。
+
+<Box kind="intuition" title="像连锁店，不像一家店开了几扇门">
+
+一家连锁超市在五个城市各开一家分店：招牌一样、货架布局一样，但每家店的库存、收银台都是独立的。你在上海店存的会员积分，北京店不一定认。多链部署的协议就是这样的连锁店。
+
+</Box>
+
+## 流动性被切成了很多块
+
+同样多的钱，分到十条链上，每条链的池子就浅了很多。池子越浅，同样一笔交易的价格冲击越大（18.3 节的拆单例子）。所以多链部署有一个天然的张力：**覆盖更多用户** vs **每个池子更薄**。
+
+现实里，钱并没有平均分：
+
+<Box kind="asof" date="2026-12" source="本书据 DeFiLlama 公开接口 api.llama.fi/protocol/uniswap-v4 与 /protocol/aave-v3 的 currentChainTvls 字段计算（2026-12-21 读取，不含借出额；实时页面见 defillama.com/protocol/uniswap-v4 与 defillama.com/protocol/aave-v3）">
+
+| 链 | Uniswap v4 | Aave v3 |
+|---|---|---|
+| 以太坊主网 | 5.72（63%） | 103.5（85%） |
+| Robinhood Chain | 0.93（10%） | 无记录 |
+| Base | 0.88（9.7%） | 3.66（3.0%） |
+| BNB Chain | 0.35（3.9%） | 1.47（1.2%） |
+| Monad | 0.33（3.6%） | 2.28（1.9%） |
+| Arbitrum | 0.27（3.0%） | 3.52（2.9%） |
+| Plasma | 无记录 | 2.83（2.3%） |
+| 其他各链 | 0.64（7.0%） | 4.45（3.7%） |
+| **合计** | **9.11（23 条链）** | **121.7（21 条链）** |
+
+单位：亿美元；括号里是占该协议 TVL 的比例；“无记录”指 DeFiLlama 在该链上没有这个版本的数据。
+
+把 Uniswap 各版本（v1–v4）合起来是约 25.8 亿美元、分布在 48 条链上，以太坊主网约占 65%；Aave 各版本合起来约 134 亿美元，以太坊约占 85%。
+
+</Box>
+
+两个协议都部署了二十多条链，但**大部分钱还在以太坊主网**。原因：大户和机构最多、最深的流动性在那里，而越深的池子越能吸引大单，越吸引大单越深，这是一种“赢家通吃”。
+
+## 治理决定怎么送到别的链
+
+Uniswap 的治理投票发生在以太坊上（18.1 节）。那 Base 上那份合约的费用开关，谁来拨？
+
+办法是：每条链上的工厂合约，“所有者”不是一个人，而是一个**接收合约**，它只认一种消息：**从以太坊上的 Uniswap 时间锁合约发来的**。这条消息怎么送过去，就是跨链消息协议的工作（[17.3 节](../../../chains/17-bridges-oracles/03-messaging/)）。
+
+<Flow
+  width={500} height={450}
+  caption="Uniswap 的跨链治理。投票和时间锁都在以太坊；决定通过后，L2 用各自的官方消息通道送过去，非 L2 的链用评估过的第三方消息协议（例如 BNB Chain 用 Wormhole）。每条链的接收合约只执行“来自以太坊时间锁”的消息。消息通道出问题，这条链的治理就可能被冒充或被卡住。"
+  nodes={[
+    { id: "v", x: 125, y: 0, w: 250, label: "以太坊：UNI 投票", sub: "通过后进时间锁，等 2 天", tone: "accent" },
+    { id: "b1", x: 0, y: 130, w: 230, label: "L2 官方消息通道", sub: "Arbitrum、Base、OP……" },
+    { id: "b2", x: 270, y: 130, w: 230, label: "第三方消息协议", sub: "如 BNB Chain 用 Wormhole" },
+    { id: "r1", x: 0, y: 260, w: 230, label: "该链的接收合约", sub: "只认以太坊时间锁的消息", tone: "def" },
+    { id: "r2", x: 270, y: 260, w: 230, label: "该链的接收合约", sub: "只认以太坊时间锁的消息", tone: "def" },
+    { id: "f1", x: 0, y: 390, w: 230, label: "该链的工厂与池子", tone: "muted" },
+    { id: "f2", x: 270, y: 390, w: 230, label: "该链的工厂与池子", tone: "muted" },
+  ]}
+  edges={[
+    { from: "v", to: "b1" }, { from: "v", to: "b2" },
+    { from: "b1", to: "r1" }, { from: "b2", to: "r2" },
+    { from: "r1", to: "f1", label: "改费用" }, { from: "r2", to: "f2", label: "改费用" },
+  ]}
+/>
+
+- **Uniswap**：2023 年 BNB Chain 部署时，社区为选哪个桥吵了一轮，最后用了 Wormhole。随后成立的“桥评估委员会”在 2023-06 认可 Wormhole 和 Axelar **只用于传递治理消息**，并建议 L2 用官方消息通道、长期改用多个桥互相印证。
+- **Aave**：治理 V3 用一套叫 a.DI（Aave Delivery Infrastructure）的系统，同一条消息**同时**走好几个桥，凑够门槛才算数，例如以太坊到 Plasma 是三个桥里两个确认；但也有一些路线只有一个桥。
+
+所以多链部署还带来一个新问题：**每多一条链，就多一条“治理消息可能被伪造”的路线**。2026-04 Kelp DAO 的事故（单一验证者的跨链配置被伪造消息）说明这不是纸上谈兵（[17.4 节](../../../chains/17-bridges-oracles/04-bridge-hacks/)）。
+
+## 复制代码，还是重写
+
+“再部署一份”的难度，取决于新链和老链是不是同一种计算机：
+
+| 协议与去向 | 怎么做的 | 结果（截至 2026-12） |
+|---|---|---|
+| Uniswap → 40 多条 EVM 链 | 同一份 Solidity 代码，改配置重新部署 | DeFiLlama 记到 48 条链 |
+| Aave v3 → Aptos（Move 语言） | 用 Move 重写，2025-08 上线；Aave 第一次部署到非 EVM 链 | TVL 2026-01 最高约 5,800 万美元，2026-12-21 约 17 万 |
+| Ekubo：先 Starknet（Cairo），后以太坊等 EVM 链 | 两套独立代码，功能不完全一样（如限价单只在 Starknet，且已停止接受新挂单） | Starknet 约 1,570 万美元，以太坊约 360 万 |
+| Hyperliquid → 搬不走 | 协议写在链的节点软件里（18.1 节） | 只能在 Hyperliquid 上用 |
+
+<Box kind="asof" date="2026-12" source="Aave 博客（Aave 上线 Aptos，2025-08）；Ekubo 文档；本书据 DeFiLlama 公开接口 /protocol/aave-aptos 的历史 TVL 与 /protocols 的 Ekubo 各链 TVL 读取（2026-12-21）">
+
+Aave v3 在 Aptos 主网 2025-08-20 前后上线；DeFiLlama 记录的 TVL 最高约 5,840 万美元（2026-01-17），2026-12-21 约 17 万美元。Ekubo 2026-12-21：Starknet 约 1,571 万美元、以太坊约 359 万美元，其余 EVM 链合计不到 20 万。
+
+</Box>
+
+- **EVM 链之间**：字节码几乎原样能跑（[10.3 节](../../../chains/10-ethereum/03-evm/)），但细节仍要小心：各链的 gas 价格、区块时间、预编译、某些操作码的行为不完全一样，L2 上还有排序器（[13.6 节](../../../chains/13-scaling-l2/06-sequencer-stages/)）。“复制粘贴”也需要重新审计。
+- **跨到不同的虚拟机**：Solana 的程序无状态、数据放账户里（[14.2 节](../../../chains/14-solana/02-accounts/)），Move 用“资源”管理资产，Starknet 用 Cairo 写 ZK 友好的代码。这些都意味着**重写**，一份新代码就是一份新的风险。
+- 重写后能不能吸引到钱，是另一回事：Aave 在 Aptos 上的 TVL 从高点降了 99% 以上。
+
+<Box kind="pitfall" title="同一个名字，不等于同一份安全">
+
+Aave 在以太坊上运行多年、被反复审计和实战检验；它在一条新链上的部署，代码可能一样，但那条链的排序器、桥、预言机、流动性都是新的。**判断风险时，要按“哪条链上的哪一份部署”来看**，不要只看品牌。
+
+</Box>
+
+## 多链部署的利弊
+
+| | 好处 | 代价 |
+|---|---|---|
+| 用户 | 去哪条链都能用熟悉的协议；L2 上手续费便宜 | 流动性分散，小链上的池子浅、滑点大；要搞清自己在哪条链 |
+| 协议 | 更多用户和手续费；占住新链的“第一个 DEX/借贷”位置 | 每条链一套治理消息路线、一套预言机和排序器风险；运维和审计成本 |
+| 新链 | 有知名协议才有用户（很多链会补贴协议来部署） | 补贴停了，流动性可能就走了 |
+
+## 自测
+
+**1.** 你在 Base 上的 Uniswap 池子里提供了 ETH/USDC 流动性。以太坊主网上同一对币的池子正在发生大额交易，你能赚到那边的手续费吗？
+
+<Reveal>
+
+不能。Base 上和以太坊上是两个完全独立的池子，各自的手续费只分给各自的 LP。你只赚 Base 上那个池子里的交易手续费。两边的价格靠套利者拉齐，套利交易会在两边都产生一些手续费。
+
+</Reveal>
+
+**2.** 为什么 Uniswap 能很快部署到几十条 EVM 链，而 Aave 去 Aptos 要花很久？
+
+<Reveal>
+
+EVM 链都运行同一种虚拟机，Solidity 编译出的字节码基本可以原样部署，主要工作是改配置、重新审计。Aptos 用 Move 语言和完全不同的资产模型，Aave 必须把整个协议用 Move 重写一遍，再从头审计；重写出来的是一份新代码，有新的风险。
+
+</Reveal>
+
+**3.** 某协议在 20 条链上都有部署，治理投票在以太坊。从安全角度，这比只在一条链上多了什么风险？
+
+<Reveal>
+
+多了 19 条“治理消息路线”：每条链的合约都要相信某个跨链消息通道送来的是真的治理决定。任何一条通道被攻破或配置太弱（例如只有一个验证者），攻击者就可能冒充治理改那条链上的参数。另外每条链的排序器、预言机、流动性都是独立的风险点，薄池子更容易被操纵（[17.6 节](../../../chains/17-bridges-oracles/06-oracle-manipulation/)）。
+
+</Reveal>
+
+<Box kind="summary">
+
+一个协议“在多条链上”，是同样的代码在每条链上各部署一份，状态、池子、价格互相独立，靠套利者和跨链桥拉齐；治理在以太坊投票，再经 L2 官方通道或第三方消息协议（Uniswap 的 BNB Chain 用 Wormhole，Aave 的 a.DI 用多桥凑门槛）送到各链的接收合约，每多一条链就多一条可能被冒充的路线；EVM 链之间几乎能复制代码，去 Move、Solana、Starknet 要重写（Aave on Aptos、Ekubo），Hyperliquid 这种写在链里的协议搬不走；截至 2026-12，Uniswap v4 约 63%、Aave v3 约 85% 的 TVL 仍在以太坊主网。
+
+</Box>
+
+## 来源与延伸阅读
+
+- DeFiLlama，Uniswap v4 与 Aave v3 各链 TVL（实时）：[defillama.com/protocol/uniswap-v4](https://defillama.com/protocol/uniswap-v4)、[defillama.com/protocol/aave-v3](https://defillama.com/protocol/aave-v3)
+- Uniswap 治理论坛，桥评估委员会结果（2023）：[gov.uniswap.org/t/uf-bridge-assessment-committee-results-framework-and-evaluations/21512](https://gov.uniswap.org/t/uf-bridge-assessment-committee-results-framework-and-evaluations/21512)
+- Aave 文档，治理（治理 V3 与 a.DI）：[aave.com/docs/ecosystem/governance](https://aave.com/docs/ecosystem/governance)
+- Aave 博客，Aave 上线 Aptos：[aave.com/blog/aave-aptos](https://aave.com/blog/aave-aptos)
+- Ekubo 文档：[ekubo.org/docs](https://ekubo.org/docs/llms-full.txt)

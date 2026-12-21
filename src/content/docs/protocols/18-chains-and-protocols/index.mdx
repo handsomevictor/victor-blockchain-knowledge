@@ -5,8 +5,69 @@ sidebar:
   order: 0
 ---
 import BlockHeader from "~/components/BlockHeader.astro";
-import { Aside } from "@astrojs/starlight/components";
+import Flow from "~/components/diagram/Flow.astro";
+import Box from "~/components/Box.astro";
 
 <BlockHeader height={18} />
 
-<Aside type="note" title="写作中">本章正在编写，敬请期待。</Aside>
+你可能在链上交易了好几年，用过 Uniswap、Aave、Jupiter、Kamino、Hyperliquid、Polymarket、pump.fun……可一直有几个问题没搞清：“协议”和“链”到底什么关系？协议是不是一家公司？同一个协议为什么能在好几条链上？官网被封了，我的钱还在不在？协议靠什么赚钱，代币又有什么用？
+
+这一章是第三部分“协议与应用”的总纲，回答一个问题：**“协议”和“链”到底是什么关系？** 短答案：链是一台谁都能用的公共计算机，协议是跑在上面的一组合约加一套规则。这一章把这句话拆开：交易怎么走、协议怎么拼、怎么跨链、谁能改规则、钱从哪来，最后给出后面各章的地图。
+
+## 本章地图
+
+<Flow
+  width={500} height={720}
+  caption="18.1 先说清协议是什么、和公司有什么区别。左列从用户的角度看：一笔交易经过哪些环节（18.2）、同一个协议在多条链上意味着什么（18.4）；右列从协议之间的关系看：怎么拼起来（18.3）、谁能改规则（18.5）。18.6 讲钱从哪来，18.7 把所有协议分类，引出后面各章。"
+  nodes={[
+    { id: "s1", x: 125, y: 0, w: 250, label: "18.1 协议是什么", sub: "合约 + 规则；协议不是公司", tone: "accent" },
+    { id: "s2", x: 0, y: 130, w: 230, label: "18.2 点一下 Swap", sub: "九个环节，谁能拦你", tone: "def" },
+    { id: "s3", x: 270, y: 130, w: 230, label: "18.3 可组合性", sub: "原子交易与风险传染", tone: "def" },
+    { id: "s4", x: 0, y: 260, w: 230, label: "18.4 多链部署", sub: "各链一份，状态独立" },
+    { id: "s5", x: 270, y: 260, w: 230, label: "18.5 谁能改规则", sub: "升级、权限、前端", tone: "warn" },
+    { id: "s6", x: 125, y: 390, w: 250, label: "18.6 协议怎么赚钱", sub: "费用、收入、持有者收入" },
+    { id: "s7", x: 125, y: 520, w: 250, label: "18.7 协议分类地图", sub: "第三部分的目录", tone: "accent" },
+    { id: "next", x: 125, y: 650, w: 250, label: "第 19–29 章", sub: "代币、DEX、永续、借贷……", tone: "ghost" },
+  ]}
+  edges={[
+    { from: "s1", to: "s2" },
+    { from: "s1", to: "s3" },
+    { from: "s2", to: "s4" },
+    { from: "s3", to: "s5" },
+    { from: "s4", to: "s6" },
+    { from: "s5", to: "s6" },
+    { from: "s6", to: "s7" },
+    { from: "s7", to: "next", dashed: true },
+  ]}
+/>
+
+## 本章各节
+
+1. [协议是什么：链上的一组合约加一套规则](01-what-is-a-protocol/)：链是公共计算机，协议是跑在上面的合约；协议、开发公司、基金会、治理、前端、代币各归谁管（Uniswap 的“谁控制什么”结构图）；协议也可以写进链里（Hyperliquid）或自己就是一条链（dYdX v4）
+2. [点一下“Swap”，背后发生了什么](02-click-swap/)：前端、钱包、RPC、内存池、建块者、合约调用栈、事件、索引器、显示，九个环节各由谁运营、能不能拦你、出错时什么样（含组件 **“点一下 Swap”单步旅程**）
+3. [可组合性：协议像乐高一样拼起来](03-composability/)：一笔交易里闪电贷 → DEX → 借贷；原子性；聚合器为什么能拿到更好的价格；风险传染：USDC 脱锚、Euler、Curve、Stream、Kelp（含组件 **可组合交易模拟器**）
+4. [同一个协议，为什么能在多条链上](04-multichain/)：每条链各部署一份、状态独立、流动性分散；治理消息怎么跨链；EVM 复制代码 vs 换虚拟机重写；Uniswap v4、Aave v3 的各链 TVL 分布
+5. [谁能改规则：可升级性、权限与前端](05-upgrades-permissions/)：不可变合约与代理合约；多签、时间锁、守护者；检查协议的三个问题；前端被封怎么办；Tornado Cash 制裁与解除
+6. [协议怎么赚钱](06-revenue/)：手续费、利息、清算罚金、发行费、储备利息；DeFiLlama 的费用、收入、持有者收入；Uniswap 的费用开关与 Hyperliquid 的回购；截至 2026-12 的排名（含组件 **协议收入拆分计算器**）
+7. [协议分类地图：第三部分的目录](07-protocol-map/)：十来类协议各一句话、代表协议、对应章节；各类的 TVL 与重复计算
+
+<Box kind="intuition" title="这一章和前后章节的关系">
+
+账户、合约、EVM、gas、ERC-20 授权和“一笔交易的一生”在[第 10 章](../../chains/10-ethereum/)；交易排序、内存池、私有通道和审查在[第 12 章](../../chains/12-mev-pbs/)；L2 的升级权限与退出窗口在[第 13 章](../../chains/13-scaling-l2/)；Solana 的程序与账户在[第 14 章](../../chains/14-solana/)；Hyperliquid 怎样把交易所写进链里在[第 15 章](../../chains/15-hyperliquid/)；应用链 dYdX 在 [16.4 节](../../chains/16-other-chains/04-cosmos-modular/)；跨链消息、闪电贷操纵预言机在[第 17 章](../../chains/17-bridges-oracles/)。本章引用这些结论，不再重讲。
+
+往后：代币怎么设计在[第 19 章](../19-tokens-tokenomics/)；DEX、永续、借贷、稳定币、质押与再质押、预测市场、Meme 发射台分别在[第 20](../20-dex/)、[21](../21-perpetuals/)、[22](../22-lending/)、[23](../23-stablecoins/)、[24](../24-staking-restaking/)、[25](../25-prediction-markets/)、[26 章](../26-meme-launchpads/)；各链头部项目在[第 27 章](../27-protocol-atlas/)；自己做一个 dApp 在[第 28 章](../28-build-a-dapp/)；被盗大案复盘在[第 29 章](../29-security-lessons/)。
+
+</Box>
+
+<Box kind="asof" date="2026-12" source="见各节时效框与来源">
+
+本章的协议数据（TVL、费用、收入）都按 2026-12-21 从 DeFiLlama 公开接口读取。这一年里，Uniswap 2025-12 打开费用开关后逐步扩展到多条链和 v4，Aave v4 于 2026-03 在以太坊主网上线、Aave Labs 与 DAO 就前端收入归属达成框架，Kelp DAO 2026-04 被盗拖累 Aave。这段时间币价较低（ETH 约 1,470 美元），以美元计的 TVL 也随之偏低。
+
+</Box>
+
+## 前置知识
+
+- [第 10.5 节](../../chains/10-ethereum/05-transaction-lifecycle/)：一笔交易的一生、合约调用合约、原子性。
+- [第 10.6 节](../../chains/10-ethereum/06-erc-standards/)：ERC-20 与授权。
+- [第 12.5 节](../../chains/12-mev-pbs/05-centralization-censorship/)：建块者过滤与 Tornado Cash。
+- [第 17.6 节](../../chains/17-bridges-oracles/06-oracle-manipulation/)：闪电贷。

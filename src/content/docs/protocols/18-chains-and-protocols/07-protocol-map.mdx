@@ -1,0 +1,131 @@
+---
+title: 18.7　协议分类地图：第三部分的目录
+description: 链上的协议可以按“它替你做什么”分成十来类：DEX、聚合器、永续、借贷、稳定币、质押与再质押、预测市场、发射台、收益金库、跨链、预言机，以及 RPC、索引、钱包这些基础设施。每一类一句话、几个代表协议、对应本书哪一章。最后看截至 2026-12 各类的 TVL：借贷约 376 亿美元最多，其次是流动性质押约 332 亿；DEX 虽然交易最多，锁仓只有约 93 亿。
+sidebar:
+  label: 18.7　协议分类地图
+  order: 7
+---
+import Box from "~/components/Box.astro";
+import Reveal from "~/components/Reveal.astro";
+import Flow from "~/components/diagram/Flow.astro";
+
+## 第三部分怎么读
+
+前六节讲的是所有协议共有的东西：合约、交易怎么走、怎么拼、怎么跨链、谁能改、怎么赚钱。后面每一章挑一类协议深入。先看全景：
+
+<Flow
+  width={500} height={580}
+  caption="第三部分的地图。第 19 章讲所有协议都会碰到的代币；之后分三列：左列是“交易类”协议（你拿它买卖），中列是“资金类”协议（你把钱存进去、借出来），右列是综合篇：头部项目图鉴、自己动手做一个 dApp、历次被盗案的教训。"
+  nodes={[
+    { id: "n18", x: 125, y: 0, w: 250, label: "18 链与协议", sub: "你在这里", tone: "accent" },
+    { id: "n19", x: 125, y: 110, w: 250, label: "19 代币与代币经济", sub: "发行、解锁、空投、回购" },
+    { id: "n20", x: 0, y: 230, w: 155, label: "20 DEX", sub: "价格怎么来", tone: "def" },
+    { id: "n21", x: 0, y: 320, w: 155, label: "21 永续合约", sub: "资金费与清算", tone: "def" },
+    { id: "n25", x: 0, y: 410, w: 155, label: "25 预测市场", sub: "是/否怎么定价", tone: "def" },
+    { id: "n26", x: 0, y: 500, w: 155, label: "26 Meme 发射台", sub: "曲线定价", tone: "def" },
+    { id: "n22", x: 172, y: 230, w: 155, label: "22 借贷", sub: "抵押与清算" },
+    { id: "n23", x: 172, y: 320, w: 155, label: "23 稳定币", sub: "怎么值 1 美元" },
+    { id: "n24", x: 172, y: 410, w: 155, label: "24 质押与再质押", sub: "风险叠在哪" },
+    { id: "n27", x: 345, y: 230, w: 155, label: "27 项目图鉴", sub: "各链头部协议", tone: "muted" },
+    { id: "n28", x: 345, y: 320, w: 155, label: "28 做一个 dApp", sub: "合约到前端", tone: "muted" },
+    { id: "n29", x: 345, y: 410, w: 155, label: "29 安全教训", sub: "大案复盘", tone: "warn" },
+  ]}
+  edges={[
+    { from: "n18", to: "n19" },
+    { from: "n19", to: "n20" }, { from: "n19", to: "n22" }, { from: "n19", to: "n27" },
+    { from: "n20", to: "n21" }, { from: "n21", to: "n25" }, { from: "n25", to: "n26" },
+    { from: "n22", to: "n23" }, { from: "n23", to: "n24" },
+    { from: "n27", to: "n28" }, { from: "n28", to: "n29" },
+  ]}
+/>
+
+## 每一类一句话
+
+| 类别（本书） | 一句话 | 代表协议 |
+|---|---|---|
+| **DEX**（[第 20 章](../../20-dex/)） | 没有做市商也能换币：用池子公式（AMM）或链上订单簿定价 | Uniswap、Curve、Aerodrome、Raydium、Meteora、Ekubo |
+| **聚合器**（18.3 节、第 20 章） | 在很多 DEX 之间拆单，找最好的总价 | 1inch、CoW Swap、Jupiter |
+| **永续合约**（[第 21 章](../../21-perpetuals/)、[第 15 章](../../../chains/15-hyperliquid/)） | 没有到期日的杠杆合约，靠资金费贴住现货价 | Hyperliquid、Lighter、Aster、GMX、dYdX |
+| **借贷**（[第 22 章](../../22-lending/)） | 超额抵押借钱，抵押不够就清算 | Aave、Morpho、Kamino、Spark |
+| **稳定币**（[第 23 章](../../23-stablecoins/)） | 一个代币稳定地值 1 美元：法币储备、超额抵押或对冲 | USDT、USDC、USDS（原 DAI）、USDe |
+| **质押与再质押**（[第 24 章](../../24-staking-restaking/)） | 质押拿凭证代币，凭证再拿去用；再质押把同一份质押借给更多服务 | Lido、ether.fi、Jito、EigenCloud |
+| **预测市场**（[第 25 章](../../25-prediction-markets/)） | 押注一个事件的结果，价格就是市场认为的概率 | Polymarket |
+| **发射台**（[第 26 章](../../26-meme-launchpads/)） | 一键发币，按预设曲线定价，达标后迁到 DEX | pump.fun、four.meme |
+| **收益与金库**（第 22、24 章） | 把存款自动分配到收益最好的地方；策展人替你选市场 | Morpho 金库、Pendle、Yearn |
+| **跨链**（[第 17 章](../../../chains/17-bridges-oracles/)） | 把资产或消息从一条链送到另一条链 | LayerZero、Wormhole、Across、CCTP |
+| **预言机**（[第 17 章](../../../chains/17-bridges-oracles/)） | 把链外的价格、事件结果搬上链 | Chainlink、Pyth、UMA |
+| **基础设施**（18.2 节、[第 28 章](../../28-build-a-dapp/)） | 不锁钱，但每笔交易都离不开：RPC、索引、钱包 | Alchemy、Infura、The Graph、MetaMask、Phantom |
+
+这张表不是严格的分类：Jupiter 既是聚合器、又有永续和借贷；Hyperliquid 既是链、又是永续交易所、又有现货和预测市场；Sky（原 Maker）既是稳定币、又是借贷。头部协议越做越“全能”，[第 27 章](../../27-protocol-atlas/)按链逐个介绍。
+
+## 锁了多少钱：各类的 TVL
+
+**TVL**（Total Value Locked，总锁仓价值）= 存在一个协议合约里的资产，按当前价格折成美元。它衡量“协议里有多少钱”，不衡量“协议有多忙”。
+
+<Box kind="asof" date="2026-12" source="本书据 DeFiLlama 公开接口 api.llama.fi/protocols 逐个协议的默认 TVL 字段，按 DeFiLlama 的类别标签加总（2026-12-21 读取，共 9,318 个条目；不含中心化交易所）；全网总 TVL 取自接口 /v2/historicalChainTvl；稳定币总市值取自 stablecoins.llama.fi。实时页面：defillama.com/categories">
+
+| 类别 | TVL（亿美元） | 头部协议（亿美元） |
+|---|---|---|
+| 跨链桥（含 L2 官方桥） | 439 | LayerZero 70、Hyperliquid 桥 54、WBTC 53 |
+| 借贷 | 376 | Aave v3 122、Morpho 84、Spark 28 |
+| 流动性质押 | 332 | Lido 142、币安质押 ETH 57、ether.fi 29 |
+| 金库策展与资金配置 | 149 | Sentora 26、Steakhouse 23、Spark 流动性层 13 |
+| DEX | 93 | Uniswap v3 10.8、PancakeSwap 10.0、Uniswap v4 9.1 |
+| 质押服务（分布式验证者等） | 93 | SSV 79、Obol 11 |
+| 对冲型稳定币 | 75 | Ethena USDe 49、Falcon 15 |
+| 超额抵押稳定币（CDP） | 57 | Sky 43、USDD 9 |
+| 收益与收益聚合 | 42 | Spark 储蓄 14、Pendle 4.4 |
+| 再质押 | 40 | EigenCloud 31 |
+| 现实资产（RWA） | 22 | Huma 3.8 |
+| 衍生品（永续等） | 16 | Jupiter 永续 5.2、GMX 1.4 |
+| 预测市场 | 3.1 | Polymarket 2.9 |
+| 发射台 | 1.7 | PinkSale 1.1 |
+
+DeFiLlama 首页口径的全网 DeFi 总 TVL 约 **582 亿美元**（2021-11 高点约 1,773 亿）；稳定币总市值约 **2,810 亿美元**（USDT 约 1,700 亿、USDC 约 692 亿），稳定币本身不算 TVL。
+
+</Box>
+
+读这张表要注意三点：
+
+1. **各行不能直接相加。** 同一笔钱经常被算两次：你把 ETH 质押给 Lido 得到 stETH（算进流动性质押），再把 stETH 存进 Aave（又算进借贷）；策展金库的钱最后也是存进 Morpho 这样的借贷市场。DeFiLlama 首页的总数会去掉这类重复，所以只有约 582 亿，比各行之和小得多。
+2. **TVL 低不等于不重要。** 永续和预测市场的 TVL 很小，但它们是费用最高的几类（18.6 节：Hyperliquid、Polymarket）。永续合约看的是未平仓量和成交量，不是锁仓。Hyperliquid 用户存的 USDC 在 DeFiLlama 上记在“Hyperliquid 桥”名下，所以不在“衍生品”这一行。
+3. **TVL 跟着币价走。** 截至 2026-12-21，ETH 约 1,470 美元、BTC 约 44,700 美元，比 2025 年的高点低得多；同样多的币，折成美元就少了。比较不同时期的 TVL，要先想想币价变了多少。
+
+## 自测
+
+**1.** 你把 10 ETH 质押给 Lido 得到 stETH，把 stETH 存进 Aave 作抵押，借出 USDC 存进一个 Morpho 金库。这一串操作在 DeFiLlama 的分类 TVL 里可能被算了几次？
+
+<Reveal>
+
+最多三次：stETH 在流动性质押（Lido）里算一次；存进 Aave 又在借贷里算一次；借出的 USDC 存进 Morpho 金库，在金库策展类和 Morpho（借贷）里还可能再出现。真实的新资金只有最初那 10 ETH。这就是 DeFiLlama 首页要去掉重复计算、而分类数字不能相加的原因。
+
+</Reveal>
+
+**2.** 为什么永续合约这一类的 TVL 只有约 16 亿美元，却贡献了最多的协议收入之一？
+
+<Reveal>
+
+永续交易所靠交易手续费赚钱，收入跟成交量走，而不是跟锁仓走。用户只需存一点保证金就能开很大的仓位（杠杆），同一笔保证金一天可以反复交易很多次。另外，最大的 Hyperliquid 的存款在 DeFiLlama 上被记在“桥”的类别下，没算进“衍生品”。
+
+</Reveal>
+
+**3.** 从“谁替你做什么”的角度，把你用过的五个协议放进上面的表里，并说出各自对应本书哪一章。
+
+<Reveal>
+
+例如：Uniswap、Ekubo → DEX（第 20 章）；Jupiter → 聚合器（也做永续、借贷）；Aave、Kamino → 借贷（第 22 章）；Hyperliquid → 永续（第 15、21 章）；Polymarket → 预测市场（第 25 章）；pump.fun → 发射台（第 26 章）。答案不唯一，关键是先问“它替我做了什么”，再看“它有没有兼做别的”。
+
+</Reveal>
+
+<Box kind="summary">
+
+链上协议按“替你做什么”可分为 DEX、聚合器、永续、借贷、稳定币、质押与再质押、预测市场、发射台、收益金库、跨链、预言机和基础设施（RPC、索引、钱包），分别对应第 19–29 章；截至 2026-12-21，按 DeFiLlama 分类加总，跨链桥约 439 亿、借贷约 376 亿、流动性质押约 332 亿、DEX 约 93 亿美元，但同一笔钱会在多类里重复计算，去重后的全网 DeFi 总 TVL 约 582 亿；TVL 衡量锁了多少钱、不衡量多忙，永续和预测市场锁仓小、收费却最多，而且 TVL 随币价涨跌。
+
+</Box>
+
+## 来源与延伸阅读
+
+- DeFiLlama，按类别的 TVL（实时）：[defillama.com/categories](https://defillama.com/categories)
+- DeFiLlama API 文档（本书使用的公开接口）：[api-docs.defillama.com](https://api-docs.defillama.com/)
+- DeFiLlama，稳定币总览：[defillama.com/stablecoins](https://defillama.com/stablecoins)
+- DeFiLlama 文档，TVL 的计算方法与重复计算：[docs.llama.fi](https://docs.llama.fi/)

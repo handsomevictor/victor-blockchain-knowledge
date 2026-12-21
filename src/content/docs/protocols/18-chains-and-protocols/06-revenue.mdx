@@ -1,0 +1,174 @@
+---
+title: 18.6　协议怎么赚钱
+description: 用户付给协议的钱（手续费、利息、清算罚金、发行费）叫“费用”；其中大部分通常分给提供资金的人（LP、存款人），协议自己留下的才叫“收入”；收入里再拿去回购、销毁或分给代币持有者的，叫“持有者收入”。Uniswap 多年来费用开关一直关着，2025-12 的 UNIfication 提案通过后才开始把一部分手续费拿去销毁 UNI；Hyperliquid 则把绝大部分手续费自动买回 HYPE。截至 2026-12，过去一年费用最多的是两家稳定币发行方，其次是 pump.fun、Hyperliquid、Uniswap。本节附收入拆分计算器。
+sidebar:
+  label: 18.6　协议怎么赚钱
+  order: 6
+---
+import Box from "~/components/Box.astro";
+import Reveal from "~/components/Reveal.astro";
+import Flow from "~/components/diagram/Flow.astro";
+import Widget from "~/components/Widget.astro";
+import FeeSplit from "~/widgets/feesplit/FeeSplit.svelte";
+
+## 钱从哪里来
+
+协议没有“卖产品”，它的钱全部来自用户使用它时付的费用。常见的有这几种：
+
+| 来源 | 谁付 | 例子 |
+|---|---|---|
+| 交易手续费 | 交易者 | DEX 每笔收 0.01%–1%（Uniswap 按池子的费率档）；永续按成交额收（Hyperliquid 起步档吃单 0.045%，[15.3 节](../../../chains/15-hyperliquid/03-orderbook/)） |
+| 借款利息 | 借款人 | Aave、Kamino：利息大部分给存款人，一部分按“储备因子”进协议金库 |
+| 清算罚金 | 被清算的人 | 抵押品被折价卖掉，差价给清算人，有的协议也分一份（[第 22 章](../../22-lending/)） |
+| 发行与上币费 | 发币者或交易者 | pump.fun 在发射曲线和自家 DEX 上收交易费（[第 26 章](../../26-meme-launchpads/)）；Hyperliquid 的 HIP 部署拍卖（[15.7 节](../../../chains/15-hyperliquid/07-hyperevm-hips/)） |
+| 储备利息 | 稳定币持有人（放弃的利息） | Tether、Circle 拿储备买短期美债，利息归发行方（[第 23 章](../../23-stablecoins/)） |
+| 收回 MEV | 原本会被套利者拿走的价值 | 拍卖“优先成交权”，把收益留给协议（[第 12 章](../../../chains/12-mev-pbs/)） |
+
+还有一种不属于协议、但你很熟悉的：**前端费**。Uniswap Labs 的网页曾对部分交易另收 0.15%（2023-10 起）、0.25%（2024-04 起），这笔钱归公司，不归协议，也不归 UNI 持有者；2025-12 起降为 0。
+
+## 三个口径：费用、收入、持有者收入
+
+数据网站 DeFiLlama 把协议的钱分成几层。理解这几个词，你就能看懂大部分“某协议年收入 X 亿”的说法：
+
+<Box kind="definition" title="DeFiLlama 的口径（大意）">
+
+- **费用**（Fees）：用户和资金带来的**全部**价值，包括手续费、利息、清算罚金等。
+- **供给方收入**（Supply-side revenue）：费用里分给**提供资金的人**的部分：LP、存款人、质押者。
+- **收入**（Revenue）：费用里**协议自己留下**的部分。
+- **协议收入**（Protocol revenue）：收入里进**金库或核心团队**的部分。
+- **持有者收入**（Holders revenue）：流向**代币持有者**的全部价值：回购、销毁、直接分红。
+
+关系：$\text{费用} = \text{供给方收入} + \text{收入}$，$\text{收入} = \text{协议收入} + \text{持有者收入}$。
+
+</Box>
+
+<Flow
+  width={500} height={340}
+  caption="用户付的钱怎么分。DEX 的 LP、借贷的存款人是“供给方”，通常拿走大头；协议留下的部分再分成进金库的和给代币持有者的。费用开关、储备因子、回购比例决定这几条线的粗细。"
+  nodes={[
+    { id: "u", x: 125, y: 0, w: 250, label: "费用 Fees", sub: "用户付的手续费、利息……", tone: "accent" },
+    { id: "lp", x: 0, y: 130, w: 230, label: "供给方收入", sub: "LP、存款人、质押者", tone: "def" },
+    { id: "rev", x: 270, y: 130, w: 230, label: "收入 Revenue", sub: "协议自己留下的", tone: "accent" },
+    { id: "tr", x: 170, y: 270, w: 155, label: "协议收入", sub: "进金库、给团队" },
+    { id: "ho", x: 345, y: 270, w: 155, label: "持有者收入", sub: "回购、销毁、分红", tone: "def" },
+  ]}
+  edges={[
+    { from: "u", to: "lp", label: "大头" },
+    { from: "u", to: "rev" },
+    { from: "rev", to: "tr" },
+    { from: "rev", to: "ho" },
+  ]}
+/>
+
+一个数字例子：某 DEX 一年交易量 10 亿美元，费率 0.3%，那么**费用** = 300 万美元。如果协议拿 1/6（这就是“费用开关”），**收入** = 50 万，**供给方收入** = 250 万；如果这 50 万全部拿去回购销毁代币，**持有者收入** = 50 万。
+
+<Box kind="pitfall" title="“费用高”不等于“代币持有者赚钱”">
+
+很多新闻标题里的“协议年收入”其实是**费用**。Uniswap 一年的费用有约 9 亿美元，但其中九成以上归 LP，2025-12 之前 UNI 持有者一分钱都拿不到。看一个代币，要看**持有者收入**。
+
+</Box>
+
+## 动手：拆一拆
+
+<Widget title="协议收入拆分计算器" desc="输入交易量（或借款额）、费率、协议分成、给持有者的比例，看用户付的钱分别流向 LP（或存款人）、协议金库、代币持有者，并按 DeFiLlama 的口径标注。前端另收的钱单独列出：它不算协议的费用。">
+  <FeeSplit client:visible />
+</Widget>
+
+试试：
+
+1. 在“开关打开前”和“打开后”之间切换：同样 10 亿交易量，用户付的总额从 550 万（300 万给 LP + 250 万前端费）变成 300 万；LP 从 300 万降到 250 万，持有者从 0 变成 50 万。**费用开关打开，钱是从 LP 那里分出来的**，所以治理一直担心 LP 会搬去别的 DEX。
+2. 借贷类：10 亿借款、年利率 5%、储备因子 15%，协议一年收入 750 万。
+3. 把协议分成写成 “7/6” 或 “abc”，看提示。
+
+## 两种思路：Uniswap 与 Hyperliquid
+
+**Uniswap：多年不收，2025 年底才打开开关。** Uniswap v2 起合约里就有“费用开关”，可由治理打开，但治理多年来一直没打开，原因之一是担心监管把 UNI 定性为证券、担心 LP 流失。
+
+<Box kind="asof" date="2026-12" source="Uniswap 博客“UNIfication”；The Block（2025-12 投票通过；2026-07 v4 费用提案）；Cointelegraph（1 亿 UNI 销毁）；DL News（2026-03 L2 费用开关投票）；Bankless（2026-12 v4 提案）；DeFiLlama 公开接口 /summary/fees/uniswap（本书读取，2026-12-21）">
+
+| 时间 | 事件 |
+|---|---|
+| 2025-11-10 | Uniswap Labs 与基金会联合提出 UNIfication：打开协议费（v2 的 0.3% 里拿 0.05%；v3 的 0.01%、0.05% 档拿 LP 手续费的 1/4，0.3%、1% 档拿 1/6），收来的钱只能通过销毁 UNI 才能取出；从金库一次性销毁 1 亿 UNI；Labs 的前端、钱包、API 费降为 0；大部分基金会员工并入 Labs |
+| 2025-12-19 至 25 | 链上投票，约 1.25 亿 UNI 赞成、支持率 99.9% |
+| 2025-12-28 前后 | 时间锁到期执行：1 亿 UNI 销毁，以太坊上的 v2 和一部分 v3 池子开始收费。DeFiLlama 从 2025-12-29 起记到 Uniswap 收入 |
+| 2026 年 | 据报道，3 月扩展到以太坊上其余 v3 池子和 8 条 L2；7 月 19–26 日治理投票（Proposal 100）通过 7 条链的 v4 收费；12 月中再扩展到更多链，据 Bankless 共十余条链的 v4 池子收费 |
+| 过去 365 天 | DeFiLlama：费用约 9.03 亿美元，收入约 7,230 万美元（约 8%），全部计为持有者收入（用于销毁 UNI） |
+
+</Box>
+
+UNIfication 里还有一个新东西：**协议费折扣拍卖**（PFDA）。协议拍卖“一段时间内免协议费交易”的权利，出价用来销毁 UNI。用意是：本来会被套利者拿走的一部分价值（[第 12 章](../../../chains/12-mev-pbs/)），通过拍卖收回给协议。PFDA 不在第一阶段上线的内容里，尚待后续提案。
+
+**Hyperliquid：从第一天起几乎全部回购。** 交易手续费绝大部分（常见说法约 97%–99%）进入援助基金，在 L1 执行中自动买入 HYPE，视同销毁（[15.8 节](../../../chains/15-hyperliquid/08-hype/)）。按 DeFiLlama 口径，Hyperliquid 过去一年费用约 9.22 亿美元，收入约 7.27 亿，**全部是持有者收入**；收入只占费用约 79%，是因为总费用里还有 HIP-3 部署者、前端“builder”等分走的部分。
+
+**Aave：收入不少，但回购停停走走。** Aave 过去一年费用约 6.14 亿美元，收入约 9,900 万。它 2025-04 起每周约 100 万美元回购 AAVE，2026-04 因 Kelp DAO 事件（18.3 节）暂停；DeFiLlama 记录的 Aave 持有者收入过去 30 天为 0，是否已恢复说法不一。另一场争论是**前端费归谁**：2025-12 社区发现 Aave 官方网页的兑换功能把手续费交给了 Aave Labs 而不是 DAO 金库；2026-04-12 链上投票通过“Aave Will Win”框架，规定 Aave 品牌产品的收入 100% 归 DAO 金库，Labs 另从 DAO 领取预算。**“协议”和“公司”的利益并不总是一致的**，这正是 18.1 节那张表要分开画的原因。
+
+## 谁最赚钱：截至 2026-12
+
+<Box kind="asof" date="2026-12" source="本书据 DeFiLlama 公开接口 api.llama.fi/overview/fees（dataType = dailyFees、dailyRevenue、dailyHoldersRevenue）的 total1y 字段计算：过去 365 天（截至 2026-12-21），同一父协议的各版本合并；实时排名见 defillama.com/fees">
+
+按**费用**排前 9 的协议（单位：亿美元）：
+
+| 协议 | 费用 | 收入 | 持有者收入 |
+|---|---|---|---|
+| Tether（USDT） | 59.8 | 59.8 | 0 |
+| Circle（USDC） | 24.8 | 24.0 | 0 |
+| pump.fun | 12.4 | 4.86 | 2.71 |
+| Hyperliquid | 9.22 | 7.27 | 7.27 |
+| Uniswap | 9.03 | 0.72 | 0.72 |
+| Polymarket | 7.98 | 1.69 | 0 |
+| Aave | 6.14 | 0.99 | 0.13 |
+| Lido | 5.51 | 0.32 | 0.09 |
+| Meteora | 4.07 | 0.50 | 0.03 |
+
+按**持有者收入**排，Hyperliquid（7.27 亿）遥遥领先，其后是 Tron 链（3.21 亿）、pump.fun（2.71 亿）。
+
+</Box>
+
+几个值得注意的地方：
+
+- **最赚钱的是稳定币发行方。** Tether 和 Circle 的“费用”就是储备的利息：你持有 USDT，等于把美元无息借给 Tether，它拿去买美债。两家都是公司，没有代币，持有者收入为 0。
+- **费用 ≠ 收入的比例差别很大。** Uniswap 只留下约 8%，Aave 约 16%，Hyperliquid 约 79%，稳定币发行方几乎 100%。这取决于“钱是谁的”：DEX 和借贷的钱是 LP、存款人的，协议只能抽成。
+- **持有者收入取决于治理选择。** Polymarket 有约 1.7 亿收入，DeFiLlama 记录的持有者收入却是 0；Aave 收入近 1 亿，持有者收入只有约 1,300 万。
+
+代币的价值到底从哪来（回购、销毁、质押分红、治理权、用作 gas 或折扣），为什么同样的持有者收入，不同代币的估值差很多，是[第 19 章](../../19-tokens-tokenomics/)的主题。
+
+## 自测
+
+**1.** 一个借贷协议：存款人存了 20 亿美元，借款人借出 12 亿，借款年利率 6%，储备因子 10%。按 DeFiLlama 口径，一年的费用、供给方收入、收入各是多少？存款人的年化收益率大约多少？
+
+<Reveal>
+
+费用 = 利息 $= 12\text{亿} \times 6\% = 7{,}200$ 万美元。收入 $= 7{,}200 \times 10\% = 720$ 万；供给方收入 $= 7{,}200 - 720 = 6{,}480$ 万，分给存款人。存款人的年化 $= 6{,}480\text{万} / 20\text{亿} = 3.24\%$。存款利率低于借款利率，一是因为只有 60% 的存款被借出去了，二是协议抽了 10%。
+
+</Reveal>
+
+**2.** 新闻说“某 DEX 年收入 5 亿美元”。你应该追问什么？
+
+<Reveal>
+
+这 5 亿是哪个口径：如果是“费用”，大部分归 LP，协议本身可能一分没留；如果是“收入”，再问其中多少给代币持有者（回购、销毁、分红），多少进了金库或团队。还要问这是哪个时间段、是否把前端公司的收入混进来了、是否靠代币补贴刷出来的交易量。
+
+</Reveal>
+
+**3.** Uniswap 打开费用开关后，0.3% 档池子里的 LP 收入减少了多少比例？为什么有人担心这会让 LP 流失？
+
+<Reveal>
+
+协议拿走 LP 手续费的 1/6，所以 LP 收入减少约 16.7%（0.3% 里只剩 0.25%）。如果别的 DEX 或 Uniswap 别的版本不收这笔钱，LP 可能把流动性搬过去；流动性少了，滑点变大，交易者也会走。这就是治理多年不敢打开开关的原因之一，也是 UNIfication 分阶段、逐链逐版本打开的原因。
+
+</Reveal>
+
+<Box kind="summary">
+
+协议的钱来自用户付的费用：交易手续费、借款利息、清算罚金、发行费、储备利息、收回的 MEV；DeFiLlama 把它分层：费用 = 供给方收入（LP、存款人）+ 收入（协议留下），收入 = 协议收入（金库）+ 持有者收入（回购、销毁、分红）；Uniswap 的费用开关 2025-12 才由 UNIfication 打开（v2 拿 0.05%、v3 按档拿 1/4 或 1/6，全部用于销毁 UNI，Labs 前端费降为 0），过去一年费用约 9 亿、收入约 7,200 万；Hyperliquid 把绝大部分手续费自动回购 HYPE，收入约 7.3 亿全部归持有者；截至 2026-12 费用最高的是 Tether 和 Circle，看代币要看持有者收入而不是“费用”。
+
+</Box>
+
+## 来源与延伸阅读
+
+- DeFiLlama 文档，费用与收入各口径的定义：[docs.llama.fi/list-your-project/other-dashboards](https://docs.llama.fi/list-your-project/other-dashboards)
+- DeFiLlama，费用与收入排名（实时）：[defillama.com/fees](https://defillama.com/fees)
+- Uniswap 博客，“UNIfication”：[blog.uniswap.org/unification](https://blog.uniswap.org/unification)
+- The Block，UNIfication 投票通过：[theblock.co/post/383742/uniswap-passes-unification-proposal](https://www.theblock.co/post/383742/uniswap-passes-unification-proposal)
+- The Block，Uniswap Labs 前端费从 0.15% 提到 0.25%（2024-04）：[theblock.co/post/288170](https://www.theblock.co/post/288170/uniswap-labs-hikes-swap-fee-to-25-from-15-on-trades-through-interface)
+- Aave 治理论坛，暂停回购提案（2026-04）：[governance.aave.com/t/arfc-pause-aave-buybacks/24686](https://governance.aave.com/t/arfc-pause-aave-buybacks/24686)
