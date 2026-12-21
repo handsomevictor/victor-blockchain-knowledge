@@ -1,0 +1,203 @@
+---
+title: 10.5　一笔交易的一生
+description: 从你在钱包里点“确认”开始：组装字段、签名、发给 RPC 节点、在内存池里等待、被出块者打包、全网节点用 EVM 执行、产生回执和日志、最后被最终确认。合约可以调用合约，调用者身份一层层传下去。失败会回滚所有改动，但 gas 照扣、nonce 照样加一。交易格式有 0–4 五种类型。每个节点由执行客户端和共识客户端两部分组成。
+sidebar:
+  label: 10.5　一笔交易的一生
+  order: 5
+---
+import Box from "~/components/Box.astro";
+import Reveal from "~/components/Reveal.astro";
+import Flow from "~/components/diagram/Flow.astro";
+
+前几节分别讲了账户、EVM 和 gas。这一节把它们串起来：跟着一笔真实形状的交易，从你点“确认”一直走到它被最终确认。
+
+例子：Alice 在一个 DEX 上用 100 USDC 换 ETH。
+
+## 第一步：钱包组装交易
+
+一笔 EIP-1559 交易（type 2）包含这些字段：
+
+| 字段 | 例子 | 是什么 |
+|---|---|---|
+| chainId | 1 | 哪条链（以太坊主网是 1），防止被拿到别的链上重放（第 6.6 节的 EIP-155） |
+| nonce | 37 | Alice 的第几笔交易（10.2 节） |
+| maxPriorityFeePerGas | 0.1 gwei | 小费上限（10.4 节） |
+| maxFeePerGas | 2 gwei | 总价上限 |
+| gasLimit | 180,000 | 最多用多少 gas，钱包先模拟一遍估出来 |
+| to | DEX 的路由合约 | 调用谁 |
+| value | 0 | 随交易附带多少 ETH |
+| data | `0x…` | 调用数据：调哪个函数、参数是什么 |
+| accessList | 空 | 可选：提前声明要读哪些账户和槽（Berlin 引入） |
+
+**data 字段**是最值得看懂的。它的前 4 个字节是**函数选择器**（10.3 节）：函数签名的 Keccak-256 哈希的前 4 字节。这里的“函数签名”= 函数名加参数类型，如 `approve(address,uint256)`，和第 6 章的数字签名无关。选择器后面是参数，每个参数补齐到 32 字节。比如 ERC-20 的 `approve(address,uint256)` 的选择器是 `0x095ea7b3`，`transfer(address,uint256)` 是 `0xa9059cbb`。
+
+钱包弹窗里显示“函数：approve”，就是它把 data 的前 4 字节查表翻译出来的。**看不懂的 data，别签。**
+
+## 第二步：签名
+
+钱包用 Alice 的私钥对上面这些字段的哈希签名，得到签名 $(r, s)$ 和一个恢复位（第 6.6 节）。注意交易里**没有** “from” 字段：节点用 `ecrecover` 从签名里把公钥、再把地址还原出来，就知道是谁发的。
+
+## 第三步到第八步
+
+<Flow
+  width={460} height={820}
+  caption="一笔交易的一生。第 3–5 步可能只要几秒；被打包后（约 12 秒一个区块）就有了回执；再过约两个“纪元”（64 个时隙，约 13 分钟）区块被最终确认，就再也不会被改写（第 11 章）。"
+  nodes={[
+    { id: "a", x: 110, y: 0, w: 240, label: "① 钱包组装交易", sub: "nonce、费用、gas limit、data", tone: "accent" },
+    { id: "b", x: 110, y: 110, w: 240, label: "② 私钥签名", sub: "第 6 章" },
+    { id: "c", x: 110, y: 220, w: 240, label: "③ 发给 RPC 节点", sub: "钱包默认连接的服务商" },
+    { id: "d", x: 110, y: 330, w: 240, label: "④ 进入内存池", sub: "节点之间互相转发" },
+    { id: "e", x: 110, y: 440, w: 240, label: "⑤ 被打包进区块", sub: "出块者按小费等挑选（第 12 章）" },
+    { id: "f", x: 110, y: 550, w: 240, label: "⑥ 全网节点用 EVM 执行", sub: "更新世界状态", tone: "def" },
+    { id: "g", x: 110, y: 660, w: 240, label: "⑦ 回执与日志", sub: "成功/失败、用掉的 gas、事件", tone: "def" },
+    { id: "h", x: 110, y: 764, w: 240, label: "⑧ 最终确认", sub: "约 13 分钟后不可逆", tone: "accent" },
+  ]}
+  edges={[
+    { from: "a", to: "b" }, { from: "b", to: "c" }, { from: "c", to: "d" }, { from: "d", to: "e" },
+    { from: "e", to: "f" }, { from: "f", to: "g" }, { from: "g", to: "h" },
+  ]}
+/>
+
+几点说明：
+
+- **RPC 节点**：钱包本身不是节点，它通过一个“远程调用接口”（RPC）把交易交给某个节点。MetaMask 默认连接的是服务商的节点，你也可以换成自己的节点。
+- **内存池**（mempool）：还没被打包的交易的“候车室”。和比特币一样（第 7.5 节），它不是一个统一的地方，每个节点各有一份。公开内存池里的交易**人人都看得见**，这给了“夹子”机器人可乘之机，第 12 章讲 MEV。
+- **打包**：以太坊每 12 秒一个时隙（slot），一个被选中的验证者负责出块。今天大部分区块其实由专门的“建块者”构造，再交给验证者提议，第 12 章细讲。
+
+## 合约调用合约
+
+Alice 只调用了一个合约（DEX 的路由合约），但一笔交易里可能发生一连串调用：
+
+<Flow
+  width={460} height={360}
+  caption="Alice 的一笔交易触发了一串“内部调用”。每一层都有自己的 msg.sender（直接调用者）：USDC 合约看到的调用者是路由合约，而不是 Alice。Etherscan 上的“Internal Txns”就是这些内部调用，它们不是独立的交易。"
+  nodes={[
+    { id: "al", x: 0, y: 0, w: 200, label: "Alice（EOA）", sub: "签名发起交易", tone: "accent" },
+    { id: "r", x: 260, y: 0, w: 200, label: "DEX 路由合约", sub: "msg.sender = Alice" },
+    { id: "p", x: 260, y: 150, w: 200, label: "USDC/ETH 交易池", sub: "msg.sender = 路由", tone: "def" },
+    { id: "u", x: 0, y: 150, w: 200, label: "USDC 合约", sub: "transferFrom：Alice → 池", tone: "def" },
+    { id: "w", x: 260, y: 300, w: 200, label: "把 ETH 付给 Alice", sub: "内部转账" },
+  ]}
+  edges={[
+    { from: "al", to: "r", label: "交易" },
+    { from: "r", to: "p", label: "调用" },
+    { from: "r", to: "u", label: "调用" },
+    { from: "p", to: "w" },
+  ]}
+/>
+
+<Box kind="definition" title="msg.sender 与 tx.origin">
+
+- **msg.sender**：**直接**调用我的是谁。可能是 EOA，也可能是另一个合约。
+- **tx.origin**：这一整笔交易最初是哪个 EOA 签名发起的。
+
+合约做权限检查要用 msg.sender。用 tx.origin 判断“是不是主人”是经典漏洞：主人被骗去调用一个恶意合约，恶意合约再来调你，tx.origin 仍然是主人。
+
+</Box>
+
+这一串调用是**原子的**（atomic）：要么全部成功，要么全部撤销。不会出现“USDC 被拿走了，ETH 却没给”的中间状态。这是 DeFi 能像乐高一样拼接的基础，也是“闪电贷”能存在的原因（第 22 章）。
+
+## 回执与日志
+
+交易执行完，每个节点都会生成一张**回执**（receipt），放进区块的 receiptsRoot（10.2 节）。回执里有：
+
+- **status**：1 成功，0 失败；
+- **gasUsed**：实际用掉多少 gas；
+- **logs**：合约执行中发出的**日志**（也叫事件，event）。
+
+日志是合约写给“链下世界”看的通知。比如每个 ERC-20 合约转账时都会发一条 `Transfer(from, to, amount)` 日志。合约自己读不到日志，所以它比存储便宜得多。
+
+你在钱包和 Etherscan 上看到的“代币转账记录”，**几乎全都是从日志里解析出来的**。代币余额本身在合约存储里（10.2 节），而“谁在什么时候转给了谁”这段历史，靠的是日志。
+
+## 失败了会怎样
+
+| 情况 | 上链吗 | 改动 | gas | nonce |
+|---|---|---|---|---|
+| 合约主动失败（REVERT，比如滑点超限） | 上链，status = 0 | 全部撤销 | 扣掉已用的，剩下退回 | 加一 |
+| gas 用光（out of gas） | 上链，status = 0 | 全部撤销 | gas limit 全部扣光 | 加一 |
+| Max fee 低于当前 base fee | 暂时不上链 | — | 不扣 | 不变 |
+| nonce 跳号（前面还有一笔没上链） | 等前面那笔 | — | 不扣 | 不变 |
+
+失败的交易**也会上链**、也要付钱：因为出块者和全网节点确实为它做了计算。Etherscan 上的红色 “Fail” 就是 status = 0。
+
+<Box kind="intuition" title="钱包里的“加速”和“取消”">
+
+交易卡在内存池里（通常是 Max fee 给低了），钱包的“加速”就是**用同一个 nonce 再发一笔费用更高的交易**；“取消”则是用同一个 nonce 发一笔“给自己转 0 ETH”的交易。两笔里只有一笔能上链（10.2 节）。
+
+替换交易必须明显加价，节点才肯换。Geth 默认要求小费和总价上限都至少比旧交易高 10%（这是节点的转发策略，不是共识规则）。
+
+</Box>
+
+## 五种交易类型
+
+2021 年的 Berlin 升级给交易加了一个“类型号”（EIP-2718），以后增加新格式时，老格式不受影响。截至 2026-12 有五种：
+
+| 类型 | 引入 | 用途 |
+|---|---|---|
+| 0 传统交易（legacy） | 2015 起 | 只有一个 gasPrice，盲拍出价 |
+| 1 访问列表交易（EIP-2930） | 2021 Berlin | 预先声明要读的账户和槽，少付一点“冷读”费 |
+| 2 EIP-1559 交易 | 2021 London | Max fee + Priority fee，**今天最常用** |
+| 3 blob 交易（EIP-4844） | 2024 Dencun | L2 往主网提交大量数据用（第 13 章） |
+| 4 设置代码交易（EIP-7702） | 2025 Pectra | 让 EOA 挂上一段合约代码（10.6 节、第 30 章） |
+
+## 每个节点其实是两个程序
+
+The Merge（2022 年）之后，一个完整的以太坊节点由两个程序配合运行：
+
+<Flow
+  width={460} height={260}
+  caption="执行客户端负责“算”：维护世界状态、运行 EVM、管理内存池；共识客户端负责“定”：参与 PoS 投票，决定哪个区块算数。两者通过一个叫 Engine API 的本地接口通信。"
+  nodes={[
+    { id: "cl", x: 0, y: 0, w: 170, label: "共识客户端", sub: "Prysm、Lighthouse…", tone: "def" },
+    { id: "el", x: 290, y: 0, w: 170, label: "执行客户端", sub: "Geth、Reth…", tone: "accent" },
+    { id: "p2", x: 0, y: 190, w: 170, label: "共识层网络", sub: "区块、投票" },
+    { id: "p1", x: 290, y: 190, w: 170, label: "执行层网络", sub: "交易（内存池）" },
+  ]}
+  edges={[
+    { from: "cl", to: "el", label: "Engine API", both: true },
+    { from: "cl", to: "p2", both: true },
+    { from: "el", to: "p1", both: true },
+  ]}
+/>
+
+本章讲的账户、EVM、gas、交易都属于**执行层**。PoS、验证者、最终确认属于**共识层**，第 11 章讲。每一层都有好几家独立开发的客户端软件，这叫**客户端多样性**：一家有 bug，不至于拖垮全网。
+
+## 自测
+
+**1.** Alice 通过 DEX 路由合约卖 USDC。USDC 合约执行 `transferFrom` 时，看到的 msg.sender 是谁？tx.origin 呢？
+
+<Reveal>
+
+msg.sender 是直接调用 USDC 合约的那个合约（路由合约，或者路由调用的交易池，取决于 DEX 的实现）；tx.origin 是 Alice。所以 USDC 合约检查的是“路由合约有没有被 Alice 授权”（10.6 节）。
+
+</Reveal>
+
+**2.** 一笔交易 status = 0（失败），用掉了 50,000 gas，实付 2 gwei/gas。Alice 损失了多少 ETH？她的 nonce 变了吗？
+
+<Reveal>
+
+$50{,}000 \times 2\ \text{gwei} = 100{,}000\ \text{gwei} = 0.0001\ \text{ETH}$。交易已经上链，所以 nonce 加了一。除了手续费，其余改动全部撤销。
+
+</Reveal>
+
+**3.** 一笔交易在钱包里“待处理”半小时了。可能是什么原因？可以怎么办？
+
+<Reveal>
+
+常见原因：Max fee 低于当前 base fee（base fee 涨了）；或者前面有一笔更早 nonce 的交易还没上链，后面的都在排队。办法：用同一个 nonce 发一笔费用更高的交易（“加速”），或发一笔同 nonce 给自己转 0 的交易（“取消”）；如果是 nonce 跳号，要先处理那笔更早的交易。
+
+</Reveal>
+
+<Box kind="summary">
+
+一笔交易的一生：钱包组装（nonce、费用、gas limit、data）→ 签名 → 交给 RPC 节点 → 内存池 → 被打包 → 全网用 EVM 执行 → 回执（成功/失败、gas、日志）→ 约 13 分钟后最终确认；合约调用合约是原子的，msg.sender 是直接调用者；失败也会上链、扣 gas、nonce 加一；截至 2026-12 有 0–4 五种交易类型；节点由执行客户端（算）和共识客户端（定）组成。
+
+</Box>
+
+## 来源与延伸阅读
+
+- ethereum.org，“Transactions”：[ethereum.org/en/developers/docs/transactions/](https://ethereum.org/en/developers/docs/transactions/)
+- EIP-2718，“Typed Transaction Envelope”：[eips.ethereum.org/EIPS/eip-2718](https://eips.ethereum.org/EIPS/eip-2718)；EIP-7702，“Set Code for EOAs”：[eips.ethereum.org/EIPS/eip-7702](https://eips.ethereum.org/EIPS/eip-7702)
+- ethereum.org，“Nodes and clients”（执行客户端与共识客户端）：[ethereum.org/en/developers/docs/nodes-and-clients/](https://ethereum.org/en/developers/docs/nodes-and-clients/)
+- Solidity 文档，“Security Considerations”（tx.origin 等）：[docs.soliditylang.org/en/latest/security-considerations.html](https://docs.soliditylang.org/en/latest/security-considerations.html)
+- Geth 文档，命令行选项 `--txpool.pricebump`（默认 10%）：[geth.ethereum.org/docs/fundamentals/command-line-options](https://geth.ethereum.org/docs/fundamentals/command-line-options)

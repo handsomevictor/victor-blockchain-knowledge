@@ -90,7 +90,7 @@ describe("fees and block capacity", () => {
 });
 
 // 用经过审计的 @scure/btc-signer 真签一笔交易，核对上面的手算大小。
-// ECDSA 签名（DER 编码 + 1 字节 sighash）长 71–73 字节，模型按 72 字节算；Schnorr 固定 64 字节。
+// ECDSA 签名（DER 编码 + 1 字节 sighash）通常长 71–72 字节（偶尔 70 或更短），模型按 72 字节算；Schnorr 固定 64 字节。
 describe("cross-check against real signed transactions built with @scure/btc-signer (runtime-random keys)", () => {
   const prevTxid = sha256(new TextEncoder().encode("example"));
   const build = (type: AddrType) => {
@@ -106,16 +106,20 @@ describe("cross-check against real signed transactions built with @scure/btc-sig
     tx.finalize();
     return tx;
   };
-  it("P2WPKH and P2TR match exactly; P2PKH is within the 71–73-byte signature range", () => {
+  it("P2WPKH matches the model up to the actual signature length, P2TR exactly; P2PKH is within the 68–72-byte DER signature range", () => {
     for (let i = 0; i < 5; i++) {
       const w = build("p2wpkh");
-      expect(w.vsize).toBe(txSize("p2wpkh", 1, 2).vsize);
-      expect(Math.abs(w.weight - txSize("p2wpkh", 1, 2).weight)).toBeLessThanOrEqual(1);
+      // 见证里的签名长度 L（DER + sighash）随机，通常 72，偶尔 71 或更短；模型按 72 算，见证字节 ×1
+      const L = w.getInput(0).finalScriptWitness![0].length;
+      expect(L).toBeGreaterThanOrEqual(69);
+      expect(L).toBeLessThanOrEqual(73);
+      expect(w.weight).toBe(txSize("p2wpkh", 1, 2).weight - (72 - L));
+      expect(w.vsize).toBe(Math.ceil(w.weight / 4));
       const t = build("p2tr");
       expect(t.weight).toBe(txSize("p2tr", 1, 2).weight);
       expect(t.vsize).toBe(154);
       const l = build("p2pkh");
-      expect(l.vsize).toBeGreaterThanOrEqual(225);
+      expect(l.vsize).toBeGreaterThanOrEqual(223);
       expect(l.vsize).toBeLessThanOrEqual(227);
     }
   });

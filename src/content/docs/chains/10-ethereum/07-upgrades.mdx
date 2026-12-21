@@ -1,0 +1,134 @@
+---
+title: 10.7　以太坊的升级史
+description: 以太坊靠一次次有计划的硬分叉升级：所有节点在约定的时刻同时换用新规则。升级从 EIP 提案开始，经核心开发者会议、各家客户端实现、测试网演练，再定下主网时间。按要解决的问题看，十年来的升级可以归成几条线：修补与抗攻击、手续费、PoS、L2 扩容、账户体验。用可点击的时间线看每次升级改了什么、为什么。
+sidebar:
+  label: 10.7　升级史
+  order: 7
+---
+import Box from "~/components/Box.astro";
+import Reveal from "~/components/Reveal.astro";
+import Widget from "~/components/Widget.astro";
+import Flow from "~/components/diagram/Flow.astro";
+import UpgradeTimeline from "~/widgets/upgrades/UpgradeTimeline.svelte";
+
+## 硬分叉：全网约好一起换规则
+
+以太坊的规则不是一成不变的。改规则的方式叫**硬分叉**（hard fork）。
+
+<Box kind="definition" title="硬分叉">
+
+一次**不向后兼容**的规则变更：新规则下有效的区块，在旧软件看来是无效的。所以所有节点必须在约定的时刻（某个区块高度或某个时间点）**同时**换用新软件。没升级的节点会“掉队”，留在一条只有自己认的旧链上。
+
+</Box>
+
+第 7.4 节讲过，比特币偏爱**软分叉**（只收紧规则，旧节点仍能跟上），重大规则变更往往要隔好几年才有一次。以太坊的文化不同：**定期、有计划地硬分叉**，十年来做了二十多次。Fusaka（2025-12）之后，开发者的目标是大约每年两次。
+
+这也是 10.6 节说“Core EIP 要硬分叉”的原因：每次升级就是把一批 Core EIP 打包，同时上线。
+
+<Box kind="pitfall" title="硬分叉 ≠ 链分裂">
+
+绝大多数硬分叉都是全网一致同意的，旧链没人用，自然消失，只剩一条链。长期有大量用户的分裂，以太坊历史上只有一次：2016 年 DAO 分叉留下的 Ethereum Classic（2022 年合并时，部分矿工另起的 PoW 链 ETHW 规模很小）。
+
+</Box>
+
+## 一次升级是怎样协调的
+
+以太坊没有公司、没有 CEO 来拍板。一次升级大致这样走：
+
+<Flow
+  width={460} height={720}
+  caption="从提案到主网，通常要一年左右。核心开发者会议是公开的（有录像和纪要），但最终是否升级，取决于节点运营者、验证者、交易所、应用是否都换用新软件。"
+  nodes={[
+    { id: "e", x: 110, y: 0, w: 240, label: "EIP 提案", sub: "任何人都可以写", tone: "def" },
+    { id: "acd", x: 110, y: 104, w: 240, label: "核心开发者会议", sub: "每周公开开会，决定收录哪些 EIP" },
+    { id: "cl", x: 110, y: 208, w: 240, label: "各家客户端实现", sub: "Geth、Nethermind、Prysm…" },
+    { id: "dev", x: 110, y: 312, w: 240, label: "开发网反复测试", sub: "找出客户端之间的分歧" },
+    { id: "tn", x: 110, y: 416, w: 240, label: "公共测试网升级", sub: "Sepolia、Hoodi", tone: "accent" },
+    { id: "date", x: 110, y: 520, w: 240, label: "定下主网时间", sub: "某个纪元（epoch）的时刻" },
+    { id: "main", x: 110, y: 624, w: 240, label: "主网激活", sub: "节点提前升级好软件", tone: "accent" },
+  ]}
+  edges={[
+    { from: "e", to: "acd" }, { from: "acd", to: "cl" }, { from: "cl", to: "dev" },
+    { from: "dev", to: "tn" }, { from: "tn", to: "date" }, { from: "date", to: "main" },
+  ]}
+/>
+
+**名字怎么来的？** The Merge 之后，每次升级同时改执行层和共识层，两边各起一个名字：执行层用 Devcon 或 Devconnect（以太坊开发者大会）举办过的城市（Shanghai、Cancun、Prague、Osaka 是 Devcon，Amsterdam 是 2022 年的 Devconnect），共识层用恒星名（Capella、Deneb、Electra、Fulu、Gloas），再拼在一起：Shanghai + Capella = Shapella，Cancun + Deneb = Dencun，Prague + Electra = Pectra，Fulu + Osaka = Fusaka，Amsterdam + Gloas = Glamsterdam。
+
+## 时间线：每次升级干了什么
+
+<Widget title="以太坊升级时间线" desc="点击任一行展开，看它改了什么、为什么这么改。上方按钮可以按主题筛选，例如只看“手续费”或“扩容 / L2”。虚线框表示截至 2026-12 尚未在主网激活。">
+  <UpgradeTimeline client:visible />
+</Widget>
+
+## 按问题归类：五条主线
+
+把这些升级按“要解决什么问题”归一归，脉络就清楚了：
+
+| 主线 | 要解决什么 | 关键升级 |
+|---|---|---|
+| 修补与抗攻击 | 早期漏洞、定价偏低的指令被用来攻击 | Homestead、Tangerine Whistle、Spurious Dragon、Istanbul、Berlin |
+| 手续费 | 盲拍出价、费用难预测 | London（EIP-1559） |
+| PoS | 从挖矿换成质押，降低能耗与发行 | 信标链（2020）、The Merge（2022）、Shapella（2023）、Pectra |
+| 扩容 / L2 | 主网太贵，让 L2 便宜地把数据放上来 | Istanbul（调用数据降价）、Dencun（blob）、Pectra、Fusaka（PeerDAS）、Glamsterdam |
+| 账户体验 | EOA 只能签一笔交易做一件事 | Pectra（EIP-7702）、Fusaka（secp256r1 签名） |
+
+几件值得单独说的事：
+
+**难度炸弹与“冰河”。** PoW 时代，协议里埋了一个“难度炸弹”：难度会定期自动猛增，让挖矿越来越慢。目的是逼大家迟早升级到 PoS，不让矿工把链“冻”在 PoW 上。PoS 一直没准备好，开发者就一次次推迟它，Muir Glacier（2020）、Arrow Glacier（2021）、Gray Glacier（2022）这几次升级都只做这一件事。The Merge 之后，炸弹就没有意义了。
+
+**DAO 分叉的争议。** 2016 年，当时最大的众筹合约 The DAO 被利用重入漏洞转走约 360 万 ETH。社区投票后硬分叉，把资金退还给投资人。反对者认为“代码即法律”，改账本开了坏头，于是继续运行原链，就是 Ethereum Classic。这是以太坊唯一一次为挽回某个合约的损失而改动账本，此后再没有过。漏洞的原理在[第 29 章](../../../protocols/29-security-lessons/)。
+
+**The Merge 是怎么换引擎的。** 信标链先独立运行了近两年（2020-12 到 2022-09），当 PoW 链的累计难度达到一个事先约定的值时，执行层停止接受 PoW 区块，改由信标链的验证者出块。用户的账户、合约、余额一个也没变。[第 11 章](../../11-ethereum-pos/)细讲。
+
+<Box kind="asof" date="2026-12" source="ethereum.org Glamsterdam 页面；Ethereum Institutional（2026-12-11）；TokenPost（2026-12-15，Hoodi 激活报道）">
+
+**Glamsterdam**（Amsterdam + Gloas）是下一次升级。Sepolia 测试网 2026-10-06 已激活，最后一个公共测试网 Hoodi 2026-12-15 已激活；客户端团队把主网**暂定**在 2027-01-26。共识规范 v1.7.0（2026-12-17 发布）已写入主网纪元 505600（2027-01-26 14:40:23 UTC），但截至 2026-12-21，以太坊基金会的主网公告和各客户端的主网正式版尚未发布，日期仍可能变。
+
+主要内容：ePBS（EIP-7732，把“谁建块、谁提议”的分工写进协议，第 12 章）；区块级访问列表（EIP-7928，让节点并行执行）；新建状态和读状态重新定价（EIP-8037、EIP-8038）；合约代码上限从 24 KB 提到 64 KB（EIP-7954）。客户端团队提议在它之后把验证者默认投票的 gas **上限**目标设为 2 亿（每块最多调约 1/1024，逐步上调，不是硬分叉写死）；截至 2026-12，Lodestar 已合并这一默认值，Prysm、Teku 等仍在评审中。
+
+再往后的一次升级代号 Hegotá（Heze + Bogotá）。截至 2026-12，它的元提案 EIP-8081 仍是草案；执行层的主打提案“帧交易”（EIP-8141，账户抽象方向，第 30 章）已排入；原定的共识层主打 FOCIL（EIP-7805，强制包含交易列表，抗审查）已于 2026-12-10 被否决。主网时间尚未确定。
+
+</Box>
+
+想看更短的问答版，见 [Q7：以太坊的各次升级分别在干什么？](../../../qa/07-ethereum-upgrades/)（问答篇，写作中）。
+
+## 自测
+
+**1.** 硬分叉时，一个没有升级软件的节点会遇到什么？
+
+<Reveal>
+
+新规则下产生的区块（比如用了新的交易类型、新的手续费规则）在它看来是无效的，它会拒绝这些区块，停在旧规则的链上。它看到的链不再增长（或者只有少数同样没升级的节点在出块），跟不上大家了。所以升级前节点运营者必须及时换上新软件。
+
+</Reveal>
+
+**2.** 下面三件事分别是哪次升级带来的？(a) 钱包里出现 Max fee / Priority fee；(b) 质押的 ETH 可以取出来；(c) L2 手续费在 2024 年大幅下降。
+
+<Reveal>
+
+(a) London（2021-08，EIP-1559）；(b) Shapella（2023-04）；(c) Dencun（2024-03，EIP-4844 引入 blob）。
+
+</Reveal>
+
+**3.** ERC-20 是 2015 年提出的，为什么在这条升级时间线里找不到它？
+
+<Reveal>
+
+ERC-20 是应用层约定，不改协议，部署一个合约就能用，不需要硬分叉。时间线上只有改协议的 Core EIP（比如 EIP-1559、EIP-4844、EIP-7702）才会随某次升级上线。
+
+</Reveal>
+
+<Box kind="summary">
+
+以太坊靠定期、有计划的硬分叉升级：EIP 经核心开发者会议选入，各家客户端实现，测试网演练后定下主网时间，全网同时换规则；十年来的升级可归成五条主线：修补与抗攻击（2016–2021）、手续费（London 的 EIP-1559）、PoS（信标链、The Merge、Shapella）、L2 扩容（Dencun 的 blob、Fusaka 的 PeerDAS）、账户体验（Pectra 的 EIP-7702）；截至 2026-12，下一次升级 Glamsterdam 已在全部公共测试网激活，主网暂定 2027-01-26、尚未最终确认。
+
+</Box>
+
+## 来源与延伸阅读
+
+- ethereum.org，“The history of Ethereum / Ethereum forks”（每次升级的日期与 EIP）：[ethereum.org/en/ethereum-forks/](https://ethereum.org/en/ethereum-forks/)
+- ethereum.org，Glamsterdam：[ethereum.org/en/roadmap/glamsterdam/](https://ethereum.org/en/roadmap/glamsterdam/)；Ethereum Institutional，“Glamsterdam keeps 26 January mainnet target”：[ethereuminstitutional.org/insights/glamsterdam-keeps-january-target](https://www.ethereuminstitutional.org/insights/glamsterdam-keeps-january-target)
+- 以太坊基金会博客，Fusaka 主网公告：[blog.ethereum.org/2025/11/06/fusaka-mainnet-announcement](https://blog.ethereum.org/2025/11/06/fusaka-mainnet-announcement)；Pectra 主网公告：[blog.ethereum.org/2025/04/23/pectra-mainnet](https://blog.ethereum.org/2025/04/23/pectra-mainnet)
+- EIP-7773，Glamsterdam 升级的元提案（收录的 EIP 清单）：[eips.ethereum.org/EIPS/eip-7773](https://eips.ethereum.org/EIPS/eip-7773)
+- TokenPost，“Ethereum Activates Glamsterdam on Hoodi in Final Testnet Stage”（2026-12-15）：[tokenpost.com/news/technology/76048](https://www.tokenpost.com/news/technology/76048)

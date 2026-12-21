@@ -5,8 +5,63 @@ sidebar:
   order: 0
 ---
 import BlockHeader from "~/components/BlockHeader.astro";
-import { Aside } from "@astrojs/starlight/components";
+import Flow from "~/components/diagram/Flow.astro";
+import Box from "~/components/Box.astro";
 
 <BlockHeader height={10} />
 
-<Aside type="note" title="写作中">本章正在编写，敬请期待。</Aside>
+比特币的账本只记一件事：哪个币归谁。以太坊问了一个更大的问题：**如果账本上不只记账，还能跑程序，会发生什么？**
+
+答案是一台“全世界共享的计算机”：任何人都能往上面装程序（智能合约），任何人都能调用；全网成千上万个节点把同样的计算各做一遍，所以它又慢又贵，但谁也改不了结果、谁也关不掉它。你用过的 approve、gas、ERC-20 代币、各种 L2，都是从这里长出来的。
+
+这一章还会回答两个常被问到的问题：**以太坊的各次升级分别在干什么？ERC-20 里的“20”是什么意思？**
+
+## 本章地图
+
+<Flow
+  width={500} height={660}
+  caption="10.1 讲“账本变成计算机”的总体思路；10.2 讲这台计算机的“硬盘”（账户与世界状态），10.3 讲它的“CPU”（EVM），10.4 讲“电费”（gas）；10.5 把它们串成一笔交易的一生；10.6 讲建在上面的应用层约定（ERC），10.7 讲这台计算机十年来怎样一次次升级。"
+  nodes={[
+    { id: "s1", x: 150, y: 0, w: 200, label: "10.1 从账本到计算机", sub: "状态机、全网重复执行", tone: "def" },
+    { id: "s2", x: 0, y: 120, w: 150, label: "10.2 账户与状态", sub: "四个字段、状态根" },
+    { id: "s3", x: 175, y: 120, w: 150, label: "10.3 EVM", sub: "栈机器、字节码" },
+    { id: "s4", x: 350, y: 120, w: 150, label: "10.4 Gas", sub: "EIP-1559、base fee" },
+    { id: "s5", x: 150, y: 260, w: 200, label: "10.5 交易的一生", sub: "签名 → 执行 → 回执", tone: "accent" },
+    { id: "s6", x: 150, y: 400, w: 200, label: "10.6 ERC 标准", sub: "ERC-20、授权的风险" },
+    { id: "s7", x: 150, y: 540, w: 200, label: "10.7 升级史", sub: "Frontier → Glamsterdam", tone: "warn" },
+  ]}
+  edges={[
+    { from: "s1", to: "s2" },
+    { from: "s1", to: "s3" },
+    { from: "s1", to: "s4" },
+    { from: "s2", to: "s5" },
+    { from: "s3", to: "s5" },
+    { from: "s4", to: "s5" },
+    { from: "s5", to: "s6" },
+    { from: "s6", to: "s7" },
+  ]}
+/>
+
+## 本章各节
+
+1. [从“账本”到“计算机”](01-world-computer/)：比特币脚本为什么故意受限；世界状态、状态机；为什么全网重复执行又慢又可信；系统结构图
+2. [账户与世界状态](02-accounts-state/)：外部账户与合约账户；nonce、balance、codeHash、storageRoot；三种“nonce”；状态根
+3. [EVM：以太坊虚拟机](03-evm/)：栈机器、256 位字；栈、内存、存储、调用数据；Solidity 与字节码（含组件 **EVM 单步执行器**）
+4. [Gas 与手续费](04-gas/)：为什么要收费；gas 用量与 gas 价格；EIP-1559 的 base fee 与销毁；钱包里的 Max fee 和 Priority fee（含组件 **base fee 模拟器**）
+5. [一笔交易的一生](05-transaction-lifecycle/)：签名、内存池、打包、执行、回执与日志；合约调用合约；失败与回滚；交易类型 0–4；执行客户端与共识客户端
+6. [ERC 标准：代币背后的接口约定](06-erc-standards/)：EIP 与 ERC、编号的含义；ERC-20 的 approve 与无限授权；ERC-721、1155、2612、4626、4337（含组件 **ERC-20 授权沙盒**）
+7. [以太坊的升级史](07-upgrades/)：硬分叉是什么、怎样协调；从 Frontier 到 Glamsterdam 每次升级干了什么（含组件 **升级时间线**）
+
+<Box kind="intuition" title="这一章和后面的关系">
+
+这一章只讲以太坊的“执行”部分：账户、EVM、gas、交易、标准。以太坊怎样用质押达成共识在[第 11 章](../11-ethereum-pos/)，谁来决定交易顺序在[第 12 章](../12-mev-pbs/)，L2 和 blob 在[第 13 章](../13-scaling-l2/)。代币经济、DEX、做一个 dApp、安全案例、账户抽象分别在[第 19 章](../../protocols/19-tokens-tokenomics/)、[第 20 章](../../protocols/20-dex/)、[第 28 章](../../protocols/28-build-a-dapp/)、[第 29 章](../../protocols/29-security-lessons/)、[第 30 章](../../protocols/30-frontiers/)。
+
+</Box>
+
+## 前置知识
+
+- [第 3 章](../../foundations/03-hashes-merkle/)：哈希与 [Merkle 树](../../foundations/03-hashes-merkle/06-merkle-tree/)（10.2 节的状态根）。
+- [第 5 章](../../foundations/05-keys-addresses-wallets/)：[以太坊地址](../../foundations/05-keys-addresses-wallets/03-ethereum-and-others/)、EOA。
+- [第 6 章](../../foundations/06-signatures/)：签名与[公钥恢复（ecrecover）](../../foundations/06-signatures/06-across-chains/)。
+- [第 7 章](../../foundations/07-bitcoin-transactions/)：[比特币脚本](../../foundations/07-bitcoin-transactions/03-script/)（栈机器）、[UTXO 与账户模型](../../foundations/07-bitcoin-transactions/07-utxo-vs-account/)。
+- [第 9 章](../../foundations/09-consensus-theory/)：[复制状态机](../../foundations/09-consensus-theory/01-what-consensus-solves/)。

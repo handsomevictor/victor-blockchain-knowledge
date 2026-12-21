@@ -1,7 +1,7 @@
 // 交易大小（weight / vbyte）计算器的纯逻辑。
 // 按序列化格式逐个字段数字节（BIP-141、BIP-144、BIP-341），不依赖任何真实交易。
 //   weight = 非见证字节 × 4 + 见证字节 × 1，   vB = ⌈weight / 4⌉，   区块上限 4,000,000 WU。
-// ECDSA 签名（DER 编码 + 1 字节 sighash 类型）实际长 71–73 字节，这里按常用估计值 72 字节算；
+// ECDSA 签名（DER 编码 + 1 字节 sighash 类型）通常长 71–72 字节（low-s 规则下；约 0.4% 更短），这里按常用估计值 72 字节算；
 // Schnorr 签名（BIP-340，默认 sighash）固定 64 字节。
 
 export type AddrType = "p2pkh" | "p2wpkh" | "p2tr";

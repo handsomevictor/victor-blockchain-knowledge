@@ -28,7 +28,7 @@
     <label>输出个数<input type="number" min="1" max="100" step="1" value={outText} oninput={(e) => (outText = e.currentTarget.value)} /></label>
     <label>费率（聪/vB）<input type="number" min="0.1" step="0.1" value={rateText} oninput={(e) => (rateText = e.currentTarget.value)} /></label>
   </div>
-  <p class="tw-note">三种交易的输入、输出都用同一种地址。ECDSA 签名按 72 字节估（实际 71–73），Schnorr 签名固定 64 字节。</p>
+  <p class="tw-note">三种交易的输入、输出都用同一种地址。ECDSA 签名按 72 字节估（实际通常 71–72，偶尔更短），Schnorr 签名固定 64 字节。</p>
 
   {#if err}
     <p class="kb-error" role="status">{err}</p>

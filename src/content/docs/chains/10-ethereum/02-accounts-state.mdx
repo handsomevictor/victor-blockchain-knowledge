@@ -1,0 +1,178 @@
+---
+title: 10.2　账户与世界状态
+description: 以太坊有两种账户：私钥控制的外部账户（EOA）和代码控制的合约账户。每个账户只有四个字段：nonce、balance、codeHash、storageRoot。交易序号 nonce 防重放，和签名用的随机数、挖矿用的 nonce 是三回事。所有账户组成世界状态，用一棵 Merkle Patricia 树压缩成区块头里 32 字节的状态根。
+sidebar:
+  label: 10.2　账户与世界状态
+  order: 2
+---
+import Box from "~/components/Box.astro";
+import Reveal from "~/components/Reveal.astro";
+import Flow from "~/components/diagram/Flow.astro";
+
+10.1 节说，世界状态就是“所有账户此刻的情况”。这一节看看：一个账户里到底记了什么，几亿个账户又怎样被压缩成一个 32 字节的“指纹”。
+
+## 两种账户
+
+| | 外部账户（EOA） | 合约账户 |
+|---|---|---|
+| 谁控制 | 私钥（你的钱包） | 自己的代码 |
+| 地址从哪来 | 公钥的 Keccak-256 后 20 字节（第 5.3 节） | 由部署者的地址和序号算出来（见下） |
+| 有没有代码 | 没有* | 有，部署后默认不能改 |
+| 能不能主动发起交易 | 能，每笔交易都从 EOA 开始 | 不能，只能被调用后再去调用别人 |
+| 例子 | 你的 MetaMask 账户 | USDC 代币合约、Uniswap 的交易池 |
+
+\*2025 年 5 月的 Pectra 升级（EIP-7702）之后，EOA 可以签名授权，给自己“挂上”一段合约代码，见 10.6 节。
+
+最重要的一条：**每笔交易都由某个 EOA 签名发起。** 合约再厉害也是“被动”的，要有人来调用它，它才会运行。
+
+<Box kind="intuition" title="合约账户没有私钥">
+
+合约的地址是算出来的，不是从私钥来的，所以**世界上没有任何人有合约的私钥**。合约里的钱只能按合约代码规定的方式转出去。这是“代码即规则”的根基，也意味着代码有漏洞时，没有“管理员密码”可以兜底（除非代码里自己写了管理员）。
+
+</Box>
+
+合约地址怎么算，有两种方式：
+
+- **CREATE**：把“部署者地址 + 部署者的 nonce（序号，见下）”拼起来做 Keccak-256，取后 20 字节。同一个人部署第 0 个、第 1 个合约，地址都不一样；而同一个部署者用同一个序号，在任何一条 EVM 链上都算出同一个地址。第 5.3 节的 Wintermute 事故就是攻击者在另一条链上利用这一点，抢先占下了同一个地址。
+- **CREATE2**（2019 年加入）：用部署者地址、一个自选的“盐”和合约代码的哈希来算。好处是**部署之前就能知道地址**，合约钱包常用它“先给地址、用到时再部署”。
+
+## 每个账户只有四个字段
+
+不管是 EOA 还是合约，账户里都只记四样东西：
+
+| 字段 | 是什么 | EOA 的例子 | 合约的例子 |
+|---|---|---|---|
+| nonce | EOA：已发交易数；合约：从 1 开始，每部署一个新合约加 1 | 37（已经发过 37 笔交易） | 1（还没部署过合约） |
+| balance | ETH 余额，单位 wei（1 ETH = 10¹⁸ wei） | 0.5 ETH = 5 × 10¹⁷ wei | 0 |
+| codeHash | 代码的 Keccak-256 哈希 | 空代码的哈希 | 合约字节码的哈希 |
+| storageRoot | 这个合约存储的“根哈希” | 空树的根 | 存储树的根 |
+
+注意：**你持有的 USDC 不在你的账户里。** 你的账户只记 ETH 余额。“你有多少 USDC”记在 **USDC 合约的存储**里，大致是一张表：“地址 → 余额”。钱包显示的代币余额，是它去问了那个合约。这一点对理解 10.6 节的授权至关重要。
+
+<Flow
+  width={500} height={330}
+  caption="ETH 余额直接记在每个账户的 balance 字段里；代币余额记在代币合约自己的存储里（一张“地址 → 余额”的表），你的账户里并没有它。"
+  nodes={[
+    { id: "a", x: 0, y: 0, w: 220, label: "Alice 的账户（EOA）", sub: "nonce 37 · balance 0.5 ETH", tone: "def" },
+    { id: "u", x: 280, y: 0, w: 220, label: "USDC 合约账户", sub: "codeHash · storageRoot", tone: "accent" },
+    { id: "s", x: 280, y: 150, w: 220, label: "USDC 合约的存储", sub: "balanceOf 表" },
+    { id: "r1", x: 280, y: 270, w: 220, label: "Alice → 1,000 USDC", sub: "其中一行", tone: "muted" },
+    { id: "q", x: 0, y: 150, w: 220, label: "钱包问：Alice 有多少 USDC？", tone: "ghost" },
+  ]}
+  edges={[
+    { from: "u", to: "s", label: "storageRoot 指向" },
+    { from: "s", to: "r1" },
+    { from: "q", to: "u", dashed: true, label: "调用 balanceOf" },
+  ]}
+/>
+
+## 三种“nonce”，别搞混
+
+英文 nonce 本意是“只用一次的数”。本书已经遇到三个不同的 nonce：
+
+| 名字 | 在哪 | 是什么 | 要保密吗 |
+|---|---|---|---|
+| 签名随机数 $k$ | 第 6.4 节 | ECDSA 签名时用的一次性秘密随机数 | **必须保密**，泄露或重复就丢私钥 |
+| 挖矿 nonce | 第 8.2 节 | 区块头里矿工反复改的那个数 | 公开 |
+| 账户 nonce | 本节 | 这个账户已经发过几笔交易 | 公开 |
+
+第 7.7 节讲过账户 nonce 为什么必要：没有它，Bob 可以把“Alice 付 Bob 0.3 ETH”这笔签了名的交易**原样再广播一次**（重放）。有了它，每笔交易必须带上“下一个序号”：
+
+- Alice 的 nonce 是 37，那她的下一笔交易必须写 nonce = 37；
+- 这笔上链后，她的 nonce 变成 38；
+- 别人重放这笔交易，它写的还是 37，已经用过了，作废。
+
+钱包里“交易卡住了”“加速”“取消”，背后都是这个序号，10.5 节细讲。
+
+## 几亿个账户，怎样变成 32 字节
+
+全网每个节点都存着世界状态。可怎样确认“我存的这份和你存的一样”？把几亿个账户一一对比显然不现实。
+
+办法和第 3 章一样：**用哈希做指纹**。以太坊把所有账户放进一棵树，树根的哈希叫**状态根**（stateRoot），写进每个区块头。两个节点只要比一比这 32 字节，就知道整个世界状态是否完全一致。
+
+这棵树叫 **Merkle Patricia 树**（Merkle Patricia Trie，MPT）。大白话：**像查字典一样按地址分叉的 Merkle 树**。
+
+- 以第 3.6 节的 Merkle 树为基础：每个节点的哈希由它下面的内容决定，底下改一个字，根就变；
+- 不同的是，它按“键”的十六进制字符一层层分叉（每层最多 16 个分支），像字典先按首字母、再按第二个字母分页。账户的键是地址的 Keccak-256 哈希；
+- 好处：查某个账户、改某个账户，都只需要走一条从根到叶的路径，路径上的节点重新算哈希，其余部分原样不动。
+
+<Flow
+  width={460} height={520}
+  caption="状态根往下按地址哈希的十六进制字符分叉，一直走到某个账户的叶子；叶子里存着四个字段；如果是合约，它的 storageRoot 又是另一棵同样结构的“存储树”的根。改任何一个存储槽，沿路的哈希一直变到区块头里的状态根。"
+  nodes={[
+    { id: "h", x: 120, y: 0, w: 220, label: "区块头", sub: "stateRoot（32 字节）", tone: "accent" },
+    { id: "b1", x: 120, y: 100, w: 220, label: "分支节点", sub: "按第 1 个十六进制字符分 16 路" },
+    { id: "b2", x: 120, y: 200, w: 220, label: "分支节点", sub: "按第 2 个字符……" },
+    { id: "lf", x: 120, y: 300, w: 220, label: "账户叶子", sub: "四个字段（见上表）", tone: "def" },
+    { id: "sr", x: 120, y: 410, w: 220, label: "存储树", sub: "槽号 → 32 字节的值", tone: "def" },
+    { id: "o", x: 370, y: 110, w: 90, label: "其余\n15 路", tone: "ghost" },
+  ]}
+  edges={[
+    { from: "h", to: "b1" },
+    { from: "b1", to: "b2" },
+    { from: "b2", to: "lf" },
+    { from: "lf", to: "sr", label: "storageRoot" },
+    { from: "b1", to: "o", dashed: true },
+  ]}
+/>
+
+**有多深？** 每层分 16 路，$n$ 个账户大约需要 $\log_{16} n$ 层。以 10 亿个账户为例：
+
+$$
+\log_{16}\left(10^{9}\right) = \frac{\ln 10^{9}}{\ln 16} \approx \frac{20.7}{2.77} \approx 7.5 ,
+$$
+
+也就是大约 8 层。改一个账户只要重算这一条路径上的几个节点。
+
+每个区块头里其实有**三个根**：
+
+- **stateRoot**：执行完这个区块后的世界状态；
+- **transactionsRoot**：这个区块里所有交易；
+- **receiptsRoot**：所有交易的回执（成功与否、日志，10.5 节）。
+
+轻钱包可以只下载区块头，再请全节点给一条“从根到某账户的路径”作为证明（就像第 3.6 节的 Merkle 证明），自己验证某个账户的余额。
+
+<Box kind="asof" date="2026-12" source="EIP-7864（Draft）；ethereum.org “Verkle trees”">
+
+MPT 的证明比较大（每层要带上最多 15 个兄弟的哈希），不利于“无状态客户端”（不存完整状态、只靠证明验证区块的节点）。研究方向曾是 Verkle 树（EIP-6800），后来转向一种更简单的**二进制树**（EIP-7864，每层只分 2 路）。截至 2026-12，EIP-7864 仍是草案，没有排进任何一次升级。
+
+</Box>
+
+## 自测
+
+**1.** 你钱包里显示有 1000 USDC 和 0.5 ETH。这两个数分别存在哪里？
+
+<Reveal>
+
+0.5 ETH 存在你自己账户的 balance 字段里。1000 USDC 存在 USDC 合约的存储里，是它那张“地址 → 余额”表中你的那一行。你的账户本身并不知道你有 USDC，钱包是去问了 USDC 合约。
+
+</Reveal>
+
+**2.** Alice 的账户 nonce 现在是 12。她同时发出两笔交易，nonce 都写 12。会发生什么？
+
+<Reveal>
+
+最多只有一笔能上链。先被打包的那笔执行后，Alice 的 nonce 变成 13，另一笔的 nonce 12 就作废了。钱包的“加速”和“取消”正是利用这一点：用同一个 nonce 发一笔手续费更高的新交易，去顶替旧的那笔（10.5 节）。
+
+</Reveal>
+
+**3.** 为什么全网节点只比较 32 字节的状态根，就能确认几亿个账户都一样？
+
+<Reveal>
+
+状态根是整棵状态树的哈希，树里任何一个账户、任何一个存储槽变了，路径上的哈希都会跟着变，一直变到根。哈希抗碰撞（第 3 章），找不到两份不同的状态却有相同的根，所以根相同就等于状态相同。
+
+</Reveal>
+
+<Box kind="summary">
+
+以太坊账户分两种：私钥控制、能发起交易的 EOA，和代码控制、只能被调用的合约账户；每个账户只有 nonce、balance、codeHash、storageRoot 四个字段，代币余额其实记在代币合约的存储里；账户 nonce 是公开的交易序号，用来防重放；所有账户放进一棵按地址哈希分叉的 Merkle Patricia 树，树根（状态根）写进区块头，32 字节就代表整个世界状态。
+
+</Box>
+
+## 来源与延伸阅读
+
+- ethereum.org，“Ethereum accounts”：[ethereum.org/en/developers/docs/accounts/](https://ethereum.org/en/developers/docs/accounts/)
+- ethereum.org，“Merkle Patricia Trie”：[ethereum.org/en/developers/docs/data-structures-and-encoding/patricia-merkle-trie/](https://ethereum.org/en/developers/docs/data-structures-and-encoding/patricia-merkle-trie/)
+- EIP-1014，“Skinny CREATE2”：[eips.ethereum.org/EIPS/eip-1014](https://eips.ethereum.org/EIPS/eip-1014)
+- EIP-7864，“Ethereum state using a unified binary tree”（草案）：[eips.ethereum.org/EIPS/eip-7864](https://eips.ethereum.org/EIPS/eip-7864)；ethereum.org，“Verkle trees”：[ethereum.org/en/roadmap/verkle-trees/](https://ethereum.org/en/roadmap/verkle-trees/)

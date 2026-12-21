@@ -1,0 +1,231 @@
+---
+title: 10.4　Gas 与手续费
+description: 没人能提前判断一段程序会不会死循环，所以以太坊按步数收费：每条指令有固定的 gas 用量，交易给出 gas 上限和每单位 gas 的价格。2021 年的 EIP-1559 让每个区块有一个自动调整的 base fee：比目标满就涨、比目标空就跌，每块最多 ±12.5%，base fee 被销毁，小费给出块者。钱包里的 Max fee 和 Priority fee 就是这样来的。
+sidebar:
+  label: 10.4　Gas 与手续费
+  order: 4
+---
+import Box from "~/components/Box.astro";
+import Reveal from "~/components/Reveal.astro";
+import Widget from "~/components/Widget.astro";
+import Flow from "~/components/diagram/Flow.astro";
+import BaseFeeSim from "~/widgets/basefee/BaseFeeSim.svelte";
+
+## 为什么必须收费
+
+以太坊允许循环。那有人写个死循环发上链怎么办？能不能让节点先检查一下“这段程序会不会停”？
+
+不能。计算机科学里有个著名结论叫**停机问题**（halting problem）：**不存在一个通用的方法，能对任意程序判断它会不会停下来。** 这不是“现在还没想出来”，而是 1936 年图灵就证明了的“不可能”。
+
+所以以太坊换了个思路：**不判断，只计价。** 像出租车打表：
+
+- 每条指令有一个固定的价格，单位叫 **gas**；
+- 每笔交易事先说好“最多跑多少 gas”（gas limit）；
+- 跑到上限还没完，就强行停下，前面做的改动全部撤销，**但 gas 照扣**。
+
+死循环最多烧光发起人自己的钱，不会卡住全网。收费还有第二个作用：**给稀缺资源定价**。区块空间有限，谁更需要谁多付钱；写存储要全网永久保存，就应当更贵。
+
+## gas 用量 × gas 价格
+
+一笔交易的手续费由两个数相乘：
+
+$$
+\text{手续费} = \text{用掉的 gas} \times \text{每单位 gas 的价格} .
+$$
+
+- **gas 用量**由“做了什么”决定，和市场无关。最简单的 ETH 转账永远是 21,000 gas。
+- **gas 价格**由市场决定，单位通常是 **gwei**：$1\ \text{gwei} = 10^{-9}\ \text{ETH}$。
+
+**例子。** 一笔 ETH 转账，每单位 gas 付 1.1 gwei：
+
+$$
+\begin{aligned}
+21{,}000 \times 1.1\ \text{gwei} &= 23{,}100\ \text{gwei} \\
+&= 0.0000231\ \text{ETH}.
+\end{aligned}
+$$
+
+假设 ETH 价格是 3000 美元，约合 $0.0000231 \times 3000 \approx 0.07$ 美元。
+
+常见操作的 gas 用量（截至 2026-12 主网规则）：
+
+| 操作 | gas | 说明 |
+|---|---|---|
+| ADD（加法） | 3 | 纯计算，极便宜 |
+| MUL（乘法） | 5 | |
+| SLOAD 读存储 | 2,100（冷）/ 100（热） | 这笔交易里第一次读某个槽算“冷” |
+| SSTORE 写存储，0 → 非 0 | 20,000（冷槽再加 2,100） | 全网要永久多存一个槽 |
+| SSTORE 写存储，非 0 → 非 0 | 2,900（冷槽再加 2,100） | 槽已存在，只改值 |
+| 每笔交易的基础费 | 21,000 | 验签名、改两个余额、改 nonce |
+| 调用数据，每个非零字节 | 16 | 每个零字节 4；Pectra 起（EIP-7623），以调用数据为主的交易按更高的下限收：非零字节 40、零字节 10 |
+
+新写一个存储槽（20,000）大约是一次加法（3）的 6,700 倍。这就是为什么 10.3 节的计数器，大部分钱都花在 SSTORE 上。
+
+<Box kind="pitfall" title="gas limit 有三层，别搞混">
+
+- **交易的 gas limit**：你这笔交易最多用多少。钱包会先模拟一遍、自动估一个数。没用完的部分不收钱。
+- **单笔交易的协议上限**：$2^{24} = 16{,}777{,}216$ gas（2025-12 Fusaka 升级的 EIP-7825），防止一笔交易独占整个区块。
+- **区块的 gas 上限**：一个区块里所有交易加起来最多用多少。截至 2026-12 主网是 6000 万。它不是硬分叉写死的，而是由验证者投票微调：每个区块最多比上一块变动约 1/1024（2025 年就这样从 3000 万逐步提到了 6000 万）。
+
+</Box>
+
+## EIP-1559：自动调价的 base fee
+
+2021 年 8 月以前，以太坊的手续费是一场**盲拍**：每个人自己报一个 gas 价格，出块者挑出价高的。结果是大家经常乱报：怕挤不进去就报高，事后发现多付了好几倍。
+
+2021-08-05 的 London 升级引入了 **EIP-1559**，把价格拆成两部分：
+
+<Box kind="definition" title="base fee 与 priority fee">
+
+- **base fee（基础费）**：每个区块一个，由协议根据上一个区块有多满**自动算出来**，所有人一样。这部分**被销毁**（直接从 ETH 总量里消失），谁也拿不到。
+- **priority fee（小费）**：你自愿给出块者的额外费用，用来插队。
+
+每单位 gas 实付 = base fee + 小费。
+
+</Box>
+
+### base fee 怎么调
+
+每个区块有一个 **gas 目标**，等于区块上限的一半（截至 2026-12 是 3000 万）。规则一句话：**上一块比目标满，base fee 就涨；比目标空，就跌；最多 ±12.5%。**
+
+$$
+b_{\text{下一块}} = b \times \left(1 + \frac{1}{8} \cdot \frac{g - g^{*}}{g^{*}}\right) .
+$$
+
+这里 $b$ 是这一块的 base fee，$g$ 是这一块实际用掉的 gas，$g^{*}$ 是目标（上限的一半）。$g$ 在 0 到 $2g^{*}$ 之间，所以括号里在 $1 - \tfrac18$ 到 $1 + \tfrac18$ 之间。
+
+带数字算一遍（$b$ = 1 gwei，上限 6000 万，目标 3000 万）：
+
+| 这一块装了多满 | $g$ | 下一块 base fee |
+|---|---|---|
+| 100%（装满） | 6000 万 | $1 \times (1 + \tfrac18) = 1.125$ gwei |
+| 75% | 4500 万 | $1 \times (1 + \tfrac18 \cdot \tfrac12) = 1.0625$ gwei |
+| 50%（正好目标） | 3000 万 | 1 gwei（不变） |
+| 0%（空块） | 0 | $1 \times (1 - \tfrac18) = 0.875$ gwei |
+
+### 连续满块：指数上涨
+
+如果大家疯狂抢区块空间（比如热门 NFT 开卖），每个块都装满，base fee 每块乘以 1.125：
+
+| 连续满块数 | 大约用时 | base fee 变成原来的 |
+|---|---|---|
+| 5 | 1 分钟 | $1.125^{5} \approx 1.80$ 倍 |
+| 10 | 2 分钟 | $1.125^{10} \approx 3.25$ 倍 |
+| 20 | 4 分钟 | $1.125^{20} \approx 10.5$ 倍 |
+
+几分钟就能涨十倍，直到有足够多的人嫌贵、不发交易，区块不再装满。反过来，连续 5 个空块就能让它跌掉约一半（$0.875^{5} \approx 0.51$）。
+
+这是一个**负反馈**：价格高了需求下降、价格低了需求上升，让区块平均装到一半左右。
+
+<Widget title="EIP-1559 base fee 模拟器" desc="拖动滑块设定下一个区块装多满，点“出一个块”；或用预设一次出 20 块。看 base fee 怎样逐块变化、销毁了多少 ETH、出块者拿到多少小费。下方可以输入钱包里的 Max fee 和 Priority fee，看按当前 base fee 实际怎么扣钱。区块上限按 6000 万（截至 2026-12）。">
+  <BaseFeeSim client:visible />
+</Widget>
+
+<Box kind="math" title="规范里的整数运算">
+
+EIP-1559 规范里全部是整数（单位 wei），除法向下取整：
+
+- 用量 $>$ 目标：涨幅 $= \max\!\left(\left\lfloor \left\lfloor \dfrac{b\,(g - g^{*})}{g^{*}} \right\rfloor \Big/ 8 \right\rfloor,\ 1\right)$，至少涨 1 wei；
+- 用量 $<$ 目标：跌幅 $= \left\lfloor \left\lfloor \dfrac{b\,(g^{*} - g)}{g^{*}} \right\rfloor \Big/ 8 \right\rfloor$。
+
+一个有趣的推论：base fee 降到 7 wei 时，空块的跌幅是 $\lfloor 7/8 \rfloor = 0$，再也降不下去了。所以 base fee 永远不会到 0。模拟器用的就是这套整数公式（把起始 base fee 设成 0.000000008 再连出空块试试）。
+
+</Box>
+
+## 钱包里的 Max fee 和 Priority fee
+
+你在 MetaMask 里点“高级”看到的两个数，就是 EIP-1559 交易（type 2）的两个字段：
+
+- **Max priority fee（小费上限）**：你最多愿意给出块者多少；
+- **Max fee（总价上限）**：每单位 gas 你最多付多少，base fee 加小费都算在里面。
+
+实际每单位 gas 付的是：
+
+$$
+\text{实付} = \min\big(\text{Max fee},\ \text{base fee} + \text{小费上限}\big) .
+$$
+
+**例子。** base fee = 1 gwei，你设 Max fee = 2 gwei、小费上限 = 0.1 gwei：
+
+- 实付 $= \min(2,\ 1 + 0.1) = 1.1$ gwei；
+- 其中 1 gwei 被销毁，0.1 gwei 给出块者；
+- 剩下的 $2 - 1.1 = 0.9$ gwei **根本不会被扣**，Max fee 只是一个“封顶价”。
+
+如果 base fee 涨到了 2.5 gwei，超过你的 Max fee 2 gwei，这笔交易就进不了区块，只能在内存池里等 base fee 降回来。
+
+<Box kind="intuition" title="为什么钱包常把 Max fee 设成 base fee 的两倍左右">
+
+$1.125^{6} \approx 2.03$。Max fee 设成当前 base fee 的约两倍，即使接下来连续 6 个区块都装满（约 72 秒），你的交易依然出得起价。反正多设的部分不会被扣，留点余量不亏。
+
+</Box>
+
+## 钱去了哪里
+
+<Flow
+  width={460} height={300}
+  caption="每单位 gas 的实付价格拆成两部分：base fee 乘以用掉的 gas 被销毁；小费乘以用掉的 gas 给本块的出块者。没用完的 gas、低于 Max fee 的差价都不扣。"
+  nodes={[
+    { id: "u", x: 130, y: 0, w: 200, label: "你付的手续费", sub: "gas 用量 × 实付价格", tone: "accent" },
+    { id: "b", x: 0, y: 140, w: 200, label: "base fee × gas", sub: "销毁：ETH 总量减少", tone: "warn" },
+    { id: "t", x: 260, y: 140, w: 200, label: "小费 × gas", sub: "给出块者", tone: "def" },
+    { id: "s", x: 0, y: 244, w: 200, label: "ETH 是否通缩", sub: "看销毁 vs 新发行（第 11 章）", tone: "ghost" },
+  ]}
+  edges={[
+    { from: "u", to: "b" },
+    { from: "u", to: "t" },
+    { from: "b", to: "s", dashed: true },
+  ]}
+/>
+
+销毁让 ETH 的总量和链的使用量挂上了钩：用的人多、base fee 高，销毁就多。至于销毁能不能抵消质押产生的新 ETH，要看 base fee 的水平，第 11 章算这笔账。
+
+<Box kind="asof" date="2026-12" source="以太坊基金会 Fusaka 公告；本书用公共以太坊 RPC 节点抽样（区块的 baseFeePerGas，2026-11-30 至 12-21 每小时 1 块，共 504 块）；ethereum.org Glamsterdam 页面">
+
+- 主网区块 gas 上限约 6000 万，目标 3000 万。
+- base fee 多数时候远低于 1 gwei。本书用公共节点抽样（2026-11-30 至 12-21，每小时取一个区块，共 504 个）：中位数约 0.12 gwei，一半的样本在约 0.07–0.29 gwei 之间；约 9% 超过 1 gwei；12 月初有过几十 gwei、最高两百多 gwei 的短暂尖峰。按 0.12 gwei 算，一笔 ETH 转账约 $21{,}000 \times 0.12 \approx 2{,}520$ gwei ≈ 0.0000025 ETH。实时数值可查 Etherscan Gas Tracker。
+- 计划中的 Glamsterdam 升级会提高新建状态和读状态的 gas 价格（EIP-8037、EIP-8038），并改变每笔交易基础费的算法（EIP-2780：普通 ETH 转账到已有账户仍是 21,000，转给一个新账户则要另付约 18 万的“新建状态”费用）。截至 2026-12 这些尚未在主网生效。
+- 客户端团队提议在它之后把验证者默认投票的 gas **上限**目标设为 2 亿（每块最多调约 1/1024，逐步上调，不是硬分叉写死）；截至 2026-12，Lodestar 已合并这一默认值，Prysm、Teku 等仍在评审中。
+
+</Box>
+
+L2 往主网提交数据用的是另一个独立的收费市场（blob fee，2024 年 Dencun 引入），规则和 base fee 相似，第 13 章再讲。
+
+## 自测
+
+**1.** base fee 是 2 gwei，这一块用了 4500 万 gas（上限 6000 万）。下一块的 base fee 是多少？
+
+<Reveal>
+
+目标 3000 万，$\dfrac{g - g^{*}}{g^{*}} = \dfrac{1500\text{ 万}}{3000\text{ 万}} = 0.5$，所以 $2 \times (1 + \tfrac18 \times 0.5) = 2 \times 1.0625 = 2.125$ gwei。
+
+</Reveal>
+
+**2.** base fee 是 3 gwei，你设 Max fee = 3.05 gwei，小费上限 0.2 gwei。每单位 gas 实付多少？出块者拿到多少？
+
+<Reveal>
+
+$\min(3.05,\ 3 + 0.2) = 3.05$ gwei。其中 3 gwei 销毁，出块者只拿到 $3.05 - 3 = 0.05$ gwei（小费被 Max fee 压缩了）。如果下一块 base fee 涨过 3.05，这笔交易就暂时进不了区块。
+
+</Reveal>
+
+**3.** 一笔调用合约的交易，gas limit 设了 200,000，执行到一半失败了，用了 80,000。手续费按多少 gas 算？如果是 gas 用光（out of gas）呢？
+
+<Reveal>
+
+如果是合约主动失败（REVERT，比如 `require` 不满足），按实际用掉的 80,000 gas 算，剩下的 120,000 不收。如果是 gas 用光，就是 200,000 全部扣掉。两种情况下，执行中做的改动都会撤销（10.5 节）。
+
+</Reveal>
+
+<Box kind="summary">
+
+没人能事先判断程序会不会停，所以以太坊按 gas 计价：手续费 = gas 用量 × 每单位 gas 价格，写存储远比计算贵；EIP-1559（2021 年 London）让 base fee 按上一块的满载程度自动调整（目标是上限一半，每块最多 ±12.5%，连续满块时指数上涨），base fee 被销毁、小费给出块者；钱包里的 Max fee 是封顶价，实付 = min(Max fee, base fee + 小费)。截至 2026-12 区块上限约 6000 万 gas，base fee 多数时候低于 1 gwei。
+
+</Box>
+
+## 来源与延伸阅读
+
+- EIP-1559，“Fee market change for ETH 1.0 chain”（含整数公式）：[eips.ethereum.org/EIPS/eip-1559](https://eips.ethereum.org/EIPS/eip-1559)
+- ethereum.org，“Gas and fees”：[ethereum.org/en/developers/docs/gas/](https://ethereum.org/en/developers/docs/gas/)
+- 以太坊基金会博客，Fusaka 主网公告（EIP-7825、EIP-7935）：[blog.ethereum.org/2025/11/06/fusaka-mainnet-announcement](https://blog.ethereum.org/2025/11/06/fusaka-mainnet-announcement)
+- Etherscan Gas Tracker（实时 gas 价格）：[etherscan.io/gastracker](https://etherscan.io/gastracker)。本书 base fee 数字为自行抽样，方法见正文。
+- ethereum.org，Glamsterdam（EIP-8037、EIP-8038、EIP-2780 与 gas 上限计划）：[ethereum.org/en/roadmap/glamsterdam/](https://ethereum.org/en/roadmap/glamsterdam/)
