@@ -5,8 +5,67 @@ sidebar:
   order: 0
 ---
 import BlockHeader from "~/components/BlockHeader.astro";
-import { Aside } from "@astrojs/starlight/components";
+import Flow from "~/components/diagram/Flow.astro";
+import Box from "~/components/Box.astro";
 
 <BlockHeader height={7} />
 
-<Aside type="note" title="写作中">本章正在编写，敬请期待。</Aside>
+钱包里那个“余额”，在比特币的账本上**根本不存在**。链上记的是一张张大小不一的“钞票”，每张都上了一把锁。你的余额，是钱包把你能打开的那些钞票加起来算出来的。
+
+这一章把一笔比特币交易拆开来看：
+
+1. **钱存在哪里**：一张张叫 UTXO 的“钞票”；付钱就是把旧钞票换成新钞票，多出来的找零给自己，剩下的差额就是手续费。
+2. **交易长什么样**：输入、输出、锁定脚本，以及交易 ID 是怎么来的。
+3. **锁是怎么开的**：一台极简的“栈机器”逐条执行脚本，你可以在组件里一步步看。
+4. **钱包里看到的那些东西**：为什么 `bc1q…` 地址手续费便宜、为什么交易会“未确认”、“加速交易”到底做了什么、为什么同一笔钱花不了两次。
+
+如果你用过比特币钱包，这一章会把你见过的每一个按钮背后的原理讲清楚。
+
+## 本章地图
+
+<Flow
+  width={500} height={540}
+  caption="7.1 是核心概念；7.2–7.4 把一笔交易从外到内拆开；7.5–7.6 看交易发出去以后在网络里经历了什么；7.7 回头和以太坊比较。"
+  nodes={[
+    { id: "s1", x: 150, y: 0, w: 200, label: "7.1 没有余额，只有钞票", sub: "UTXO、找零、手续费", tone: "accent" },
+    { id: "s2", x: 0, y: 115, w: 200, label: "7.2 交易长什么样", sub: "输入、输出、交易 ID", tone: "def" },
+    { id: "s3", x: 300, y: 115, w: 200, label: "7.3 比特币脚本", sub: "锁和钥匙怎么配对", tone: "def" },
+    { id: "s4", x: 150, y: 230, w: 200, label: "7.4 SegWit 与 Taproot", sub: "见证、weight、vB", tone: "def" },
+    { id: "s5", x: 0, y: 350, w: 200, label: "7.5 内存池与手续费", sub: "未确认、RBF、CPFP" },
+    { id: "s6", x: 300, y: 350, w: 200, label: "7.6 双花为什么被拦住", sub: "UTXO 集合", tone: "warn" },
+    { id: "s7", x: 150, y: 470, w: 200, label: "7.7 UTXO 与账户模型", sub: "隐私、粉尘、以太坊", tone: "muted" },
+  ]}
+  edges={[
+    { from: "s1", to: "s2" },
+    { from: "s1", to: "s3" },
+    { from: "s2", to: "s4" },
+    { from: "s3", to: "s4" },
+    { from: "s4", to: "s5" },
+    { from: "s4", to: "s6" },
+    { from: "s5", to: "s7" },
+    { from: "s6", to: "s7" },
+  ]}
+/>
+
+## 本章各节
+
+1. [没有余额，只有一张张“钞票”](01-no-balance/)：UTXO 是什么，交易怎样消耗旧钞票、产生新钞票，找零和手续费（含组件 **UTXO 钱包模拟器**）
+2. [一笔交易长什么样](02-anatomy/)：版本、输入、输出、锁定时间；交易 ID 是什么的哈希；聪（satoshi）
+3. [比特币脚本：锁和钥匙](03-script/)：栈机器逐步执行 P2PKH，P2SH 多签，为什么故意不图灵完备，OP_RETURN 存数据的争议（含组件 **脚本单步执行**）
+4. [SegWit 与 Taproot 的交易](04-segwit-taproot/)：见证为什么单独放，weight 与 vB，Taproot 的两条花钱路径（含组件 **交易大小计算器**）
+5. [内存池与手续费市场](05-mempool-fees/)：交易发出后去了哪里，矿工怎样挑交易，“未确认”与“加速”（RBF、CPFP）
+6. [双花为什么被拦住](06-double-spend/)：节点怎样用 UTXO 集合检查每一笔钱，为什么要等确认
+7. [UTXO 模型与账户模型](07-utxo-vs-account/)：和以太坊的对比、找零暴露的隐私、粉尘
+
+<Box kind="intuition" title="本章的金额">
+
+本章所有金额、交易、人名都是虚构的，不对应链上任何真实的交易或地址。金额大多用**聪**（satoshi，1 BTC = 1 亿聪）写，这也是钱包和区块浏览器里算手续费的单位。
+
+</Box>
+
+## 前置知识
+
+- [第 1 章](../01-why-blockchain/)：[双花问题](../01-why-blockchain/02-double-spending/)（7.6 节会给出比特币的具体答案）。
+- [第 3 章](../03-hashes-merkle/)：[SHA-256](../03-hashes-merkle/04-inside-sha256/) 与哈希的单向性（交易 ID、HASH160）。
+- [第 5 章](../05-keys-addresses-wallets/)：[比特币的四种地址](../05-keys-addresses-wallets/02-bitcoin-address-types/)（地址就是锁的简写）。
+- [第 6 章](../06-signatures/)：[签名是什么](../06-signatures/01-what-signatures-solve/)，以及[签名可塑性](../06-signatures/06-across-chains/)（7.4 节会讲 SegWit 怎样修好它）。

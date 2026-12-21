@@ -1,0 +1,224 @@
+---
+title: 7.4　SegWit 与 Taproot 的交易
+description: SegWit（2017）把签名等解锁数据挪到交易之外的“见证”区，交易 ID 不再包含签名，修好了可塑性；同时引入 weight：非见证字节每字节算 4、见证字节每字节算 1，区块上限 4,000,000 WU，1 vB = 4 WU。所以 bc1q… 交易比 1… 便宜约四成。Taproot（2021）的输出直接放一把调整过的公钥：平时只用一个 64 字节签名花钱（key path），需要时才揭开一条备用脚本（script path）。
+sidebar:
+  label: 7.4　SegWit 与 Taproot
+  order: 4
+---
+import Box from "~/components/Box.astro";
+import Reveal from "~/components/Reveal.astro";
+import Widget from "~/components/Widget.astro";
+import Flow from "~/components/diagram/Flow.astro";
+import TxWeight from "~/widgets/txweight/TxWeight.svelte";
+
+用过比特币钱包的人大概都注意到：往 `bc1q…` 地址收的币，花起来手续费比 `1…` 地址的便宜。这一节解释为什么，顺便讲清楚钱包里那个单位 **vB** 是什么。
+
+## 问题：交易 ID 会被别人改掉
+
+第 6.6 节讲过**签名可塑性**：任何人拿到一个签名 $(r, s)$，不需要私钥就能把它改成 $(r, n - s)$，签名依然有效。
+
+麻烦在于，2017 年以前，交易 ID 是**整笔交易（含签名）**的哈希（7.2 节）；今天不走 SegWit 的旧式交易仍然如此。签名一改，交易 ID 就变了：
+
+- 付款的效果完全不变（钱还是付给同一个人）；
+- 但如果你的软件靠交易 ID 追踪付款，就会以为“那笔交易没成功”；
+- 更糟的是，如果你已经签好了一笔**花这笔交易输出**的后续交易，它的输入指向的是**旧的** ID，就再也用不了了。
+
+第三点让很多高级用法（比如闪电网络，需要预先签好一串互相引用的交易）无法安全实现。
+
+## SegWit：把签名放到“附页”里
+
+<Box kind="definition" title="隔离见证（Segregated Witness，SegWit）">
+
+把交易里的解锁数据（签名、公钥等，统称**见证**，witness）从输入里拿出来，放到交易末尾一个单独的区域。计算交易 ID 时**不包括**这块区域。
+
+</Box>
+
+类比：一份合同分成**正文**和**签字页**。合同编号只按正文算。有人把签字页上的签名描粗一点，合同编号不变，正文写的事情也不变。
+
+<Flow
+  width={600} height={210}
+  caption="SegWit 交易的两部分。txid 只对左边（非见证部分）做哈希，所以别人改动签名的写法不会改变 txid；wtxid 才包含见证。"
+  nodes={[
+    { id: "body", x: 0, y: 0, w: 280, h: 90, label: "非见证部分", sub: "版本、输入（指针）、输出、锁定时间", tone: "def" },
+    { id: "wit", x: 320, y: 0, w: 280, h: 90, label: "见证部分", sub: "每个输入的签名、公钥……", tone: "accent" },
+    { id: "txid", x: 0, y: 150, w: 280, label: "txid = 哈希(非见证部分)", tone: "def" },
+    { id: "wtxid", x: 320, y: 150, w: 280, label: "wtxid = 哈希(全部)", tone: "muted" },
+  ]}
+  edges={[
+    { from: "body", to: "txid" },
+    { from: "body", to: "wtxid" },
+    { from: "wit", to: "wtxid" },
+  ]}
+/>
+
+SegWit 于 **2017 年 8 月 24 日**在区块高度 **481,824** 激活。`bc1q…` 地址（P2WPKH，第 5.2 节）就是它带来的。
+
+花一个 P2WPKH 输出时：
+
+| | 写什么 |
+|---|---|
+| 锁定脚本 | `OP_0 ⟨20 字节的公钥哈希⟩` |
+| 解锁脚本 | 空 |
+| 见证 | `⟨签名⟩ ⟨公钥⟩` |
+
+节点看到“`OP_0` 加 20 字节”这个固定格式，就知道要按 P2PKH 的规则（7.3 节那 7 步）去核对见证里的签名和公钥。检查的内容没变，只是数据换了个地方放。
+
+<Box kind="math" title="SegWit 顺手修好的另外两件事">
+
+- **签名时把输入金额也签进去**（BIP-143）。以前签名不覆盖“这个输入值多少钱”，硬件钱包要确认手续费，得把整笔上一笔交易传进去核对；现在金额本身在签名里，改了签名就失效。
+- **验证不再越来越慢**。旧的签名规则下，交易越大，每个签名要哈希的数据也越多，总工作量随交易大小**平方**增长；新规则把它降成了线性。
+
+另外，SegWit 是一次**软分叉**：旧节点把 `OP_0 ⟨20 字节⟩` 这种输出看成“谁都能花”，但不会把遵守新规则的区块判为无效，所以不升级的节点也能继续跟着链走。
+
+</Box>
+
+## 第二件事：weight 和 vB
+
+SegWit 同时改了**区块大小**的算法。以前的规则是“区块不超过 1,000,000 字节”；SegWit 引入了 **weight**（重量），单位是 **WU**（weight unit，重量单位）：
+
+$$
+\text{weight} = \text{非见证字节数} \times 4 + \text{见证字节数} \times 1 .
+$$
+
+也就是说，见证区的每个字节只按 **四分之一** 计算。新规则是：
+
+$$
+\text{区块的 weight} \le 4{,}000{,}000 \text{ WU} .
+$$
+
+如果一个区块里全是老式交易（没有见证），weight 就是字节数 × 4，上限正好还是 1,000,000 字节，和旧规则一致。这也是旧节点不会觉得新区块“超大”的原因：它们看不到见证，看到的那部分永远不超过 1 MB。
+
+为了和以前“按字节”的习惯接轨，又定义了**虚拟字节**（virtual byte，vB）：
+
+$$
+1 \text{ vB} = 4 \text{ WU}, \qquad \text{交易的 vB} = \left\lceil \frac{\text{weight}}{4} \right\rceil .
+$$
+
+（$\lceil\ \rceil$ 表示向上取整。）**钱包里的“交易大小 141 vB”“费率 2 sat/vB”，说的就是这个单位。** 手续费 = vB × 费率。
+
+<Box kind="intuition" title="为什么见证可以打折">
+
+签名只在**验证那一刻**有用：节点验证完一笔交易，以后就不必再看它的签名，甚至可以不再保存旧数据（修剪节点会把整个旧区块删掉，只保留 UTXO 集合和最近的一部分区块）。
+
+而非见证部分里的**输出**会变成新的 UTXO，每个节点都得一直记着它，直到它被花掉（7.6 节）。这才是长期负担。打折让“花掉 UTXO”（主要是见证）相对便宜、“产生 UTXO”相对贵，鼓励大家把零散的 UTXO 合并起来。
+
+</Box>
+
+### 算一笔：1 个输入、2 个输出
+
+最常见的交易是“花一张钞票，付一笔款，找一次零”。逐个字段数字节（签名按常见的 72 字节估）：
+
+| 部分 | `1…` P2PKH | `bc1q…` P2WPKH |
+|---|---|---|
+| 版本 + 锁定时间 | 8 | 8 |
+| 输入、输出个数 | 2 | 2 |
+| SegWit 标记（见证区） | — | 2 |
+| 1 个输入（非见证） | 148 | 41 |
+| 1 个输入（见证） | — | 108 |
+| 2 个输出 | 68 | 62 |
+
+于是
+
+$$
+\begin{aligned}
+\text{P2PKH：}\ & 226 \times 4 = 904 \text{ WU} \\
+& = 226 \text{ vB}, \\
+\text{P2WPKH：}\ & 113 \times 4 + 110 = 562 \text{ WU} \\
+& = 140.5 \to 141 \text{ vB}.
+\end{aligned}
+$$
+
+同样一笔付款，`bc1q…` 只要 `1…` 的约 62%，**便宜约四成**。按 2 sat/vB 算，分别是 452 聪和 282 聪。
+
+两者的签名和公钥字节数其实差不多（P2WPKH 原始字节 223，P2PKH 226），省下的全是“见证打折”的功劳。
+
+<Widget title="交易大小计算器" desc="改输入、输出个数和费率，比较三种地址的交易大小与手续费。蓝色是非见证字节（每字节算 4 WU），橙色是见证字节（每字节只算 1 WU），虚线框是“如果见证也不打折”会有多长。">
+  <TxWeight client:visible />
+</Widget>
+
+可以试试：
+
+- 把输入改成 10 个：每多一个输入，P2PKH 多 148 vB，P2WPKH 多 68 vB，P2TR 只多 57.5 vB。10 进 2 出时三者是 1,558、753、672 vB。**输入多的交易（比如合并零钱）最能体现差别。**
+- 输入 1 个、输出改成 20 个：这时 P2TR 反而最贵（928 vB，比 P2PKH 的 838 vB 还多），因为它的每个输出比 P2WPKH 多 12 字节，比 P2PKH 多 9 字节，而输出不享受见证折扣。
+- 输入 0 个或 101 个、费率 0：看中文提示。
+
+## Taproot：平时像单签，需要时才揭开备用方案
+
+**Taproot** 于 **2021 年 11 月 14 日**在区块高度 **709,632** 激活，带来了 `bc1p…` 地址（P2TR）和 Schnorr 签名（第 6.5 节）。
+
+第 5.2 节讲过，P2TR 的锁里直接放一把**调整过的公钥** $Q$：
+
+| | 写什么 |
+|---|---|
+| 锁定脚本 | `OP_1 ⟨32 字节的公钥 Q⟩` |
+
+这把锁有**两种开法**：
+
+<Flow
+  width={600} height={300}
+  caption="Taproot 的两条花钱路径。绝大多数时候走左边：只出示一个签名，外人看不出背后有没有备用方案。只有主钥匙用不了时，才走右边，揭开其中一条备用脚本。"
+  nodes={[
+    { id: "q", x: 200, y: 0, w: 200, label: "输出：公钥 Q", sub: "bc1p… 地址", tone: "accent" },
+    { id: "k", x: 0, y: 130, w: 260, label: "key path（主钥匙）", sub: "见证：一个 64 字节签名", tone: "def" },
+    { id: "s", x: 340, y: 130, w: 260, label: "script path（备用方案）", sub: "见证：脚本 + 它的输入 + 证明", tone: "muted" },
+    { id: "k2", x: 0, y: 235, w: 260, label: "最小、最便宜", sub: "多签聚合后也一样（6.5 节）" },
+    { id: "s2", x: 340, y: 235, w: 260, label: "只揭开用到的那一条", sub: "其他备用方案永远不公开" },
+  ]}
+  edges={[
+    { from: "q", to: "k" },
+    { from: "q", to: "s" },
+    { from: "k", to: "k2" },
+    { from: "s", to: "s2" },
+  ]}
+/>
+
+- **key path（主钥匙路径）**：见证里只有一个 64 字节的 Schnorr 签名。这是 P2TR 最常见的用法，输入只要 57.5 vB，比 P2WPKH 的 68 vB 还小。如果背后是几个人的多签，用 MuSig2 把签名聚合成一个（第 6.5 节），链上看起来和单签**一模一样**。
+- **script path（备用脚本路径）**：事先可以准备好几条备用方案，比如“一年后，Bob 一个人也能花”“三把备用钥匙里任意两把”。它们被组织成一棵 Merkle 树（第 3.6 节），树根揉进了 $Q$。花钱时只需揭开**用到的那一条**脚本，外加一条 Merkle 证明，说明“这条确实在树里”。
+
+这种“只揭开用到的分支”的结构叫 **MAST**（Merkelized Alternative Script Trees）。一句话直觉：**保险柜有一把主钥匙，另外附了几个密封信封，每个信封里是一种备用开法；平时用主钥匙，没人知道有几个信封；万一要用信封，也只拆开一个。**
+
+<Box kind="pitfall" title="见证打折的副作用：铭文">
+
+Taproot 的 script path 对脚本长度限制很宽，见证数据又打四折。2023 年起，有人把图片、文字等数据塞进 script path 的见证里，叫“铭文”（inscriptions，Ordinals 协议）。这让链上数据存储变得相对便宜，也是 7.3 节 OP_RETURN 争论的背景之一。
+
+</Box>
+
+## 自测
+
+**1.** 一笔交易有 200 个非见证字节、100 个见证字节。它的 weight 和 vB 各是多少？按 3 sat/vB 要付多少手续费？
+
+<Reveal>
+
+weight $= 200 \times 4 + 100 = 900$ WU；vB $= 900 / 4 = 225$；手续费 $= 225 \times 3 = 675$ 聪。
+
+</Reveal>
+
+**2.** SegWit 为什么能让“改签名就改交易 ID”的问题消失？
+
+<Reveal>
+
+因为签名被挪到了见证区，而 txid 只对非见证部分做哈希。别人把 $(r, s)$ 改成 $(r, n - s)$，改动的只是见证，txid 不变；后续交易里引用这个 txid 的输入依然有效。
+
+</Reveal>
+
+**3.** 花一个 P2TR 输出比花一个 P2WPKH 输出便宜（57.5 vB 对 68 vB），可在组件里“1 个输入、2 个输出”时 P2TR 交易反而大一点（154 vB 对 141 vB）。为什么？
+
+<Reveal>
+
+因为 P2TR 的**输出**更大：锁里放的是 32 字节的公钥，而 P2WPKH 放的是 20 字节的哈希，每个输出多 12 字节（43 对 31）。两个输出多出 24 vB，超过了输入省下的 10.5 vB。输入越多、输出越少，P2TR 越划算。
+
+</Reveal>
+
+<Box kind="summary">
+
+SegWit（2017-08-24，区块 481,824）把签名等解锁数据挪进不计入 txid 的见证区，修好了交易 ID 可塑性；weight = 非见证字节 × 4 + 见证字节 × 1，区块上限 4,000,000 WU，1 vB = 4 WU，所以 1 进 2 出的 bc1q… 交易约 141 vB，比 1… 的 226 vB 便宜约四成；Taproot（2021-11-14，区块 709,632）平时只用一个 64 字节签名花钱，需要时才揭开一条备用脚本。
+
+</Box>
+
+## 来源与延伸阅读
+
+- BIP-141，“Segregated Witness (Consensus layer)”（weight 的定义与 4,000,000 上限）：[github.com/bitcoin/bips/blob/master/bip-0141.mediawiki](https://github.com/bitcoin/bips/blob/master/bip-0141.mediawiki)
+- BIP-143，“Transaction Signature Verification for Version 0 Witness Program”：[github.com/bitcoin/bips/blob/master/bip-0143.mediawiki](https://github.com/bitcoin/bips/blob/master/bip-0143.mediawiki)
+- BIP-341，“Taproot: SegWit version 1 spending rules”：[github.com/bitcoin/bips/blob/master/bip-0341.mediawiki](https://github.com/bitcoin/bips/blob/master/bip-0341.mediawiki)
+- Bitcoin Optech，“Transaction size calculator”：[bitcoinops.org/en/tools/calc-size/](https://bitcoinops.org/en/tools/calc-size/)
+- Bitcoin Core，“Segregated Witness Wallet Development Guide”：[bitcoincore.org/en/segwit_wallet_dev/](https://bitcoincore.org/en/segwit_wallet_dev/)
