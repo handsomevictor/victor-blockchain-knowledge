@@ -5,8 +5,42 @@ sidebar:
   order: 0
 ---
 import BlockHeader from "~/components/BlockHeader.astro";
-import { Aside } from "@astrojs/starlight/components";
+import Flow from "~/components/diagram/Flow.astro";
 
 <BlockHeader height={1} />
 
-<Aside type="note" title="写作中">本章正在编写，敬请期待。</Aside>
+你的钱，其实只是某个机构账本上的一行数字。只要有一个大家都信的记账者，“同一笔钱花两次”就不可能发生。
+
+这一章问：**如果没有这个记账者，还能防住吗？** 我们会看到，难点不在密码学，而在于让一群互相不信任的电脑对“谁先谁后”达成一致。区块链就是为这个问题给出的一套答案。
+
+## 本章地图
+
+<Flow
+  width={600} height={330}
+  caption="从“钱是什么”一路推到“区块链为什么长这样”。每一节都在回答上一节留下的问题。"
+  nodes={[
+    { id: "s1", x: 20, y: 20, w: 230, label: "1.1 钱就是一本账", sub: "记账者有权力，也有风险" },
+    { id: "s2", x: 350, y: 20, w: 230, label: "1.2 双花问题", sub: "数字的钱能复制，怎么办？", tone: "warn" },
+    { id: "s3", x: 350, y: 140, w: 230, label: "1.3 大家各记一本账", sub: "消息有先后 → 账本分裂" },
+    { id: "s4", x: 20, y: 140, w: 230, label: "1.4 拜占庭将军问题", sub: "叛徒少于 1/3 才能一致", tone: "def" },
+    { id: "s5", x: 160, y: 260, w: 280, label: "1.5 区块链的答案", sub: "公开账本 + 链 + 共识规则", tone: "accent" },
+  ]}
+  edges={[
+    { from: "s1", to: "s2", label: "去掉银行？" },
+    { from: "s2", to: "s3", label: "没有中心" },
+    { from: "s3", to: "s4", label: "还有人撒谎" },
+    { from: "s4", to: "s5" },
+  ]}
+/>
+
+## 本章各节
+
+1. [钱就是一本账](01-money-is-a-ledger/)：银行和支付宝在替你记账；记账者能冻结、会出错、可能倒闭
+2. [双花问题](02-double-spending/)：数字文件能无限复制，同一枚数字币怎么防止付给两个人
+3. [没有中心：大家各记一本账](03-many-ledgers/)：网络延迟让各节点看到的顺序不同，账本因此分裂（含**双花模拟器**）
+4. [拜占庭将军问题](04-byzantine-generals/)：有人撒谎时还能不能达成一致？为什么叛徒必须少于三分之一
+5. [区块链的答案](05-blockchain-answer/)：公开账本、链式结构、让作恶很贵的共识规则，以及全书哪一章讲哪一块
+
+## 前置知识
+
+不需要任何前置章节。会用手机转账就够了。

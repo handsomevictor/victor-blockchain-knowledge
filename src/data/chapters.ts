@@ -26,7 +26,7 @@ const c = (height: number, part: PartId, slug: string, title: string, question: 
 });
 
 export const chapters: Chapter[] = [
-  c(1, "foundations", "why-blockchain", "为什么需要区块链", "没有银行记账时，怎么防止同一笔钱被花两次？"),
+  { ...c(1, "foundations", "why-blockchain", "为什么需要区块链", "没有银行记账时，怎么防止同一笔钱被花两次？"), ready: true },
   c(2, "foundations", "math-toolbox", "数学工具箱：模运算、群与有限域", "为什么密码学里的数字都要“绕圈”计算？"),
   c(3, "foundations", "hashes-merkle", "哈希函数与 Merkle 树", "怎样给任意数据做一个无法伪造的指纹？"),
   c(4, "foundations", "elliptic-curves", "椭圆曲线", "为什么从私钥算公钥很容易，反过来却几乎不可能？"),
