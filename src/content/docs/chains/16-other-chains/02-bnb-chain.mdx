@@ -1,0 +1,149 @@
+---
+title: 16.2　BNB Chain：少数验证者换来的速度
+description: BNB Smart Chain（BSC）几乎照搬以太坊的 EVM，但把出块交给少数验证者：每天按质押选出 45 个活跃验证者，每轮由其中 21 个轮流出块。2025–2026 年三次硬分叉把出块间隔从 3 秒降到 0.45 秒，最终确认约 0.65 秒，最低 gas 价 0.05 gwei，一笔转账不到 1 美分。代价是集中：出块按人头算，8 个验证者不配合就能卡住快速最终性；2022 年跨链桥被盗时，验证者曾协调暂停全链。
+sidebar:
+  label: 16.2　BNB Chain
+  order: 2
+---
+import Box from "~/components/Box.astro";
+import Reveal from "~/components/Reveal.astro";
+import Flow from "~/components/diagram/Flow.astro";
+
+## 一句话：以太坊的“快速、便宜、少数人记账”版
+
+BNB Smart Chain（下文简称 **BSC**，常被统称为 BNB Chain）2020 年由币安推出。它的打法很直接：
+
+- **押注**：完全兼容 EVM（[10.3 节](../../10-ethereum/03-evm/)），以太坊上的合约、钱包、工具拿来就能用；再加上币安交易所直接充提，把大量用户带进来。
+- **牺牲**：去中心化。记账的人少，而且门槛高、名单短。
+
+BNB 代币本身是币安 2017 年发行的平台币，如今是 BSC 上付 gas 和质押用的代币。同一个“BNB Chain”品牌下还有 opBNB（基于 OP Stack 的 L2，[13.7 节](../../13-scaling-l2/07-l2-map/)那一类）和 Greenfield（存储网络），本节只讲主链 BSC。
+
+## 谁在记账：PoSA
+
+BSC 的共识叫 **PoSA**（Proof of Staked Authority，权益授权证明），引擎名叫 Parlia。它是 PoS 和“授权名单”的混合：
+
+<Flow
+  width={500} height={520}
+  caption="BSC 的记账流程（简化）。选举每天一次，按质押排名；出块按名单轮流，每人权重相同；快速最终性是另一层投票。"
+  nodes={[
+    { id: "s", x: 120, y: 0, w: 260, label: "BNB 持有人质押 / 委托", sub: "给自己选的验证者", tone: "muted" },
+    { id: "e", x: 120, y: 110, w: 260, label: "每天选举：前 45 名", sub: "21 个“内阁” + 24 个“候选”", tone: "def" },
+    { id: "p", x: 120, y: 220, w: 260, label: "每个 epoch 选 21 个出块", sub: "18 个内阁 + 3 个候选", tone: "accent" },
+    { id: "b", x: 120, y: 330, w: 260, label: "按名单轮流出块", sub: "每 0.45 秒一块，人人等权" },
+    { id: "f", x: 120, y: 440, w: 260, label: "快速最终性投票", sub: "连续两块各获 2/3 票 → 前一块最终", tone: "def" },
+  ]}
+  edges={[
+    { from: "s", to: "e" },
+    { from: "e", to: "p" },
+    { from: "p", to: "b" },
+    { from: "b", to: "f" },
+  ]}
+/>
+
+<Box kind="asof" date="2026-12" source="BNB Chain 文档“BSC Validator Overview”；本书抽样：BSC 公共 RPC 读取 StakeHub 系统合约的验证者列表与各自质押（2026-12-21）">
+
+- 每天 00:00 UTC 后按质押排名选出前 **45** 个活跃验证者：质押最多的 21 个叫“内阁”（Cabinet），其余 24 个叫“候选”（Candidate）。成为验证者要自押至少 2,000 BNB。
+- 每个 epoch 从内阁选 18 个、从候选选 3 个，这 **21 个**轮流出块。
+- **本书抽样**：链上共登记 56 个验证者；前 45 名合计质押约 **2,397 万 BNB**，其中前 21 名占约 **86%**，最大的一个约占 5.7%。
+
+</Box>
+
+注意一点：质押多少决定**能不能进名单**，进了名单之后**出块是轮流的、按人头算**。所以衡量“几个人能卡住这条链”，要数人头。21 个出块者里，快速最终性要 2/3 的票；只要 **8 个**（超过 1/3）不投票，就凑不够票。Chainspect 按“至少 33%”的口径给出 7（7/21 正好 1/3），这就是 16.8 节会讲的“口径差一点、数字差 1”。
+
+## 越来越快：三年的提速
+
+<Box kind="asof" date="2026-12" source="BNB Chain 博客：Lorentz、Maxwell、Fermi 硬分叉公告；“How BSC achieved sub-second finality”（2026-06-16）">
+
+| 时间 | 升级 | 出块间隔 | 最终确认（约） |
+|---|---|---|---|
+| 早期 | — | 3 秒 | 约 45 秒（等 15 块） |
+| 此后 | BEP-126 快速最终性 | 3 秒 | 2–3 秒 |
+| 2025-04-29 | Lorentz | 1.5 秒 | — |
+| 2025-06-30 | Maxwell | 0.75 秒 | — |
+| 2026-01-14 | Fermi（BEP-619、BEP-590） | **0.45 秒** | 约 0.9 秒 |
+| 2026-04-28 | Osaka/Mendel（BEP-648） | 0.45 秒 | **约 0.65 秒** |
+
+官方说法：最终确认从 45 秒到 0.65 秒，快了约 70 倍。截至 2026-12，出块仍是 0.45 秒；官方博客提到在为出块间隔逼近 250 毫秒做准备，尚无上线计划。
+
+</Box>
+
+**怎么做到的？** 和 Solana、Hyperliquid 一样的配方：**名单短**（21 个出块者，投票几轮就凑齐）、**机器强、网络近**（验证者基本在专业机房）、软件持续优化。以太坊不能这样做，因为它要让几十万个验证者、普通电脑都能跟上。
+
+## 便宜到什么程度
+
+BSC 的 gas 和以太坊一模一样（[10.4 节](../../10-ethereum/04-gas/)），只是价格低。2025-10-01 起所有验证者把最低 gas 价调到 **0.05 gwei**。一笔最简单的 BNB 转账要 21,000 gas：
+
+$$
+\begin{aligned}
+21{,}000 \times 0.05\ \text{gwei} &= 1{,}050\ \text{gwei} \\
+&= 1.05 \times 10^{-6}\ \text{BNB}
+\end{aligned}
+$$
+
+按 BNB 约 439 美元（2026-12-21）算，约 $0.00046$ 美元。一笔代币转账大约 5 万 gas，也就约 0.001 美元。这个最低价不是共识规则，而是验证者自己的设置（[7.5 节](../../../foundations/07-bitcoin-transactions/05-mempool-fees/)区分过“共识规则”和“转发策略”）：验证者集体同意不收更低的价。
+
+## 代价：集中与“能被叫停”
+
+**1. 2022 年的跨链桥事件。** 2022-10-06，BSC 与币安旧链之间的跨链桥（Token Hub）被人用伪造的证明凭空铸出 200 万枚 BNB（当时约 5.7 亿美元，各家估算不一）。验证者随即**协调暂停了整条链**约 8 小时，大部分被盗资金因此没能转走，最终流出约 1 亿多美元。
+
+这件事两面看：
+
+- 好的一面：少数验证者能迅速协调，止损很快。
+- 坏的一面：**能被叫停，就说明“谁能出块”掌握在少数人手里**。在比特币或以太坊上，没有一个小群体能在几小时内让全网停下。
+
+**2. 客户端少。** 目前官方推荐两个客户端：从以太坊 Geth 分叉出来的 bsc，以及 Reth-BSC（2025-11 起与 bsc 并列推荐）；Erigon 版 2025-12-31 停止支持。两个客户端各自被多少验证者使用，没有公开统计。比起以太坊执行层、共识层各有多个独立实现，这要少得多；一个客户端有 bug，用它的那部分验证者会一起受影响（16.8 节）。
+
+**3. 与币安的关系。** BNB 由币安发行，链由币安推出，交易所是最大的流量入口。验证者名单里有哪些与币安有关，公开资料里很难逐一核实，本书不下结论；但“这条链的命运与一家公司高度绑定”是事实。
+
+## 现在处在什么位置
+
+<Box kind="asof" date="2026-12-21" source="DeFiLlama 公开接口；Chainspect BNB Chain 页面">
+
+- DeFi 锁仓约 **34.4 亿美元**，在全部链里排第五（以太坊、Solana、TRON、Base 之后）。
+- 链上稳定币约 **129.8 亿美元**，排第三（以太坊、TRON 之后），与 Solana 相当。
+- Chainspect 实测约每秒 258 笔交易（1 小时均值，不含系统交易），历史 100 块峰值约 3,252 笔。
+
+</Box>
+
+一句话：BSC 是“散户友好、便宜、EVM 现成”的大众链，meme 币和小额 DeFi 活跃；它不追求“没人能叫停”，追求的是“好用、便宜、快”。
+
+## 自测
+
+**1.** BSC 的质押多少，和出块权重是什么关系？为什么说衡量它的集中度要“数人头”？
+
+<Reveal>
+
+质押排名决定谁能进入前 45 名的活跃名单、谁能进 21 个出块者；进了名单后出块按名单轮流，每个出块者权重相同，快速最终性的投票也按人头算 2/3。所以“几个人能卡住链”要看 21 个出块者里的人数：超过 1/3 即 8 个不投票，快速最终性就停。
+
+</Reveal>
+
+**2.** 在 BSC 上用最低 gas 价 0.05 gwei 发一笔 6 万 gas 的合约调用，要付多少 BNB？按 BNB 439 美元算约多少钱？
+
+<Reveal>
+
+$60{,}000 \times 0.05 = 3{,}000$ gwei $= 3 \times 10^{-6}$ BNB，约 $3 \times 10^{-6} \times 439 \approx 0.0013$ 美元，约千分之一美元多一点。
+
+</Reveal>
+
+**3.** 2022 年 BSC 验证者暂停全链止损。为什么说这件事既是优点也是风险？
+
+<Reveal>
+
+优点：验证者少、协调快，几小时内就让被盗资金大部分转不出去。风险：既然少数验证者能决定让全链停下，他们也就能在其他情况下（比如受到压力时）停链或审查交易；“抗审查、谁也叫不停”正是公链相对传统系统的核心价值，BSC 在这一点上让了步。
+
+</Reveal>
+
+<Box kind="summary">
+
+BNB Chain 押注“EVM 兼容 + 快 + 便宜 + 币安的流量”：每天按质押选 45 个验证者、每轮 21 个按人头轮流出块，2026 年出块 0.45 秒、最终确认约 0.65 秒、转账不到千分之一美元；代价是集中——8 个出块者不配合就能卡住快速最终性，官方推荐的客户端只有两个，2022 年还曾由验证者协调暂停全链。
+
+</Box>
+
+## 来源与延伸阅读
+
+- BNB Chain 文档，“BSC Validator Overview”：[docs.bnbchain.org/bnb-smart-chain/validator/overview/](https://docs.bnbchain.org/bnb-smart-chain/validator/overview/)
+- BNB Chain 博客，“Fermi Hard Fork Accelerates BSC to 0.45-Second Block Times”（2026-01-07）：[bnbchain.org/en/blog/fermi-hard-fork-accelerates-bsc-to-0-45-second-block-times](https://www.bnbchain.org/en/blog/fermi-hard-fork-accelerates-bsc-to-0-45-second-block-times)
+- BNB Chain 博客，“How BSC achieved sub-second finality”（2026-06-16）：[bnbchain.org/en/blog/how-bsc-achieved-sub-second-finality-a-70x-leap-from-45s-to-0-65s](https://www.bnbchain.org/en/blog/how-bsc-achieved-sub-second-finality-a-70x-leap-from-45s-to-0-65s)
+- Halborn，“Explained: The BNB Chain Hack (October 2022)”：[halborn.com/blog/post/explained-the-bnb-chain-hack-october-2022](https://www.halborn.com/blog/post/explained-the-bnb-chain-hack-october-2022)
+- BNB Chain 博客，客户端支持更新与 Erigon 停止支持说明：[bnbchain.org/en/blog/important-update-bnb-chain-client-support-and-erigon-sunset](https://www.bnbchain.org/en/blog/important-update-bnb-chain-client-support-and-erigon-sunset)
+- Chainspect，BNB Chain 实时数据：[chainspect.app/chain/bnb-chain](https://chainspect.app/chain/bnb-chain)

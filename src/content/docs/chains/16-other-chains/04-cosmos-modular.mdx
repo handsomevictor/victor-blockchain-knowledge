@@ -1,0 +1,144 @@
+---
+title: 16.4　Cosmos 与模块化：一个应用一条链
+description: Cosmos 的思路是“不要挤在一条链上，每个应用自己造一条链”：用 Cosmos SDK 搭应用、用 CometBFT 做共识（出块即最终），链与链之间用 IBC 通信。dYdX v4 就是这样一条交易所应用链。Celestia 则把“存数据、证明数据已公开”单独拆成一条链，供 rollup 使用。本节讲清应用链与共享链的取舍，以及它们截至 2026-12 的现状。
+sidebar:
+  label: 16.4　Cosmos 与模块化
+  order: 4
+---
+import Box from "~/components/Box.astro";
+import Reveal from "~/components/Reveal.astro";
+import Flow from "~/components/diagram/Flow.astro";
+
+## 两种盖楼方式
+
+想象一座城市要开很多店：
+
+- **共享链**（以太坊、Solana、Sui……）：大家挤在同一栋商场里。好处是逛街方便，A 店买的东西马上能在 B 店用（这叫**组合性**）；坏处是商场挤了，所有店一起排队，电梯（区块空间）要抢。
+- **应用链**（appchain）：每家店自己盖一栋楼。自己定规矩、自己收门票、不受隔壁拥挤影响；但顾客要在楼与楼之间走来走去（跨链），而且每栋楼都要雇自己的保安（验证者）。
+
+Cosmos 押注的是第二种：**“一个应用一条链”，再用标准化的通道把它们连起来**。它把自己叫作“区块链的互联网”。
+
+## Cosmos 的三件套
+
+<Flow
+  width={500} height={470}
+  caption="Cosmos 应用链的结构。上面三层（应用、ABCI、CometBFT）每条链各有一套（虚线），每条链都有自己的验证者和代币；IBC 让两条链互相验证对方的轻客户端，从而传递代币和消息（细节在第 17 章）。"
+  nodes={[
+    { id: "app", x: 120, y: 0, w: 260, label: "应用逻辑", sub: "用 Cosmos SDK 的模块拼出来", tone: "def" },
+    { id: "abci", x: 120, y: 105, w: 260, label: "ABCI 接口", sub: "应用与共识之间的标准插口", tone: "muted" },
+    { id: "bft", x: 120, y: 210, w: 260, label: "CometBFT 共识", sub: "超过 2/3 预提交 → 出块即最终", tone: "accent" },
+    { id: "a", x: 0, y: 340, w: 200, label: "链 A", sub: "自己的验证者" },
+    { id: "b", x: 300, y: 340, w: 200, label: "链 B", sub: "自己的验证者" },
+  ]}
+  edges={[
+    { from: "app", to: "abci" },
+    { from: "abci", to: "bft" },
+    { from: "bft", to: "a", dashed: true, label: "每条链\n各有一套" },
+    { from: "bft", to: "b", dashed: true, label: "每条链\n各有一套" },
+    { from: "a", to: "b", label: "IBC", both: true },
+  ]}
+/>
+
+- **Cosmos SDK**：一个写区块链的框架，账户、转账、质押、治理、罚没都有现成模块，像搭积木。
+- **CometBFT**：共识引擎（2023 年从 Tendermint Core 分出来的继任版本，[9.4 节](../../../foundations/09-consensus-theory/04-quorum/)）。每个高度“提议 → 预投票 → 预提交”，超过 2/3 预提交就出块，**出块即最终**，不会回滚。
+- **IBC**（Inter-Blockchain Communication，区块链间通信）：两条链在对方链上各跑一个“轻客户端”，能验证对方的区块头和 Merkle 证明（[3.6 节](../../../foundations/03-hashes-merkle/06-merkle-tree/)），从而可信地传递代币和消息。具体机制留到 [第 17 章](../../17-bridges-oracles/)。
+
+**押注**：主权（自己定规则、自己收费）+ 即时最终性 + 标准化互通。**牺牲**：每条链自己找安全（验证者和质押要自己凑），链与链之间的组合性不如同一条链上直接调用。
+
+## Cosmos Hub 本身
+
+很多人把 ATOM 等同于“Cosmos”，其实 **Cosmos Hub** 只是众多 Cosmos 链里的一条。
+
+<Box kind="asof" date="2026-12" source="本书抽样：公共 REST 节点读取 Cosmos Hub 活跃验证者（2026-12-21）；Cosmos 论坛 Hub 周报（2026-08）；Cosmos Labs 博客；The Block（IBC Eureka，2025-04）">
+
+- **180** 个活跃验证者，约 5.6–6 秒一块（Prop 1063 的测算）、出块即最终。本书抽样：最大的一个验证者约占 **19%** 质押，最大的 3 个合计超过 1/3。
+- 2025-09 起 Cosmos SDK、CometBFT、IBC 由 **Cosmos Labs** 维护。2026-05 发布的版本组合给 SDK 加入了 Block-STM 并行执行（16.3 节的同一思路；**实验性、默认关闭**）。
+- 2025-04，IBC v2 以 **IBC Eureka** 的形式连通了以太坊与 Cosmos Hub（上线初期由许可的中继者运行）。
+- 2026 年 Hub 移除了“跨链安全”（Interchain Security，让别的链借用 Hub 的验证者）模块；2026-12 社区投票把 ATOM 每块增发削减约 22%。
+- Hub 自身的 DeFi 锁仓几乎为零（约 10 万美元）：Cosmos 的应用都在各自的链上，不在 Hub 上。
+
+</Box>
+
+## 例子：dYdX v4 应用链
+
+[15.1 节](../../15-hyperliquid/01-design/)提过：永续交易所 dYdX 从以太坊上的 v3 搬到了自己的 Cosmos 链（v4，2023-10 上线）。这是“应用链”最典型的例子：
+
+- **为什么要自己的链**：订单簿交易所每秒要处理大量挂单、撤单，在共享链上每笔都付 gas 太贵，还要和别的应用抢区块空间。
+- **怎么做的**：每个验证者在**内存里**维护一份订单簿，撮合在链下进行，只有**成交结果**上链（Hyperliquid 则是把订单簿本身放进链的状态，15.9 节比较过）。
+- **手续费归谁**：交易手续费分给本链的质押者和回购代币，而不是交给以太坊。
+
+<Box kind="asof" date="2026-12" source="dYdX 链治理提案 Prop 360、Prop 396 与链上 staking 参数（2026-12-21 读取）；dYdX 基金会 H1 2026 生态报告（经检索结果转述）；DeFiLlama；Cryptopolitan（2026-07-01）">
+
+- dYdX 链的活跃验证者从上线时的 60 个经多次治理投票缩减：50 → 42 → 31 → **21**（2026-09-17 Prop 396；本书读取链上参数 max_validators = 21，2026-12-21）。
+- 截至 2026 年上半年累计成交约 4,060 亿美元；2026 年二季度独立交易者降到约 4,210 人。DeFiLlama 记录的 TVL 约 5,450 万美元。
+- 2026-07-01，由 dYdX Labs 孵化、Robinhood 投资的交易所 Arcus 在 Robinhood Chain（基于 Arbitrum）上线；基金会称 dYdX 链继续运行。
+
+</Box>
+
+这个例子说明了应用链的风险：**主权链要自己养活验证者**。交易量下滑时，验证者收入减少，只好缩小验证者集合，安全性也随之下降。Hyperliquid（第 15 章）是另一个“为一个应用造一条链”的例子，它走通了；dYdX 则在 2026 年明显掉队。
+
+## Celestia：只负责“把数据公开”
+
+[13.5 节](../../13-scaling-l2/05-data-blobs/)讲过：rollup 最大的成本是把交易数据发到 L1，而“数据确实公开了”是 rollup 安全的根本。**Celestia** 把这件事单独做成一条链：它**不执行任何交易**，只负责给数据排序、证明数据已公开。
+
+它用的关键技术叫**数据可用性抽样**（DAS）：数据被纠删码扩展后排成方阵，轻节点只要随机下载几小块，如果每次都拿得到，就能以很高的概率确信“整块数据都被公开了”。这就像抽查一本书：随机翻 20 页都在，整本书缺页的可能性就极小（统计直觉：每页缺失被抽中的概率相乘）。
+
+<Box kind="asof" date="2026-12" source="Celestia 文档“Mainnet Beta”与“Network upgrades”（2026-12-21 读取）">
+
+- **100** 个验证者；出块约 **3 秒**（理想情况约 2.6 秒，2026 年 v9 升级前是 6 秒）。
+- 当前每块最多约 **32 MiB** 数据；2025-11 的 Matcha 升级把协议允许的上限提到 128 MB，但实际值由治理参数决定，目前是 32 MiB。
+- 粗略对比数据容量：Celestia 每秒最多约 $32 \div 3 \approx 10.7$ MiB；以太坊 blob 按目标 14 个、每个 128 KiB、每 12 秒一块，每秒约 $14 \times 128 \div 12 \approx 149$ KiB（上限 21 个约 224 KiB）。这是**容量**，不是实际用量。
+
+</Box>
+
+**押注**：模块化，只做一件事并做到极致、极便宜。**牺牲**：用 Celestia 存数据的 rollup 不再完全依赖以太坊的安全。13.5 节说过，ETHBEAT（原 L2BEAT）的口径是“数据不在以太坊上就不算 rollup”，这类链被归为 optimium/validium，要多信任一条链。
+
+## 应用链还是共享链？
+
+| | 共享链（以太坊、Solana……） | 应用链（Cosmos、Hyperliquid、dYdX） |
+|---|---|---|
+| 安全 | 共享一大群验证者 | 自己凑验证者，规模小就弱 |
+| 拥堵 | 与所有应用抢区块空间 | 只有自己，可按需定制 |
+| 组合性 | 同一笔交易里调用别的应用 | 跨链才能调用，慢且有桥风险 |
+| 收入 | 手续费交给链（验证者、销毁） | 手续费留给自己的代币持有人 |
+| 适合 | 需要和很多协议互相组合的应用 | 吞吐极高、规则特殊的单一应用（交易所） |
+
+## 自测
+
+**1.** CometBFT 链“出块即最终”，比特币却要等 6 个确认。这个差别来自哪里？代价是什么？
+
+<Reveal>
+
+来自共识家族：CometBFT 是 BFT 投票，超过 2/3 预提交才出块，任意两个 2/3 集合必有诚实者重叠，所以出了块就不会出现冲突的另一个块；比特币是最长链，总可能被更长的链替换，只能越等越放心。代价是 BFT 链在超过 1/3 的投票权不配合（或网络分裂）时会停下来，而比特币总能继续出块（第 9 章）。
+
+</Reveal>
+
+**2.** 一个以太坊 L2 把数据放在 Celestia 而不是以太坊 blob。它省了什么钱？多承担了什么风险？
+
+<Reveal>
+
+省的是数据费用：Celestia 专门做数据可用性，容量大、价格低。多承担的风险是：如果 Celestia 的验证者扣住数据或作恶，以太坊上的合约无法独立确认数据已公开，用户可能无法证明自己的余额或举报错误状态。所以 ETHBEAT 不把它算作 rollup。
+
+</Reveal>
+
+**3.** 为什么说应用链的安全性会随着它的生意好坏而变化？用 dYdX 举例。
+
+<Reveal>
+
+应用链要自己的验证者来保证安全，验证者的收入来自本链的手续费和代币增发。生意差时手续费少、代币跌，养不起那么多验证者，只好缩小验证者集合（dYdX 链从 60 个逐步减到 21 个），控制链所需的人数随之下降，安全性降低。共享链上的应用就没有这个问题：链的安全由所有应用共同供养。
+
+</Reveal>
+
+<Box kind="summary">
+
+Cosmos 押注“一个应用一条链”：Cosmos SDK 搭应用、CometBFT 出块即最终、IBC 互通；dYdX v4 是典型的交易所应用链，但 2026 年交易量和验证者都在缩减；Celestia 把“存数据、证明数据已公开”拆成独立的链（100 个验证者、约 3 秒一块、每块最多约 32 MiB），用它的 rollup 更便宜但要多信任一条链。应用链换来主权和专用吞吐，代价是自己养安全、跨应用组合变难。
+
+</Box>
+
+## 来源与延伸阅读
+
+- CometBFT 文档：[docs.cometbft.com](https://docs.cometbft.com/)；Cosmos SDK 文档：[docs.cosmos.network](https://docs.cosmos.network/)
+- Cosmos Labs 博客，“The Cosmos Stack Roadmap 2026”：[cosmos.network/blog/the-cosmos-stack-roadmap-2026](https://cosmos.network/blog/the-cosmos-stack-roadmap-2026)
+- Celestia 文档，“Mainnet Beta”：[docs.celestia.org/operate/networks/mainnet-beta/](https://docs.celestia.org/operate/networks/mainnet-beta/)
+- Al-Bassam 等，“Fraud and Data Availability Proofs”（数据可用性抽样，2018）：[arxiv.org/abs/1809.09044](https://arxiv.org/abs/1809.09044)
+- dYdX，“dYdX Chain”文档：[docs.dydx.xyz](https://docs.dydx.xyz/)；治理提案（Prop 360、Prop 396）：[mintscan.io/dydx/proposals](https://www.mintscan.io/dydx/proposals)

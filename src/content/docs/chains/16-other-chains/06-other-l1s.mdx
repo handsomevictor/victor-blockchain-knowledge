@@ -1,0 +1,200 @@
+---
+title: 16.6　老牌与不同思路：TRON、TON、Avalanche、Cardano、Polkadot、NEAR
+description: 六条风格迥异的链，每条用几句话说清押注与代价。TRON 用 27 个超级代表换来低门槛的 USDT 转账，链上稳定币约 903 亿美元、仅次于以太坊；TON 靠 Telegram 的入口和可动态分裂的分片链，2026 年出块提速到约 0.4 秒；Avalanche 用“反复随机抽样投票”达成共识，并让任何人开自己的 L1；Cardano 用扩展 UTXO 和学术化的 Ouroboros；Polkadot 用中继链给平行链提供共享安全，JAM 尚未上线；NEAR 用 Nightshade 分片，600 毫秒出块。
+sidebar:
+  label: 16.6　老牌与其他思路
+  order: 6
+---
+import Box from "~/components/Box.astro";
+import Reveal from "~/components/Reveal.astro";
+import Flow from "~/components/diagram/Flow.astro";
+
+这一节的六条链，每条都“押”了一个与众不同的点子。不展开细节，只说：**押注什么、牺牲什么、现在在哪**。最后有一张总表。
+
+## TRON：USDT 的高速公路
+
+**押注**：做最便宜、最简单的稳定币转账通道。**牺牲**：去中心化与治理透明度。
+
+- **共识**：委托权益证明（DPoS）。持有人质押 TRX 获得投票权，投给候选人；票数前 **27** 名成为“超级代表”（Super Representative），每 3 秒轮流出一个块。一个块被 **19** 个不同的超级代表（27 的约 70%）先后接上之后才“固化”（不可逆），约 1 分钟。
+- **费用模型**：TRON 不按 gas 价竞价，而是有两种“资源”：**带宽**（交易的字节数，每个账户每天免费 600）和**能量**（执行合约用，没有免费额度）。资源可以通过**质押 TRX** 获得；没有的话就**烧掉 TRX** 来抵。
+
+<Box kind="asof" date="2026-12" source="TRON 开发者文档“Resource Model”“Consensus”；本书读取 TRON 公共接口 getchainparameters（2026-12-21，能量单价 100 sun、每日免费带宽 600、维护周期 6 小时）；Tatum 文档；DeFiLlama">
+
+转一笔 USDT（TRC-20）要多少钱？
+
+- 收款地址**已经有** USDT：约 6.5 万能量；收款地址**从没有过** USDT：约 13 万能量（要在合约里新建一条记录）。
+- 2025-08-29 起能量单价从 210 sun 降到 **100 sun**（1 TRX = 100 万 sun）。全靠烧 TRX 的话：
+
+$$
+\begin{aligned}
+65{,}000 \times 100\ \text{sun} &= 6.5 \times 10^{6}\ \text{sun} \\
+&= 6.5\ \text{TRX}
+\end{aligned}
+$$
+
+按 TRX 约 0.28 美元，约 **1.8 美元**；新地址约 13 TRX、约 3.6 美元。质押了足够 TRX 的人（或者从“能量租赁”市场租能量的人）可以几乎免费转账。
+
+- **规模**：TRON 上的稳定币约 **903 亿美元**，占全部稳定币约三分之一，仅次于以太坊（约 1,295 亿）；DeFi 锁仓约 39 亿美元，排第三。
+
+</Box>
+
+所以本章开头的问题有了答案：在交易所提 USDT 走 TRON，手续费往往比走 BNB Chain 贵（BSC 上一笔代币转账约千分之一美元，16.2 节），但 TRON 的 USDT 流动性最深、收款方最普遍，尤其在新兴市场的场外交易和跨境汇款里。
+
+**集中度**：本书读取的投票数据里，票数前 4 名的超级代表就占了前 27 名总票数的 1/3 以上；但出块是 27 个人轮流、按人头算，**9 个**超级代表不配合就能让区块无法固化。TRON 创始人孙宇晨及相关基金会对投票的影响一直有争议。
+
+## TON：Telegram 的链
+
+**押注**：借 Telegram 的十亿级用户入口，加上一套能自动伸缩的分片架构。**牺牲**：生态高度依赖一家公司。
+
+- **结构**：一条**主链**（masterchain）记录全局状态和各分片的最新区块；下面是**工作链**（workchain），目前只有一条在用；每条工作链又能按负载**自动分裂、合并成分片链**（shardchain）。
+- **共识**：Catchain，一种 BFT 协议，约 400 个验证者（官方表述）。
+
+<Box kind="asof" date="2026-12" source="TON 文档“Sub-second finality”；Telegram 与 TON 基金会公告（2025-01）；The Block（2026-06，Gram 改名）；The Block（2024-08，停链）；Chainspect；DeFiLlama">
+
+- **2026-04-09** 起主网出块间隔从约 2.5 秒降到约 **0.4 秒**，最终确认从约 10 秒降到约 **1 秒**。
+- 2025-01 起 TON 成为 Telegram 小程序（Mini Apps）**唯一**的区块链；2026 年 Telegram 接替 TON 基金会成为主要的管理者，原生代币 Toncoin **改名 Gram**（代码 GRAM），链仍叫 TON。
+- 停链记录：2024-08 因 DOGS 代币铸造的流量两次停链，累计十多个小时；2025-06-01 主链派发队列出错停约 40 分钟。
+- 规模：TVL 约 3,000 万美元（2024 年 7 月高峰约 7.8 亿），稳定币约 5.4 亿美元。
+
+</Box>
+
+## Avalanche：抽样投票与“人人开 L1”
+
+**押注**：一种全新的共识家族，以及让任何项目轻松开自己的链。**牺牲**：主网 C 链的活跃度被分散，安全模型与经典 BFT 不同、较难直观评估。
+
+**共识的直觉**：经典 BFT 要“大家都给领导者投票、凑够 2/3”，消息量随人数增长（[9.4 节](../../../foundations/09-consensus-theory/04-quorum/)）。Avalanche 的 Snow 系列协议换了个办法：**每个节点反复随机问一小撮人**。
+
+<Flow
+  width={500} height={430}
+  caption="Snowball 抽样投票（简化）。每个节点自己重复这个循环；参数 k = 20、α = 15、β = 20 来自 Avalanche 文档。"
+  nodes={[
+    { id: "a", x: 0, y: 0, w: 260, label: "随机抽 k = 20 个验证者", sub: "按质押加权抽样", tone: "def" },
+    { id: "b", x: 240, y: 110, w: 260, label: "问：你们倾向哪个块？", sub: "至少 α = 15 个说同一个" },
+    { id: "c", x: 0, y: 220, w: 260, label: "信心 +1（否则清零）", sub: "并把自己的倾向改成多数派", tone: "accent" },
+    { id: "d", x: 120, y: 330, w: 260, label: "连续 β = 20 轮都一致", sub: "→ 最终确认", tone: "def" },
+  ]}
+  edges={[
+    { from: "a", to: "b" },
+    { from: "b", to: "c" },
+    { from: "c", to: "a", dashed: true, label: "再来一轮" },
+    { from: "c", to: "d" },
+  ]}
+/>
+
+这有点像统计里的抽样调查：不用问遍全国，随机问几十个人、连问几十轮都是同样答案，就能很有把握。文档给的粗略估算是：
+
+$$
+\begin{aligned}
+P(\text{出现冲突}) &< \left(1 - \frac{\alpha}{k}\right)^{\beta} = \left(1 - \frac{15}{20}\right)^{20} \\
+&= 0.25^{20} \approx 9 \times 10^{-13}
+\end{aligned}
+$$
+
+也就是说，安全性是**概率性**的。注意这个式子**没考虑攻击者占多少质押**，只是直觉上的估算，不是严格证明；有学术分析（arXiv 2409.02217）指出，攻击者质押较多、网络很大时，实际风险可能比这高得多。好处是每个节点只和少数人通信，验证者多也不怕。
+
+<Box kind="asof" date="2026-12" source="Avalanche 文档（共识参数、Etna、Granite、Helicon）；本书抽样：P 链接口 platform.getCurrentValidators（2026-12-21）；Chainspect；DeFiLlama">
+
+- **Avalanche L1**（原名“子网”）：2024-12-16 的 Etna 升级（ACP-77）后，任何项目都能开一条有自己验证者的链，验证者按持续付费，不必在主网质押 2,000 AVAX。
+- 主网（含 C 链，即 EVM 链）验证者：本书抽样 **611** 个（几年前曾有 1,200 个以上）；最少质押 2,000 AVAX。
+- 2025-11 Granite 升级让 C 链出块间隔可由验证者投票下调；2026-09 Helicon 升级给 C 链加上异步执行。官方称 C 链最终确认不到 1 秒，第三方测约 1–2 秒。
+- 规模：C 链 TVL 约 4 亿美元，稳定币约 9.2 亿美元。
+
+</Box>
+
+## Cardano：学术派与扩展 UTXO
+
+**押注**：同行评审的研究驱动开发，以及“扩展 UTXO”（eUTXO）：在比特币式的“钞票”上挂数据和验证脚本，让每笔交易的结果在提交前就能确定。**牺牲**：开发节奏慢，DeFi 生态小。
+
+- **共识**：Ouroboros Praos，PoS 版的“最长链”：每 1 秒一个时隙，按质押抽签决定谁出块，平均约 20 秒一个块。和比特币一样是**概率性**最终；绝对不可逆要 2,160 个块（约 12 小时）。更快最终性的 Peras 和提高吞吐的 Leios 截至 2026-12 都还没上主网。
+- **质押池**：持有人把 ADA 委托给“质押池”，不锁仓、随时可动；注册的池子约 2,880 个，近期出过块的约 1,230 个。
+
+<Box kind="asof" date="2026-12" source="Cardano 基金会博客（2025-11 事件复盘）；The Block（2025-11）；Cryptonomist（2026-11）；DeFiLlama">
+
+- **2025-11-21**：一笔格式异常的委托交易触发了旧版本节点的解析 bug：新节点接受、旧节点拒绝，**链分裂成两条**，约 14 小时后打了补丁的节点重新汇合。发出这笔交易的前质押池运营者承认了行为。
+- 规模：TVL 约 3,550 万美元，稳定币约 5,550 万美元。
+
+</Box>
+
+## Polkadot：共享安全
+
+**押注**：一条**中继链**（relay chain）的验证者统一保护所有**平行链**（parachain），新链不必自己凑验证者。这正好回应了 16.4 节“应用链要自己养安全”的问题。**牺牲**：架构复杂，平行链要购买“核心时间”（coretime）才能出块，开发门槛高。
+
+<Box kind="asof" date="2026-12" source="Polkadot Wiki；CryptoTicker（公投 1969，2026-11）；The Blockverse（2026-11）">
+
+- 中继链约 6 秒一块；活跃验证者 2026-11 从 600 个经两次公投降到 **400** 个（目标 320）。
+- 2025-11 把余额、质押、治理迁到“Polkadot Hub”；2025-09 公投设定 DOT 总量上限 21 亿枚。
+- 号称下一代架构的 **JAM**（Join-Accumulate Machine）截至 2026-12 仍在测试网阶段，**没有上主网**，也没有确定日期。
+
+</Box>
+
+## NEAR：分片的另一种做法
+
+**押注**：用**分片**（sharding）把链切成几块并行处理，用户看到的却仍是一条链。**牺牲**：实现复杂，实际使用量远低于设计容量。
+
+- **Nightshade**：每个区块由各分片的“块片”（chunk）拼成；2024-08 的 Nightshade 2.0 让验证者不必保存分片的全部状态（无状态验证）。
+<Box kind="asof" date="2026-12" source="nearcore GitHub 发布记录（2.5.0、2.8.0、2.13.0）；NEAR 2025-12-11 性能基准；Nansen NEAR 季报（2026 Q2）；本书抽样：NEAR 公共 RPC 当前验证者（2026-12-21）；DeFiLlama">
+
+- 2025-05 起约 **600 毫秒**出块；官方口径约 1.2 秒最终确认。NEAR 自己 2025-12-11 的基准里要分两种：**乐观最终**（块已广播、几乎不会被推翻）约 2.35 秒，**硬最终**（经过两轮确认、不可推翻）约 3.5 秒。
+- 分片数：2025-03 从 6 个增到 8 个，2025-09 增到 **9** 个；2026-07 起（nearcore 2.13.0）支持动态重新分片。
+- 本书抽样有 **324** 个当前验证者，中本聪系数（超过 1/3）为 9。TVL 约 1 亿美元。
+
+</Box>
+
+## 总表
+
+<Box kind="asof" date="2026-12" source="见本节各时效框；验证者数为本书抽样或官方/Chainspect 口径">
+
+| 链 | 押注 | 共识 | 出块 / 最终 | 验证者 |
+|---|---|---|---|---|
+| TRON | 便宜的 USDT 转账 | DPoS，27 个超级代表 | 3 秒 / 约 1 分钟 | 27 |
+| TON | Telegram 入口 + 动态分片 | Catchain（BFT） | 约 0.4 秒 / 约 1 秒 | 约 400 |
+| Avalanche | 抽样共识 + 人人开 L1 | Snowman（抽样） | C 链 1–2 秒内最终 | 611 |
+| Cardano | 学术化 + eUTXO | Ouroboros Praos（最长链式） | 约 20 秒 / 概率性 | 约 1,230 个出块池 |
+| Polkadot | 共享安全 | BABE 出块 + GRANDPA 最终 | 6 秒 / 约 30 秒（Chainspect） | 400 |
+| NEAR | 分片 | Nightshade | 0.6 秒 / 官方约 1.2 秒（基准硬最终约 3.5 秒） | 324 |
+
+</Box>
+
+这张表 5 列，手机上可以左右滑动查看。和 16.1 节的参照表对照着看：TRON、TON 押注“用户入口”，Avalanche、Polkadot、NEAR、Cosmos 押注“多链 / 分片”，Cardano 押注“稳健的学术路线”。
+
+## 自测
+
+**1.** 在 TRON 上，用烧 TRX 的方式给一个从没持有过 USDT 的新地址转 USDT，大约要多少 TRX？为什么比给老地址转贵一倍？
+
+<Reveal>
+
+约 13 万能量 × 100 sun = 1,300 万 sun = 13 TRX（约 3.6 美元）。因为 USDT 合约要为新地址新建一条余额记录，写入新的存储比修改已有存储消耗更多能量。
+
+</Reveal>
+
+**2.** Avalanche 的 Snowball 里，如果把 β 从 20 降到 10，按文档的估算式，冲突概率会变成多少？这说明什么？
+
+<Reveal>
+
+$0.25^{10} = 2^{-20} \approx 9.5 \times 10^{-7}$，约百万分之一，比 β = 20 时（约 $9 \times 10^{-13}$）大了约一百万倍（这只是文档估算式的结果，没考虑攻击者质押占比）。β 是“连续多少轮一致才算数”，轮数越多越安全，但确认得越慢：这是速度与安全的直接权衡。
+
+</Reveal>
+
+**3.** Polkadot 的“共享安全”和 Cosmos 应用链的做法，各自的好处是什么？
+
+<Reveal>
+
+Polkadot：平行链不用自己凑验证者，由中继链的约 400 个验证者统一保护，新链一出生就有较强的安全；代价是要购买核心时间、遵守中继链的框架。Cosmos：每条链完全主权，规则、费用、验证者自己定，但安全要靠自己的代币和验证者，规模小的链就弱（16.4 节的 dYdX）。
+
+</Reveal>
+
+<Box kind="summary">
+
+TRON 用 27 个超级代表和“质押换资源”的费用模型做成了 USDT 主通道（约 903 亿美元稳定币，转一笔烧 TRX 约 6.5 TRX）；TON 靠 Telegram 入口和可伸缩的分片链，2026 年提速到约 0.4 秒出块；Avalanche 用反复随机抽样达成概率性的共识（文档的安全估算没计入攻击者质押占比），并让人人开 L1；Cardano 走 eUTXO 和学术路线，2025-11 曾因解析 bug 分叉 14 小时；Polkadot 用中继链共享安全，JAM 仍未上线；NEAR 用 Nightshade 分片，0.6 秒出块。
+
+</Box>
+
+## 来源与延伸阅读
+
+- TRON 开发者文档，“Resource Model”与“Consensus”：[developers.tron.network/docs/resource-model](https://developers.tron.network/docs/resource-model)、[developers.tron.network/docs/concensus](https://developers.tron.network/docs/concensus)
+- TON 文档，“Sub-second finality”：[docs.ton.org/ecosystem/subsecond](https://docs.ton.org/ecosystem/subsecond)
+- Kniep 等，“Quantifying Liveness and Safety of Avalanche's Snowball”（2024）：[arxiv.org/abs/2409.02217](https://arxiv.org/abs/2409.02217)
+- Avalanche 文档，“Consensus”（Snow 协议与参数）：[docs.avax.network/docs/nodes/architecture/consensus](https://docs.avax.network/docs/nodes/architecture/consensus)
+- Cardano 基金会，“November 2025: Cardano shows resilience”：[cardanofoundation.org/blog/november-2025-cardano-shows-resilience](https://cardanofoundation.org/blog/november-2025-cardano-shows-resilience)
+- nearcore 发布记录（2.13.0 动态重新分片）：[github.com/near/nearcore/releases](https://github.com/near/nearcore/releases)
+- Nansen，“NEAR Quarterly Report Q2 2026”（分片数、动态重新分片）：[nansen.ai/post/nansen-near-quarterly-report-q2-2026](https://nansen.ai/post/nansen-near-quarterly-report-q2-2026)

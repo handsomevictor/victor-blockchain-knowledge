@@ -41,7 +41,7 @@ export const chapters: Chapter[] = [
   { ...c(13, "chains", "scaling-l2", "扩容与 L2", "怎样在不牺牲安全的前提下让链跑得更快更便宜？"), ready: true },
   { ...c(14, "chains", "solana", "Solana 深入", "Solana 凭什么能做到亚秒级出块和高吞吐？"), ready: true },
   { ...c(15, "chains", "hyperliquid", "Hyperliquid 深入", "一条链怎样把整个订单簿交易所搬到链上？"), ready: true },
-  c(16, "chains", "other-chains", "其他链速览", "各条主要公链分别做了什么取舍？"),
+  { ...c(16, "chains", "other-chains", "其他链速览", "各条主要公链分别做了什么取舍？"), ready: true },
   c(17, "chains", "bridges-oracles", "跨链与预言机", "链与链之间、链与现实世界之间，怎样传递可信的信息？"),
   c(18, "protocols", "chains-and-protocols", "链与协议", "“协议”和“链”到底是什么关系？"),
   c(19, "protocols", "tokens-tokenomics", "代币与代币经济", "一个代币从发行、解锁到空投，背后是什么机制？"),

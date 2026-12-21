@@ -1,0 +1,164 @@
+---
+title: 16.7　比特币生态的扩展：闪电网络、侧链、Stacks、Babylon
+description: 比特币主链刻意保持简单，扩展都发生在它旁边。闪电网络靠哈希时间锁让付款经多条通道“接力”，难点在路由和流动性；Liquid 是 15 个联盟成员 11-of-15 签名的侧链，2026-09 曾因软件 bug 被凭空铸出约 4,000 枚 L-BTC；Rootstock 与比特币合并挖矿、运行 EVM；Stacks 把区块锚定在比特币上；Babylon 让比特币持有人在不交出私钥的情况下，为 PoS 链提供可罚没的质押，但 2026-11 团队提议停止比特币质押、转做比特币抵押金库，大部分质押已撤出。每一种都要问：桥里的比特币由谁看管？
+sidebar:
+  label: 16.7　比特币生态
+  order: 7
+---
+import Box from "~/components/Box.astro";
+import Reveal from "~/components/Reveal.astro";
+import Flow from "~/components/diagram/Flow.astro";
+
+## 共同的问题：主链不改，怎么做更多事
+
+比特币的脚本能力有限（[7.3 节](../../../foundations/07-bitcoin-transactions/03-script/)），社区对改共识规则极其保守。所以想在比特币上做更快的支付、智能合约或质押，只能在主链**旁边**搭东西。看这些方案时只问一个问题：
+
+<Box kind="intuition" title="一个问题看穿所有比特币扩展">
+
+**你的比特币最终锁在哪里、谁能把它取出来？**
+
+- 锁在只有你和对手方能动的脚本里 → 安全接近主链（闪电网络、Babylon）。
+- 锁在一组联盟成员的多签里 → 你在信任这组人和他们的软件（Liquid、Rootstock 的 PowPeg、Stacks 的 sBTC）。
+
+这和 [13.7 节](../../13-scaling-l2/07-l2-map/)“侧链的桥靠自己验证者的多数签名”是同一个道理。
+
+</Box>
+
+## 闪电网络：路由、哈希时间锁与流动性
+
+[13.7 节](../../13-scaling-l2/07-l2-map/)讲了一条支付通道的一生：开通道和关通道上链，中间无数次付款都只是双方交换签名。可你不可能和每个收款人都开一条通道。闪电网络的关键是：**付款可以经过别人的通道“接力”**，而中间人偷不走钱。
+
+靠的是**哈希时间锁合约**（HTLC，Hash Time-Locked Contract）：
+
+<Flow
+  width={500} height={560}
+  caption="Alice 经 Bob 付给 Carol 1 万聪（简化，忽略路由费）。Carol 先选一个秘密 R，只把它的哈希 H 告诉 Alice。每一跳都是“谁说出 H 的原像 R，谁就能拿到这笔钱；过了期限就退回”。秘密从终点往回揭开，每一跳同时结清。"
+  nodes={[
+    { id: "c0", x: 120, y: 0, w: 260, label: "Carol 选秘密 R", sub: "把 H = 哈希(R) 发给 Alice", tone: "muted" },
+    { id: "a", x: 120, y: 105, w: 260, label: "Alice → Bob：锁 1 万聪", sub: "条件：说出 R；期限 2 天", tone: "def" },
+    { id: "b", x: 120, y: 210, w: 260, label: "Bob → Carol：锁 1 万聪", sub: "条件：说出 R；期限 1 天", tone: "def" },
+    { id: "c", x: 120, y: 315, w: 260, label: "Carol 出示 R，拿走 Bob 的钱", sub: "Bob 因此知道了 R", tone: "accent" },
+    { id: "d", x: 120, y: 420, w: 260, label: "Bob 出示 R，拿走 Alice 的钱", sub: "Alice 拿到 R = 付款凭证", tone: "accent" },
+  ]}
+  edges={[
+    { from: "c0", to: "a" },
+    { from: "a", to: "b" },
+    { from: "b", to: "c" },
+    { from: "c", to: "d" },
+  ]}
+/>
+
+三个要点：
+
+- **哈希锁**保证原子性：Carol 要收钱就得说出 R，而 R 一公开，Bob 就能向 Alice 收钱。要么每一跳都成功，要么都不成功（哈希的“单向性”见 [3.2 节](../../../foundations/03-hashes-merkle/02-security-properties/)）。
+- **时间锁越往后越短**（2 天 > 1 天）：保证 Bob 在自己被 Carol 收走钱之后，还有时间向 Alice 收回来。
+- **洋葱路由**：Alice 选好路径，把每一跳的指令层层加密，每个中间人只知道“上一跳是谁、下一跳是谁”，不知道付款从哪来、到哪去（BOLT #4 规范）。
+
+难点在**流动性**：一条通道里的钱是有方向的。Bob 和 Carol 的通道里，如果钱全在 Carol 那边，Bob 就没法再往 Carol 方向转。想**收**钱，你需要别人那一侧有余额，这叫“入站容量”。所以新用户常常要花钱买入站流动性，大额付款也容易找不到路径。公开通道总容量约 3,800 BTC（mempool.space 2026-08-30 最后一次统计，此后没有更新），相对比特币总量很小。
+
+## 侧链：Liquid 与 Rootstock
+
+侧链有自己的出块者和规则，用一座桥连到比特币。
+
+<Box kind="asof" date="2026-12" source="Blockstream 帮助中心“Liquid Network FAQ”；Blockstream 事后报告“Liquid Network Security Incident Assessment”（2026-09-23）；Bitcoin.com（2026-11-03）；Rootstock 博客（2026 年二季度合并挖矿报告、PowPeg 签名者变更）；DeFiLlama">
+
+**Liquid**（Blockstream 主导）：
+
+- 15 个“功能节点”（functionary）由联盟成员运行，每个配一个硬件安全模块；轮流出块，**15 个里 11 个签名**即最终，约 1 分钟一块。锁着的比特币放在同样 **11-of-15** 的多签里。
+- 用途：交易所之间快速结算、发行 L-BTC 和 USDT 等资产，交易金额可以保密。
+- **2026-09 事件**：Liquid 所用软件 Elements 的一个 bug 让攻击者凭空铸出约 **4,000 枚** 没有比特币支撑的 L-BTC，并经联盟成员 SideSwap 的赎回通道换走了储备里的大部分比特币。SideSwap 的赎回授权密钥按联盟章程本不该在线，而且对赎回金额没有任何额度限制。攻击者归还约 3,400 BTC；剩余约 600 BTC，据联盟董事会成员 Samson Mow 称由 Blockstream 分批补足，2026-11 宣布恢复 1:1 支撑。漏洞修复在 Elements v23.3.4。
+
+**Rootstock**（RSK）：
+
+- 与比特币**合并挖矿**：矿工挖比特币时顺便给 Rootstock 出块，不多耗电。2026 年二季度约 **84%** 的比特币算力参与了合并挖矿。
+- 运行 EVM，用 RBTC（1:1 锚定 BTC）付 gas。比特币通过 **PowPeg** 桥进出：一组运行硬件安全模块的签名者（2026 年约 9 个在线，上限已调到 20 个）。
+- DeFi 锁仓约 4,000 万美元。
+
+</Box>
+
+Liquid 的事件是一个很好的教训：**多签没被攻破，钱还是被取走了**。桥的安全不只取决于“几个人签名”，还取决于签名者运行的软件有没有 bug。[第 17 章](../../17-bridges-oracles/)会系统讲桥的各种失败方式。
+
+## Stacks：把区块锚定在比特币上
+
+Stacks 是一条独立的智能合约链，但它的每个区块都把摘要写进比特币。它用“**转移证明**”（Proof of Transfer）选出块者：想出块的人在比特币上转出 BTC 竞价，这些 BTC 发给锁定了 STX 的人。
+
+<Box kind="asof" date="2026-12" source="Stacks 文档“Nakamoto in 10 minutes”；Hiro 博客（SIP-028 签名者）；stacks.co 博客（2026-08 签名者轮换）；DeFiLlama">
+
+- **2024-10 Nakamoto 升级**：从“跟着比特币 10 分钟一块”改成几秒一块（官方目标约 5 秒），同时让推翻已确认的 Stacks 交易和推翻比特币交易一样难。
+- **sBTC**（2024-12 起）：把 BTC 存进由一组签名者（起初 15 个、需 70% 签名）控制的地址，在 Stacks 上得到 1:1 的 sBTC。2026-08 起轮换了部分签名者。
+- **本书读取链上数据**：截至 2026-12-21，sBTC 约 1,130 BTC（11 月初约 2,480 BTC）；Stacks 链 TVL 约 3,900 万美元。
+
+</Box>
+
+## Babylon：用比特币给 PoS 链做担保
+
+[第 11 章](../../11-ethereum-pos/)讲过，PoS 的安全来自“押金可以被罚没”。Babylon 的想法是：**比特币是最大的加密资产，却没法直接质押；能不能把它锁起来，替别的 PoS 链担保？**
+
+难点是不能把 BTC 交给别人托管。Babylon 的办法：
+
+1. 你的 BTC 锁在**你自己的**比特币脚本里，带一个时间锁，期满自动回到你手里。
+2. 你（或你委托的“最终性提供者”）在 PoS 链上投票时，要用一种特殊的一次性签名（EOTS）。
+3. 如果在**同一高度签了两个不同的块**（双签作恶），数学上会**泄露签名私钥**（原理同 [6.4 节](../../../foundations/06-signatures/04-nonce/)“k 用了两次”：两个方程解出两个未知数），任何人都能用它签出一笔预先准备好的“罚没交易”，把锁着的 BTC 罚掉一部分。
+
+也就是说，**不作恶就没人能动你的币，作恶就自动暴露**。这是不需要托管人的比特币质押。
+
+<Box kind="asof" date="2026-12" source="Babylon 文档（EOTS、比特币质押脚本）；本书读取 Babylon 公开接口 staking-api.babylonlabs.io/v2/stats、Babylon 链治理提案列表与 DeFiLlama 协议页（2026-12-21）；Babylon GitHub（PR 2055、v5.0.1 发布）；Crowdfund Insider、Phemex（2026-11，转述论坛提案）">
+
+- Babylon 自己的链（Babylon Genesis，基于 Cosmos SDK）2025-04 上线。解除质押、执行罚没还需要一个 9 人“契约委员会”中的 6 人联署。
+- **本书读取**：当前有效质押约 **4,090 BTC**，18 个活跃的最终性提供者。DeFiLlama 显示 2026-11-23 还约有 **4.16 万 BTC**，12-03 降到约 6,100 BTC，12 月中旬约 4,100 BTC。
+- **骤降的原因**：2026-11-17，联合创始人在 Babylon 论坛提议**停止比特币质押**、把资源转向“无需信任的比特币金库”（Trustless Bitcoin Vaults，让原生 BTC 当借贷抵押品；DeFiLlama 同日做了标注）。2026-12-10 合并的 v5 升级代码（v5.0.1，12-15 发布）会把比特币质押奖励清零、禁止新的质押、关掉最终性层，且是单向的：只靠治理投票改参数无法重新打开，要恢复必须再发新版软件；已有的质押仍能正常解押取回；截至 12-21，这个升级**还没有提交主网治理投票**。所以这次骤降是**关停前的集中解押**，不是统计口径变化。
+
+</Box>
+
+## 小结表
+
+| 方案 | 做什么 | 你的 BTC 由谁看管 | 现状（2026-12） |
+|---|---|---|---|
+| 闪电网络 | 快速小额支付 | 你和通道对手方（2-of-2） | 公开容量约 3,800 BTC（2026-08-30 最后统计） |
+| Liquid | 交易所间结算、发资产 | 15 个功能节点 11-of-15 | 2026-09 被铸假币，已补足 |
+| Rootstock | EVM 智能合约 | PowPeg 签名者 | 约 84% 算力合并挖矿 |
+| Stacks | 智能合约，区块锚定比特币 | sBTC 签名者 | sBTC 约 1,130 BTC |
+| Babylon | 为 PoS 链提供质押安全 | 你自己（带时间锁与罚没条件） | 正走向关停：约 4,090 BTC（11 月中约 4.16 万） |
+
+## 自测
+
+**1.** 闪电网络里 Alice 经 Bob 付给 Carol。如果 Bob 收到 Alice 锁的钱后，不往 Carol 那边锁，会发生什么？Bob 能偷走 Alice 的钱吗？
+
+<Reveal>
+
+付款失败，但 Bob 偷不走。Alice 锁给 Bob 的钱要求“说出 R”才能拿，而 R 只有 Carol 知道；Bob 不往下锁，Carol 就不会公开 R，Bob 也就拿不到。时间锁到期后，钱自动退回 Alice。
+
+</Reveal>
+
+**2.** 为什么闪电网络的时间锁要“越往终点越短”？如果反过来会怎样？
+
+<Reveal>
+
+因为秘密 R 是从终点往回揭开的：Carol 先向 Bob 出示 R 拿钱，Bob 再拿 R 向 Alice 收钱。Bob 需要在自己那一跳到期之前还有时间。如果 Bob→Carol 的期限比 Alice→Bob 更长，Carol 可以拖到 Alice→Bob 那一跳已经过期退款之后才出示 R，Bob 就付了钱却收不回来。
+
+</Reveal>
+
+**3.** 2026-09 Liquid 的 11-of-15 多签没有被攻破，为什么比特币储备还是被取走了大部分？这对评估任何跨链桥有什么启示？
+
+<Reveal>
+
+因为漏洞在软件里：Elements 的 bug 让攻击者在侧链上凭空铸出没有支撑的 L-BTC，再通过一个联盟成员（SideSwap）的赎回通道把这些假币换成真比特币，多签只是按规则放行；而这个通道的赎回授权密钥一直在线、又不设额度，没有任何人工或限额拦截。启示：桥的安全取决于“签名门槛 + 签名者运行的软件 + 铸造/赎回的检查”整条链路，任何一环有 bug 或运营疏忽（密钥在线、不设额度）都可能被掏空（第 17 章）。
+
+</Reveal>
+
+<Box kind="summary">
+
+比特币的扩展都在主链旁边，判断它们只问“你的 BTC 由谁看管”：闪电网络用哈希时间锁让付款经多条通道接力（秘密从终点往回揭开、时间锁越往后越短），难点是路由与入站流动性；Liquid 是 11-of-15 联盟侧链（2026-09 因软件 bug 被铸假币，已补足储备），Rootstock 合并挖矿跑 EVM，Stacks 把区块锚定在比特币并发行 sBTC，Babylon 让 BTC 锁在自己脚本里、作恶即泄露私钥被罚没，但它 2026-11 提议停止比特币质押、转向比特币抵押金库，质押已从约 4.16 万 BTC 撤到约 4,100 BTC。
+
+</Box>
+
+## 来源与延伸阅读
+
+- Lightning BOLT 规范，“BOLT #2 Peer Protocol”“BOLT #4 Onion Routing”：[github.com/lightning/bolts](https://github.com/lightning/bolts)
+- Lightning Labs，“Understanding Liquidity”：[docs.lightning.engineering/the-lightning-network/liquidity/understanding-liquidity](https://docs.lightning.engineering/the-lightning-network/liquidity/understanding-liquidity)
+- Blockstream，“Liquid Network FAQ”：[help.blockstream.com/liquid-network/faq](https://help.blockstream.com/liquid-network/faq)；Bitcoin.com，“Liquid Network restores its bitcoin reserves”（2026-11-03）：[news.bitcoin.com/good-news-finally-liquid-network-restores-its-bitcoin-reserves/](https://news.bitcoin.com/good-news-finally-liquid-network-restores-its-bitcoin-reserves/)
+- Stacks 文档，“Nakamoto in 10 minutes”：[docs.stacks.co/reference/nakamoto-upgrade/nakamoto-in-10-minutes](https://docs.stacks.co/reference/nakamoto-upgrade/nakamoto-in-10-minutes)
+- Blockstream，“Liquid Network Security Incident Assessment”（2026-09-23）：[blog.blockstream.com/liquid-network-security-incident-assessment](https://blog.blockstream.com/liquid-network-security-incident-assessment/)
+- Babylon，v5 升级代码“v5 sunsets BTC staking on Babylon Genesis”（2026-12-10 合并）：[github.com/babylonlabs-io/babylon/pull/2055](https://github.com/babylonlabs-io/babylon/pull/2055)；v5.0.1 发布（2026-12-15）：[github.com/babylonlabs-io/babylon/releases](https://github.com/babylonlabs-io/babylon/releases)
+- DeFiLlama，Babylon 协议页（含 2026-11-17 提案标注）：[defillama.com/protocol/babylon-protocol](https://defillama.com/protocol/babylon-protocol)
+- Tas 等，“Bitcoin-Enhanced Proof-of-Stake Security: Possibilities and Impossibilities”（Babylon 的理论基础，2022）：[arxiv.org/abs/2207.08392](https://arxiv.org/abs/2207.08392)

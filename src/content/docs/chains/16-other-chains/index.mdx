@@ -5,8 +5,81 @@ sidebar:
   order: 0
 ---
 import BlockHeader from "~/components/BlockHeader.astro";
-import { Aside } from "@astrojs/starlight/components";
+import Flow from "~/components/diagram/Flow.astro";
+import Box from "~/components/Box.astro";
 
 <BlockHeader height={16} />
 
-<Aside type="note" title="写作中">本章正在编写，敬请期待。</Aside>
+你在币安上提币时，下拉菜单里有一长串网络：BNB Smart Chain、TRON、Sui、Aptos、Avalanche C-Chain、TON、Monad……转 USDT 走 TRON，手续费反而比走 BNB Chain 贵；Sui 和 Aptos 说自己“同源”；有的链一年宕机好几次，有的从没停过。名字都听过，可它们到底哪里不一样？
+
+这一章回答一个问题：**各条主要公链分别做了什么取舍？** 前面几章已经把比特币、以太坊、L2、Solana、Hyperliquid 讲得很深。这里换一种读法：不再展开细节，而是用**同一把尺子**量每条链，只问三件事：
+
+1. **它押注了什么？**（想在哪方面做到最好）
+2. **它牺牲了什么？**（为此放弃了什么）
+3. **它现在处在什么位置？**（截至 2026-12 的规模、状态、事故）
+
+## 本章地图
+
+<Flow
+  width={500} height={900}
+  caption="16.1 先定一把尺子（设计维度 + 一张数字总表）；16.2–16.7 按“家族”逐个看：BNB Chain、Move 系、Cosmos 与模块化、新一代高性能 EVM 链、老牌与其他思路、比特币生态；16.8 把尺子变成一张检查清单，教你自己评估一条链。"
+  nodes={[
+    { id: "s1", x: 140, y: 0, w: 220, label: "16.1 比较框架", sub: "五个设计维度 + 数字总表", tone: "accent" },
+    { id: "s2", x: 0, y: 130, w: 230, label: "16.2 BNB Chain", sub: "少数验证者换速度" },
+    { id: "s3", x: 270, y: 130, w: 230, label: "16.3 Sui 与 Aptos", sub: "Move、对象、乐观并行", tone: "def" },
+    { id: "s4", x: 0, y: 260, w: 230, label: "16.4 Cosmos 与模块化", sub: "应用链、IBC、Celestia" },
+    { id: "s5", x: 270, y: 260, w: 230, label: "16.5 新一代 EVM 链", sub: "Monad、Berachain、Sei" },
+    { id: "s6", x: 0, y: 390, w: 230, label: "16.6 老牌与其他思路", sub: "TRON、TON、Avalanche……" },
+    { id: "s7", x: 270, y: 390, w: 230, label: "16.7 比特币生态", sub: "闪电、侧链、Stacks、Babylon" },
+    { id: "s8", x: 140, y: 530, w: 220, label: "16.8 怎样评估一条链", sub: "中本聪系数、TPS 陷阱", tone: "warn" },
+    { id: "n17", x: 0, y: 680, w: 230, label: "第 17 章 跨链与预言机", sub: "链与链怎样通信", tone: "ghost" },
+    { id: "n27", x: 270, y: 680, w: 230, label: "第 27 章 项目图鉴", sub: "每条链上的头部协议", tone: "ghost" },
+    { id: "n30", x: 140, y: 810, w: 220, label: "第 30 章 前沿", sub: "下一代设计", tone: "ghost" },
+  ]}
+  edges={[
+    { from: "s1", to: "s2" },
+    { from: "s1", to: "s3" },
+    { from: "s2", to: "s4" },
+    { from: "s3", to: "s5" },
+    { from: "s4", to: "s6" },
+    { from: "s5", to: "s7" },
+    { from: "s6", to: "s8" },
+    { from: "s7", to: "s8" },
+    { from: "s8", to: "n17", dashed: true },
+    { from: "s8", to: "n27", dashed: true },
+    { from: "n17", to: "n30", dashed: true },
+    { from: "n27", to: "n30", dashed: true },
+  ]}
+/>
+
+## 本章各节
+
+1. [比较框架：用同一把尺子量所有链](01-framework/)：账本怎么记（UTXO / 账户 / 对象）、交易怎么执行（串行 / 声明式并行 / 乐观并行）、怎样达成一致、用什么虚拟机、往哪个方向扩容；比特币、以太坊、Solana、Hyperliquid 作参照（含组件 **公链对比表**）
+2. [BNB Chain：少数验证者换来的速度](02-bnb-chain/)：EVM 兼容、45 个验证者每轮 21 个出块；2025–2026 年从 3 秒一块降到 0.45 秒；与币安的关系；2022 年跨链桥被盗时“全链暂停”
+3. [Move 系：Sui 与 Aptos](03-move-chains/)：Move 语言“资产不能复制、不能凭空丢掉”；Sui 的对象模型与快速路径；Aptos 的 Block-STM 乐观并行；和 Solana 的声明式并行对比（含组件 **并行执行模型对比**）
+4. [Cosmos 与模块化：一条应用一条链](04-cosmos-modular/)：Cosmos SDK + CometBFT 出块即最终；IBC；dYdX v4 应用链；Celestia 专做数据可用性；应用链与共享链的取舍
+5. [新一代高性能 EVM 链：Monad、Berachain、Sei](05-new-evm-l1s/)：把以太坊的执行做成并行、异步；流动性证明的实验与收缩；它们现在有多大
+6. [老牌与不同思路：TRON、TON、Avalanche、Cardano、Polkadot、NEAR](06-other-l1s/)：每条 2–4 句话 + 一张总表
+7. [比特币生态的扩展：闪电网络、侧链、Stacks、Babylon](07-bitcoin-ecosystem/)：闪电网络的路由与哈希时间锁（接 13.7 节）；Liquid、Rootstock；Stacks；用比特币为 PoS 链提供质押安全
+8. [怎样评估一条链：一张检查清单](08-evaluate/)：中本聪系数、客户端数量、停机史、桥风险、实测费用与吞吐、TVL 与稳定币；“宣传 TPS vs 实测 TPS”的陷阱（含组件 **中本聪系数计算器**）
+
+<Box kind="intuition" title="这一章和前后章节的关系">
+
+共识家族（BFT、最长链、1/3 与 2/3 门槛）在 [第 9 章](../../foundations/09-consensus-theory/)；EVM 与账户模型在 [第 10 章](../10-ethereum/)；“链为什么慢”和“侧链 vs rollup”在 [第 13 章](../13-scaling-l2/)；Solana 的声明式并行在 [14.3 节](../14-solana/03-sealevel/)；Hyperliquid 的专用链在 [第 15 章](../15-hyperliquid/)。本章大量引用这些结论，不再重讲。
+
+往后：链与链之间怎样传消息、跨链桥为什么常出事在 [第 17 章](../17-bridges-oracles/)；代币发行与解锁在 [第 19 章](../../protocols/19-tokens-tokenomics/)；DEX 在 [第 20 章](../../protocols/20-dex/)；各条链上的头部协议在 [第 27 章](../../protocols/27-protocol-atlas/)；下一代设计在 [第 30 章](../../protocols/30-frontiers/)。
+
+</Box>
+
+<Box kind="asof" date="2026-12" source="见各节时效框与来源">
+
+这一章的数字变得最快：2025–2026 年 BNB Chain 出块从 3 秒降到 0.45 秒，TON 从 2.5 秒降到约 0.4 秒，Monad 2025-11 上线主网，Toncoin 2026 年改名 Gram；同时熊市让多数链的 TVL 在一年里缩水一半以上。本章一律以 2026-12-21 前后的数据为准，旧数字会注明。
+
+</Box>
+
+## 前置知识
+
+- [第 9.4 节](../../foundations/09-consensus-theory/04-quorum/)：法定人数与“超过 2/3”；[9.6 节](../../foundations/09-consensus-theory/06-sybil-vs-consensus/)：PoW / PoS 与共识协议是两回事。
+- [第 7.7 节](../../foundations/07-bitcoin-transactions/07-utxo-vs-account/)：UTXO 模型与账户模型。
+- [第 13.1 节](../13-scaling-l2/01-why-slow/)：链为什么慢、扩容的两条路。
+- [第 14.3 节](../14-solana/03-sealevel/)：交易声明读写账户、按冲突分批并行。
