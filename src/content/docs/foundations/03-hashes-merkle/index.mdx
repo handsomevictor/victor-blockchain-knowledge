@@ -5,8 +5,51 @@ sidebar:
   order: 0
 ---
 import BlockHeader from "~/components/BlockHeader.astro";
-import { Aside } from "@astrojs/starlight/components";
+import Flow from "~/components/diagram/Flow.astro";
 
 <BlockHeader height={3} />
 
-<Aside type="note" title="写作中">本章正在编写，敬请期待。</Aside>
+区块链里到处是一串串像 `e3b0c442…` 这样的“乱码”：区块的编号、交易的编号、地址、挖矿的目标……它们几乎都是**哈希**：给任意数据算出的一个固定长度的“指纹”。
+
+这一章讲清楚三件事：指纹是怎么算的、为什么伪造不了（以及“伪造不了”到底是指哪几种攻击）、区块链怎样用它把历史锁死，又怎样用 **Merkle 树**让手机钱包只下载几百字节（再加上一条区块头链）就能确认“我的交易确实在这个区块里”。
+
+## 本章地图
+
+<Flow
+  width={680} height={400}
+  caption="3.1 讲指纹是什么；3.2–3.4 讲它为什么可靠、内部怎么做；3.5 和 3.6 讲区块链怎样用它，并通向第 5、7、8 章。"
+  nodes={[
+    { id: "s1", x: 250, y: 0, w: 180, label: "3.1 哈希是什么", sub: "数据的指纹、十六进制", tone: "accent" },
+    { id: "s2", x: 0, y: 105, w: 180, label: "3.2 三个安全性质", sub: "单向、抗碰撞、雪崩" },
+    { id: "s3", x: 250, y: 105, w: 180, label: "3.3 生日悖论", sub: "碰撞只要约 2¹²⁸ 次" },
+    { id: "s4", x: 500, y: 105, w: 180, label: "3.4 SHA-256 内部", sub: "分块、压缩、哈希家族" },
+    { id: "s5", x: 110, y: 215, w: 200, label: "3.5 哈希链", sub: "改一块，后面全要重算", tone: "def" },
+    { id: "s6", x: 380, y: 215, w: 200, label: "3.6 Merkle 树", sub: "log₂N 个哈希的证明", tone: "def" },
+    { id: "c8", x: 110, y: 330, w: 200, label: "第 8 章 区块与挖矿", sub: "工作量证明", tone: "ghost" },
+    { id: "c5", x: 380, y: 330, w: 200, label: "第 5、7 章", sub: "地址、交易 ID", tone: "ghost" },
+  ]}
+  edges={[
+    { from: "s1", to: "s2" },
+    { from: "s1", to: "s3" },
+    { from: "s1", to: "s4" },
+    { from: "s2", to: "s5", label: "抗第二原像" },
+    { from: "s3", to: "s6", label: "抗碰撞" },
+    { from: "s4", to: "s6", label: "SHA-256d" },
+    { from: "s5", to: "s6" },
+    { from: "s5", to: "c8", label: "让重算变贵" },
+    { from: "s6", to: "c5" },
+  ]}
+/>
+
+## 本章各节
+
+1. [哈希是什么：数据的指纹](01-what-is-a-hash/)：任意长度进、固定长度出；位、字节和十六进制
+2. [三个安全性质与雪崩效应](02-security-properties/)：抗原像、抗第二原像、抗碰撞（含**雪崩效应演示**）
+3. [生日悖论：为什么碰撞只要约 $2^{128}$ 次](03-birthday-paradox/)：从 23 个人的生日讲到 256 位哈希
+4. [SHA-256 内部与哈希家族](04-inside-sha256/)：分块、压缩、反复搅拌；SHA-256d、RIPEMD-160、Keccak-256
+5. [哈希在区块链里：用途总览与哈希链](05-hash-chain/)：六种用途；为什么改一个旧区块，后面全都要重算
+6. [Merkle 树与 Merkle 证明](06-merkle-tree/)：一个 32 字节的根管住几千笔交易（含**Merkle 树与证明组件**）
+
+## 前置知识
+
+读过[第 1 章](../01-why-blockchain/)即可：1.5 节里“区块记着上一个区块的指纹”，就是本章的主角。[第 2 章](../02-math-toolbox/)的“单向函数”和“$k$ 位安全”两个说法会再次出现，但不需要模运算。
