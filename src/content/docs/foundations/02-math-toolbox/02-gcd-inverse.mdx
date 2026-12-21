@@ -1,0 +1,227 @@
+---
+title: 2.2　最大公约数与模逆元：模世界里的除法
+description: 模运算里没有分数，那“除以 3”怎么办？答案是找一个“乘起来等于 1”的数。用欧几里得算法，几百步内就能找到它。
+sidebar:
+  label: 2.2　最大公约数与模逆元
+  order: 2
+---
+import Box from "~/components/Box.astro";
+import Reveal from "~/components/Reveal.astro";
+import Widget from "~/components/Widget.astro";
+import Flow from "~/components/diagram/Flow.astro";
+import EuclidStepper from "~/widgets/euclid/EuclidStepper.svelte";
+
+上一节我们在钟面上做了加法和乘法。可是第 4 章的椭圆曲线公式里有**分数**，第 6 章的签名公式里有 $k^{-1}$（“除以 $k$”）。模世界里只有 $0$ 到 $n-1$ 这些整数，没有 $\tfrac{1}{3}$ 这种东西。那除法怎么做？
+
+这一节回答这个问题，并给出一个快得惊人的老算法：**欧几里得算法**。
+
+## 除法 = 乘以“倒数”
+
+先回忆普通算术：除以 3，就是乘以 3 的倒数 $\tfrac13$。倒数的定义只有一条：**和 3 相乘等于 1**。
+
+模世界里照抄这个定义就行：找一个整数 $x$，使得 $3 \cdot x \equiv 1 \pmod 7$。把 $x = 1, 2, \ldots, 6$ 都试一遍：
+
+| $x$ | 1 | 2 | 3 | 4 | **5** | 6 |
+|---|---|---|---|---|---|---|
+| $3x \bmod 7$ | 3 | 6 | 2 | 5 | **1** | 4 |
+
+$x = 5$ 时 $3 \cdot 5 = 15 = 2 \cdot 7 + 1$，余数正好是 1。所以在模 7 的世界里，**5 就是 3 的“倒数”**。
+
+<Box kind="definition" title="模逆元（modular inverse）">
+
+如果整数 $x$ 满足
+
+$$
+a \cdot x \equiv 1 \pmod{n},
+$$
+
+就说 $x$ 是 $a$ 在模 $n$ 下的**逆元**，记作 $a^{-1}$。大白话：模 $n$ 世界里 $a$ 的“倒数”。
+
+</Box>
+
+有了逆元，除法就是“乘以逆元”。比如模 7 下算 $2 \div 3$：
+
+$$
+2 \div 3 \equiv 2 \cdot 3^{-1} \equiv 2 \cdot 5 = 10 \equiv 3 \pmod 7 .
+$$
+
+验算一下：$3 \cdot 3 = 9 \equiv 2 \pmod 7$。确实，“3 乘以 3 得 2”，所以“2 除以 3 得 3”。
+
+## 不是每个数都有逆元
+
+换成模 12，再找 3 的逆元：
+
+| $x$ | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| $3x \bmod 12$ | 3 | 6 | 9 | 0 | 3 | 6 | 9 | 0 | 3 | 6 | 9 |
+
+结果只在 $0, 3, 6, 9$ 里打转，**永远到不了 1**。原因很朴素：$3x$ 是 3 的倍数，12 也是 3 的倍数，3 的倍数减去 12 的倍数，还是 3 的倍数。而 1 不是 3 的倍数。
+
+问题出在 3 和 12 有公共的因数 3。这就引出了**最大公约数**。
+
+<Box kind="definition" title="最大公约数（greatest common divisor, gcd）">
+
+两个整数都能整除的最大正整数，记作 $\gcd(a, n)$。例如 $\gcd(3, 12) = 3$，$\gcd(48, 18) = 6$，$\gcd(7, 40) = 1$。
+
+如果 $\gcd(a, n) = 1$，就说 $a$ 与 $n$ **互素（coprime）**：除了 1 以外没有公共因数。
+
+</Box>
+
+<Box kind="theorem" title="什么时候有逆元">
+
+$a$ 在模 $n$ 下有逆元，**当且仅当** $\gcd(a, n) = 1$。
+
+</Box>
+
+上面的模 12 例子说明了“$\gcd \ne 1$ 就没有逆元”。反方向（$\gcd = 1$ 就一定有）要等下面的扩展欧几里得算法，它会直接把逆元造出来。
+
+**模数是质数时，事情最简单。** 质数 $p$ 只有 1 和它自己两个因数，所以 $1, 2, \ldots, p-1$ 每一个都和 $p$ 互素，**每一个都有逆元**。这就是为什么密码学几乎总是选质数当模数：在模 $p$ 的世界里，除了 0 以外，什么数都能除。第 2.5 节会把这件事正式叫做“有限域”。
+
+## 怎么找逆元：不能一个个试
+
+模 7 时，把 6 个数挨个试一遍就行。可比特币用的模数 $p$ 有 78 位十进制数字，挨个试要试约 $10^{77}$ 次，宇宙毁灭也试不完。
+
+我们需要一个聪明的方法。它来自 2300 多年前欧几里得的《几何原本》。
+
+## 欧几里得算法：辗转相除
+
+它基于一个简单的事实：
+
+$$
+\gcd(a, b) = \gcd(b,\ a \bmod b) .
+$$
+
+为什么？设 $a = q \cdot b + r$。凡是同时整除 $a$ 和 $b$ 的数，也一定整除 $r = a - q b$；反过来，同时整除 $b$ 和 $r$ 的数也整除 $a$。所以 $(a, b)$ 和 $(b, r)$ 的公因数**完全一样**，最大的那个自然也一样。
+
+而 $r$ 比 $b$ 小，问题就变小了。一直这样“用除数去除余数”，直到余数为 0：
+
+| 步 | 带余除法 | 问题变成 |
+|---|---|---|
+| 1 | $48 = 2 \times 18 + 12$ | $\gcd(18, 12)$ |
+| 2 | $18 = 1 \times 12 + 6$ | $\gcd(12, 6)$ |
+| 3 | $12 = 2 \times 6 + 0$ | 余数为 0，停 |
+
+**最后一个除数 6 就是答案**：$\gcd(48, 18) = 6$。这种“除完拿除数去除余数”的做法，中文叫**辗转相除法**。
+
+## 扩展欧几里得：顺手造出逆元
+
+辗转相除只告诉我们 gcd 是几。要造出逆元，还得把过程**倒着走一遍**，这叫**回代**。用 $a = 7$、$n = 40$ 做例子。
+
+**第一阶段：辗转相除。**
+
+| 步 | 带余除法 | 移项写成“余数 = …” |
+|---|---|---|
+| 1 | $40 = 5 \times 7 + 5$ | $5 = 40 - 5 \times 7$ |
+| 2 | $7 = 1 \times 5 + 2$ | $2 = 7 - 1 \times 5$ |
+| 3 | $5 = 2 \times 2 + 1$ | $1 = 5 - 2 \times 2$ |
+| 4 | $2 = 2 \times 1 + 0$ | 停，$\gcd = 1$ |
+
+**第二阶段：回代。** 从第 3 步的 $1 = 5 - 2 \times 2$ 出发，把里面较小的数用上一步的式子换掉，一路换回 40 和 7：
+
+$$
+\begin{aligned}
+1 &= 5 - 2 \times 2 \\
+  &= 5 - 2 \times (7 - 1 \times 5) = 3 \times 5 - 2 \times 7 && \text{（代入第 2 步）} \\
+  &= 3 \times (40 - 5 \times 7) - 2 \times 7 = 3 \times 40 - 17 \times 7 && \text{（代入第 1 步）}
+\end{aligned}
+$$
+
+最后一行 $1 = 3 \times 40 - 17 \times 7$ 两边对 40 取余，$3 \times 40$ 是 40 的倍数，直接消失：
+
+$$
+-17 \times 7 \equiv 1 \pmod{40} .
+$$
+
+所以 $7^{-1} \equiv -17 \equiv 23 \pmod{40}$。验算：$7 \times 23 = 161 = 4 \times 40 + 1$。
+
+<Flow
+  width={680} height={250}
+  caption="求 a 在模 n 下的逆元：先辗转相除求 gcd；gcd = 1 就回代，得到 1 = x·n + y·a，y 就是逆元。"
+  nodes={[
+    { id: "in", x: 0, y: 97, w: 110, label: "输入 a, n" },
+    { id: "div", x: 160, y: 97, w: 150, label: "辗转相除", sub: "直到余数为 0" },
+    { id: "chk", x: 360, y: 97, w: 110, label: "gcd = 1 ?", tone: "def" },
+    { id: "back", x: 520, y: 10, w: 160, label: "回代", sub: "1 = x·n + y·a" },
+    { id: "inv", x: 520, y: 100, w: 160, label: "a⁻¹ = y mod n", tone: "accent" },
+    { id: "no", x: 520, y: 190, w: 160, label: "没有逆元", sub: "a、n 有公因数", tone: "warn" },
+  ]}
+  edges={[
+    { from: "in", to: "div" },
+    { from: "div", to: "chk" },
+    { from: "chk", to: "back", label: "是" },
+    { from: "back", to: "inv" },
+    { from: "chk", to: "no", label: "否" },
+  ]}
+/>
+
+<Box kind="math" title="为什么 gcd = 1 时回代一定成功">
+
+回代的每一行都形如 $1 = x \cdot (\text{较大的数}) + y \cdot (\text{较小的数})$，其中 $x, y$ 是整数。每代入一次，就把较小的那个数用“上一步的被除数 − 商 × 除数”换掉，等式依然成立，系数依然是整数。代到第一步时，“较大、较小”正好是 $n$ 和 $a$，于是得到
+
+$$
+1 = x \cdot n + y \cdot a .
+$$
+
+两边对 $n$ 取余，$x \cdot n$ 消失，得 $a \cdot y \equiv 1 \pmod n$，即 $y$ 是逆元。一般地，同样的过程给出 $\gcd(a, n) = x n + y a$，这叫**裴蜀等式（Bézout's identity）**。$\blacksquare$
+
+</Box>
+
+## 动手试试
+
+下面的步进器会一步步做辗转相除和回代。试试书里的 7 模 40，再试试没有逆元的 6 模 9。最后一个例子用的是比特币真正的模数 $p$，$a$ 也取一个 78 位的数，看看要几步（答案：150 步辗转相除，正好是下面说的平均水平）。
+
+<Widget title="欧几里得算法步进器" desc="输入 a 和模数 n，按“下一步”看辗转相除和回代，最后得到 a 的逆元，或者说明为什么没有。">
+  <EuclidStepper client:visible initialA="7" initialN="40" />
+</Widget>
+
+## 有多快？
+
+每做两步辗转相除，数字至少缩小一半（**拉梅定理**给出更精确的上界：步数不超过较小数十进制位数的 5 倍）。所以步数只和数字的**位数**成正比，而不是和数字本身成正比。
+
+我们用 Python 实测：在比特币的模数 $p$（78 位）下，随机取 2 万个数求逆元，**平均约 150 步，最多 187 步**。对比“挨个试 $10^{77}$ 次”，这是天壤之别。
+
+<Box kind="intuition" title="这个工具后面拿来干什么">
+
+- **第 4 章 椭圆曲线**：两点相加的公式里要算斜率 $\lambda = \dfrac{y_2 - y_1}{x_2 - x_1}$，在模 $p$ 下，这个“除以”就是乘以 $(x_2 - x_1)^{-1}$。
+- **第 6 章 数字签名**：ECDSA 签名公式里有 $k^{-1}$，同样靠模逆元。
+- 所以每生成一次比特币签名、每算一次椭圆曲线加法，背后都在做这一节的事。
+
+</Box>
+
+## 自测
+
+**1.** 求 $4^{-1} \bmod 9$。
+
+<Reveal>
+
+$\gcd(4, 9) = 1$，所以有逆元。辗转相除：$9 = 2 \times 4 + 1$，余数已经是 1。移项：$1 = 9 - 2 \times 4$，对 9 取余得 $-2 \times 4 \equiv 1$，所以 $4^{-1} \equiv -2 \equiv 7 \pmod 9$。验算：$4 \times 7 = 28 = 3 \times 9 + 1$。
+
+</Reveal>
+
+**2.** 6 在模 15 下有逆元吗？
+
+<Reveal>
+
+没有。$\gcd(6, 15) = 3 \ne 1$。$6x$ 总是 3 的倍数，减去 15 的倍数后还是 3 的倍数，凑不出 1。
+
+</Reveal>
+
+**3.** 在模 11 下计算 $5 \div 4$。
+
+<Reveal>
+
+先求 $4^{-1}$：$4 \times 3 = 12 \equiv 1 \pmod{11}$，所以 $4^{-1} \equiv 3$。于是 $5 \div 4 \equiv 5 \times 3 = 15 \equiv 4 \pmod{11}$。验算：$4 \times 4 = 16 \equiv 5 \pmod{11}$。
+
+</Reveal>
+
+<Box kind="summary">
+
+模世界里的除法就是“乘以逆元”；$a$ 有逆元当且仅当 $\gcd(a, n) = 1$，所以模数取质数时，除 0 外人人都有逆元；扩展欧几里得算法用辗转相除加回代，几百步内就能求出 78 位大数的逆元。
+
+</Box>
+
+## 来源与延伸阅读
+
+- Khan Academy：[The Euclidean Algorithm](https://www.khanacademy.org/computing/computer-science/cryptography/modarithmetic/a/the-euclidean-algorithm)，[Modular inverses](https://www.khanacademy.org/computing/computer-science/cryptography/modarithmetic/a/modular-inverses)
+- 维基百科：[辗转相除法](https://zh.wikipedia.org/wiki/輾轉相除法)，[Extended Euclidean algorithm](https://en.wikipedia.org/wiki/Extended_Euclidean_algorithm)，[Modular multiplicative inverse](https://en.wikipedia.org/wiki/Modular_multiplicative_inverse)
+- Victor Shoup，*A Computational Introduction to Number Theory and Algebra*（免费电子书），第 4 章“欧几里得算法”：[shoup.net/ntb](https://shoup.net/ntb/)

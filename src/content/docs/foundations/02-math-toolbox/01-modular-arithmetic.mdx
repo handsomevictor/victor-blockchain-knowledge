@@ -98,7 +98,7 @@ $$
 a - b = (q_1 - q_2) n + (r_1 - r_2) .
 $$
 
-若 $r_1 = r_2$，则 $a - b = (q_1 - q_2) n$，显然被 $n$ 整除。
+若 $r_1 = r_2$，则 $a - b = (q_1 - q_2) n$，是 $n$ 的整数倍，所以被 $n$ 整除。
 
 反过来，若 $n \mid (a - b)$，那么 $r_1 - r_2 = (a - b) - (q_1 - q_2) n$ 也被 $n$ 整除。而 $|r_1 - r_2| < n$，被 $n$ 整除又绝对值小于 $n$ 的整数只有 $0$，所以 $r_1 = r_2$。$\blacksquare$
 
@@ -166,7 +166,7 @@ $$
 
    这个数有 78 位十进制数字。无论做多少次加法、乘法，结果都留在 $\mathbb{Z}_p$ 里，不会越算越大。
 
-2. **绕圈会抹掉“走了多远”。** 如果只告诉你指针最后停在 3 点，你无法知道它是走了 3 格、15 格还是 1 000 000 011 格。这种信息丢失，正是“正着算容易、倒着推很难”的来源。第 2.6 节会把这个直觉变成**离散对数问题**，第 4 章的椭圆曲线安全性就建立在它的一个变体上。
+2. **绕圈会抹掉“走了多远”。** 如果只告诉你指针最后停在 3 点，你无法知道它是走了 3 格、15 格还是 1 000 000 011 格。这种信息丢失，正是“正着算容易、倒着推很难”的来源。[第 2.6 节](../06-discrete-log/)会把这个直觉变成**离散对数问题**，[第 4 章](../../04-elliptic-curves/)的椭圆曲线安全性就建立在它的一个变体上。
 
 ## 自测
 
@@ -211,3 +211,10 @@ $$
 $a \bmod n$ 是 $a$ 除以 $n$ 的非负余数；$a \equiv b \pmod n$ 表示两者余数相同。加法和乘法可以“先取余再算”，所以再大的数，模运算也只在 $0$ 到 $n-1$ 之间打转。
 
 </Box>
+
+## 来源与延伸阅读
+
+- Khan Academy：[What is modular arithmetic?](https://www.khanacademy.org/computing/computer-science/cryptography/modarithmetic/a/what-is-modular-arithmetic)
+- 维基百科：[模算数](https://zh.wikipedia.org/wiki/模算數)，[Modular arithmetic](https://en.wikipedia.org/wiki/Modular_arithmetic)
+- Bitcoin Wiki：[Secp256k1](https://en.bitcoin.it/wiki/Secp256k1)（比特币曲线的模数 $p$）
+- MDN：[Remainder (%)](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/Remainder)（JavaScript 的 `%` 为什么会给出负数）
