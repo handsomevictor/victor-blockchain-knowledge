@@ -1,0 +1,199 @@
+---
+title: 8.2　工作量证明：一场哈希彩票
+description: 挖矿 = 不停地换 nonce、算区块头的哈希，直到哈希不大于目标值。每试一次成功的概率都一样小，所以尝试次数服从几何分布，出块间隔近似指数分布，平均 10 分钟。nonce 只有 32 位，矿机十几微秒就试完，所以还要换 coinbase 里的 extranonce、时间和版本位。
+sidebar:
+  label: 8.2　工作量证明
+  order: 2
+---
+import Box from "~/components/Box.astro";
+import Reveal from "~/components/Reveal.astro";
+import Widget from "~/components/Widget.astro";
+import Flow from "~/components/diagram/Flow.astro";
+import MiningSim from "~/widgets/mining/MiningSim.svelte";
+
+## 规则只有一句话
+
+**工作量证明（Proof of Work，PoW）**：一个区块要被全网承认，它的区块哈希必须**不大于一个目标值（target）**，即“哈希 ≤ 目标值”。
+
+$$
+\mathrm{SHA256d}(\text{区块头}) \le \text{目标值}
+$$
+
+把 256 位的哈希看成一个巨大的整数（0 到 $2^{256}-1$）。目标值越小，满足条件的哈希就越少，越难找到。（本书说“哈希小于目标值”时也是这个意思：恰好相等的概率小到可以忽略。）
+
+最直观的看法是数**前导零**：如果目标值是 $2^{256-d}$，那么“哈希 ≤ 目标值”就几乎等于“哈希写成二进制后，**前 $d$ 位都是 0**”（只差恰好等于 $2^{256-d}$ 这一个值）。这就是区块浏览器里的区块哈希总以一长串 0 开头的原因。
+
+## 为什么只能“逐个试”
+
+哈希函数的输出看起来完全随机：输入改一位，输出就面目全非（[第 3 章的雪崩效应](../../03-hashes-merkle/01-what-is-a-hash/)）。所以没有办法“朝着小的方向调整输入”，也没有办法从目标值倒推出区块头。对 SHA-256 来说，目前没有已知的捷径，矿工只能：
+
+<Flow
+  width={500} height={400}
+  caption="挖矿的循环。矿工把交易、上一块哈希等都定好，只换 nonce（以及本节后面讲的 extranonce），一遍遍算哈希、比大小。"
+  nodes={[
+    { id: "a", x: 0, y: 0, w: 220, label: "拼好区块头", sub: "nonce = 0", tone: "def" },
+    { id: "b", x: 0, y: 110, w: 220, label: "算 SHA-256d", sub: "得到 256 位的哈希" },
+    { id: "c", x: 0, y: 220, w: 220, label: "哈希 ≤ 目标值？", tone: "accent" },
+    { id: "d", x: 280, y: 165, w: 220, label: "否：nonce + 1", sub: "再来一次", tone: "muted" },
+    { id: "e", x: 0, y: 340, w: 220, label: "是：挖到了！", sub: "立刻广播给全网", tone: "def" },
+  ]}
+  edges={[
+    { from: "a", to: "b" },
+    { from: "b", to: "c" },
+    { from: "c", to: "d", label: "否" },
+    { from: "c", to: "e", label: "是" },
+    { from: "d", to: "b", dashed: true },
+  ]}
+/>
+
+这就像买彩票：每张彩票（每个 nonce）中奖的概率都一样，和你之前买了多少张无关。买得越多（算力越大），中得越快，但**没有任何技巧能让单张彩票的中奖率变高**。
+
+<Box kind="definition" title="算力（hash rate）">
+
+每秒能算多少次哈希。单位：H/s（次/秒），TH/s = $10^{12}$，EH/s = $10^{18}$，ZH/s = $10^{21}$。截至 2026-12，比特币全网算力约 1 ZH/s（$10^{21}$ 次/秒）；一台主流矿机约每秒几百 TH（$10^{14}$ 量级）；你的浏览器在下面的组件里大约每秒几十万次。
+
+</Box>
+
+## 自己挖一次
+
+下面的组件用**真正的 SHA-256d** 对一个玩具区块头逐个试 nonce。区块头的六个字段和 80 字节的排列方式与比特币完全一样，只是内容是虚构的。难度用“前 $d$ 位必须是 0”表示，你可以从 1 调到 22。
+
+<Widget title="挖矿模拟器" desc="选一个难度，点“挖一个块”。每挖一次，coinbase 里的 extranonce 换一个值，Merkle 根随之改变，所以每次要从 nonce = 0 重新试。多挖几次（或用“连续挖”），看尝试次数的直方图和理论曲线对不对得上。">
+  <MiningSim client:visible />
+</Widget>
+
+试着做几件事：
+
+- 把难度从 12 调到 16：平均尝试次数从 4,096 变成 65,536，多了 $2^4 = 16$ 倍。**每多要求 1 个 0，难度就翻一倍。**
+- 连续挖几十次：有的一两百次就中了，有的要平均值的三四倍。**运气的波动非常大。**
+- 看直方图：最高的柱子总在最左边。**最可能的情况是很快就中**，但平均值被少数“特别倒霉”的情况拉高了。
+
+## 尝试次数：几何分布
+
+设每次尝试成功的概率是 $p$（难度为 $d$ 个 0 时，$p = 2^{-d}$）。每次尝试相互独立，所以“第 $k$ 次才第一次成功”的概率是
+
+$$
+P(T = k) = (1-p)^{k-1}\,p, \qquad k = 1, 2, 3, \dots
+$$
+
+这就是**几何分布（geometric distribution）**：前 $k-1$ 次都失败，第 $k$ 次成功。它的两个关键数字：
+
+- **平均值** $E[T] = 1/p$。难度 12 时平均 4,096 次；
+- **中位数**约 $0.69/p$（更准确是 $\ln 2 / p$）。一半的情况下，不到平均值的 69% 就中了。
+
+<Box kind="math" title="平均值为什么是 1/p，中位数为什么约 0.69/p">
+
+**平均值**：$E[T] = \sum_{k\ge1} k(1-p)^{k-1}p$。利用 $\sum_{k\ge1} k x^{k-1} = \dfrac{1}{(1-x)^2}$（对等比数列 $\sum x^k = \frac{1}{1-x}$ 逐项求导），取 $x = 1-p$：
+
+$$
+E[T] = p \cdot \frac{1}{p^2} = \frac{1}{p}.
+$$
+
+**中位数**：试了 $k$ 次还没成功的概率是 $P(T > k) = (1-p)^k$。令它等于 $\tfrac12$：
+
+$$
+k = \frac{\ln 2}{-\ln(1-p)} \approx \frac{\ln 2}{p} \approx \frac{0.693}{p},
+$$
+
+这里用了 $p$ 很小时 $-\ln(1-p) \approx p$。
+
+</Box>
+
+## 出块间隔：指数分布，平均 10 分钟
+
+真实的比特币里，$p$ 小得不可思议，而全网每秒尝试 $10^{21}$ 次。把“尝试次数”换成“时间”，几何分布就变成了连续的**指数分布（exponential distribution）**：
+
+$$
+P(\text{等待时间} > t) = e^{-t/10}, \qquad t \text{ 以分钟计}
+$$
+
+难度调整（8.3 节）让平均值保持在 10 分钟。由此可以算出几个“反直觉”的数字：
+
+| 事件 | 概率 | 怎么算 |
+|---|---|---|
+| 1 分钟内就出块 | 约 9.5% | $1 - e^{-0.1}$ |
+| 等待超过 30 分钟 | 约 5.0% | $e^{-3}$ |
+| 等待超过 1 小时 | 约 0.25% | $e^{-6}$ |
+| 一小时里恰好出 6 块 | 约 16% | 泊松分布 $e^{-6}6^6/6!$ |
+
+中位数只有约 6.9 分钟（$10 \times \ln 2$）。一天 144 个区块间隔里，平均约有 0.36 个超过 1 小时，也就是**大约每三天就会遇到一次“一小时没出块”**。这不是网络出了故障，而是指数分布本来的样子。
+
+<Box kind="intuition" title="无记忆性：已经等了 9 分钟，还要再等多久？">
+
+还是平均 10 分钟。指数分布**没有记忆**：$P(T > s + t \mid T > s) = P(T > t)$。矿工不会因为“已经试了很久”而“快要挖到”，每个新的 nonce 都是一张全新的彩票。所以挖矿**没有进度条**。
+
+同样的道理：单位时间内出块的个数服从**泊松分布**，整个出块过程是一个**泊松过程（Poisson process）**。8.6 节会用到它。
+
+</Box>
+
+## 真实的难度有多大
+
+<Box kind="asof" date="2026-12" source="mempool.space difficulty-adjustment 与 hashrate 接口（2026-12-21）；CoinWarz">
+
+比特币难度约 **1.35 × 10¹⁴**（2026-12-12 在区块 979,776 调整，−7.18%）。平均每出一个块，全网要试约
+
+$$
+1.35 \times 10^{14} \times 2^{32} \approx 5.8 \times 10^{23} \text{ 次}
+$$
+
+相当于要求区块哈希大约有 **79 个前导 0 位**（$\log_2(5.8\times10^{23}) \approx 78.9$）。按每 600 秒出一块折算，全网算力约 $9.6 \times 10^{20}$ 次/秒，即约 1 ZH/s；mempool.space 估计当前约 0.86–0.90 ZH/s（随统计窗口变化）。（难度与 $2^{32}$ 的关系见 8.3 节。）
+
+</Box>
+
+## nonce 不够用：extranonce、时间与版本位
+
+nonce 只有 4 字节 = 32 位，一共 $2^{32} \approx 43$ 亿个值。一台每秒 $2.5 \times 10^{14}$ 次的矿机，**十几微秒**（约 17 微秒）就把它们全部试完了。而平均要试 $5.8 \times 10^{23}$ 次才能出一块，43 亿个 nonce 远远不够。
+
+矿工还能改动区块头里别的东西：
+
+1. **extranonce**：coinbase 交易（8.4 节）的输入里有一块可以随便填的空间。改它 → coinbase 交易变 → Merkle 根变 → 整个区块头变，43 亿个 nonce 又能从头试一遍。模拟器里每次挖矿换的就是它。
+2. **时间**：在允许范围内把时间往后拨 1 秒，区块头也变了。
+3. **版本位**：BIP 320 把版本字段里的 16 位留给矿工随意改动（叫 version rolling），矿机芯片可以直接在内部换，比改 Merkle 根更省事。
+
+<Box kind="pitfall" title="挖矿不是在“解数学难题”">
+
+常有人说矿工“在解复杂的数学题”。其实矿工做的事极其简单：**重复算同一个哈希函数，比大小**。难的不是题目，而是运气，要靠海量的尝试次数堆出来。也正因为如此，验证一个区块的**工作量证明**只需算**一次**哈希：找到答案要试 $10^{23}$ 次，检查答案只要 1 次。这种“难找、易验”的不对称，正是工作量证明的精髓。
+
+</Box>
+
+本书问答部分的[“比特币挖矿到底在‘挖’什么？”](../../../qa/04-what-is-mining/)（问答篇，写作中）会用更短的篇幅把这一节串一遍。
+
+## 自测
+
+**1.** 难度从“前 20 位为 0”提高到“前 22 位为 0”，平均尝试次数变成原来的几倍？
+
+<Reveal>
+
+4 倍。平均尝试次数是 $2^d$，从 $2^{20}$ 变成 $2^{22}$，是 $2^2 = 4$ 倍。
+
+</Reveal>
+
+**2.** 一个矿工说：“我已经挖了 9 分钟，下一个块快轮到我了。”这句话对吗？
+
+<Reveal>
+
+不对。出块等待时间服从指数分布，没有记忆性：不管已经等了多久，从现在起平均还要再等同样长的时间。每一次哈希尝试都是独立的“彩票”，之前的尝试不会积累成进度。
+
+</Reveal>
+
+**3.** 为什么矿工不能只靠改 nonce 挖矿？他们还改什么？
+
+<Reveal>
+
+nonce 只有 32 位，约 43 亿个值，一台矿机十几微秒就试完，而平均要试 $10^{23}$ 量级次才能出一块。所以矿工还改 coinbase 交易里的 extranonce（让 Merkle 根变）、时间字段、版本字段里允许变动的位（BIP 320），让区块头有足够多的“新组合”可试。
+
+</Reveal>
+
+<Box kind="summary">
+
+挖矿就是不停地换 nonce（以及 extranonce、时间、版本位）、算区块头的 SHA-256d，直到哈希不大于目标值；每次尝试成功的概率相同且独立，所以尝试次数服从几何分布、出块间隔近似平均 10 分钟的指数分布，没有“进度条”；截至 2026-12，平均每块要试约 5.8 × 10²³ 次。
+
+</Box>
+
+## 来源与延伸阅读
+
+- 中本聪，比特币白皮书第 4 节“工作量证明”：[英文原版](https://bitcoin.org/bitcoin.pdf)，[中文版](https://bitcoin.org/files/bitcoin-paper/bitcoin_zh_cn.pdf)
+- Bitcoin Developer Guide，“Proof of Work”：[developer.bitcoin.org/devguide/block_chain.html](https://developer.bitcoin.org/devguide/block_chain.html#proof-of-work)
+- BIP 320，“nVersion bits for general purpose use”（版本字段的 16 位留给矿工）：[github.com/bitcoin/bips/blob/master/bip-0320.mediawiki](https://github.com/bitcoin/bips/blob/master/bip-0320.mediawiki)
+- mempool.space，难度调整与全网算力（2026-12-21）：[mempool.space/mining](https://mempool.space/mining)
+- 维基百科：[Geometric distribution](https://en.wikipedia.org/wiki/Geometric_distribution)，[Poisson point process](https://en.wikipedia.org/wiki/Poisson_point_process)

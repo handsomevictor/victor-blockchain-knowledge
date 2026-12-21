@@ -5,8 +5,60 @@ sidebar:
   order: 0
 ---
 import BlockHeader from "~/components/BlockHeader.astro";
-import { Aside } from "@astrojs/starlight/components";
+import Flow from "~/components/diagram/Flow.astro";
+import Box from "~/components/Box.astro";
 
 <BlockHeader height={8} />
 
-<Aside type="note" title="写作中">本章正在编写，敬请期待。</Aside>
+上一章讲了交易：钱存在一张张 UTXO“钞票”里。这一章讲交易被打包以后的事：**区块**长什么样，矿工到底在“挖”什么，以及为什么写进链里的历史很难改。
+
+一句话预告：**挖矿就是买彩票**。矿工不停地换一个数字、算哈希，直到某个哈希碰巧足够小。平均要试约 5.8 × 10²³ 次才中一次（截至 2026-12）。想改历史，就得把这些“彩票”重新买一遍，还要买得比全世界其他矿工加起来都快。
+
+这一章会大量用到概率：几何分布、指数分布、泊松过程和随机游走。如果你学过统计，会发现比特币的安全性几乎就是一道概率题。
+
+## 本章地图
+
+<Flow
+  width={500} height={560}
+  caption="8.1 先看清区块的结构；8.2–8.3 是挖矿本身（彩票和它的难度）；8.4–8.5 是矿工为什么要挖（收入、成本、矿池）；8.6–8.7 把这些拼起来，回答“历史为什么改不了、51% 能干什么”。"
+  nodes={[
+    { id: "s1", x: 150, y: 0, w: 200, label: "8.1 区块长什么样", sub: "80 字节区块头 + 交易", tone: "def" },
+    { id: "s2", x: 0, y: 115, w: 200, label: "8.2 工作量证明", sub: "逐个试 nonce 的彩票", tone: "accent" },
+    { id: "s3", x: 300, y: 115, w: 200, label: "8.3 难度调整", sub: "为什么总是约 10 分钟", tone: "def" },
+    { id: "s4", x: 0, y: 235, w: 200, label: "8.4 矿工的收入", sub: "补贴、减半、2100 万" },
+    { id: "s5", x: 300, y: 235, w: 200, label: "8.5 矿机、矿池与能耗", sub: "ASIC、份额、集中度" },
+    { id: "s6", x: 150, y: 360, w: 200, label: "8.6 最长链与确认", sub: "分叉、6 个确认", tone: "accent" },
+    { id: "s7", x: 150, y: 480, w: 200, label: "8.7 51% 攻击", sub: "能做什么，不能做什么", tone: "warn" },
+  ]}
+  edges={[
+    { from: "s1", to: "s2" },
+    { from: "s1", to: "s3" },
+    { from: "s2", to: "s4" },
+    { from: "s3", to: "s5" },
+    { from: "s4", to: "s6" },
+    { from: "s5", to: "s6" },
+    { from: "s6", to: "s7" },
+  ]}
+/>
+
+## 本章各节
+
+1. [区块长什么样](01-block-anatomy/)：80 字节的区块头、六个字段，区块哈希怎么算，链是怎么“链”起来的
+2. [工作量证明：一场哈希彩票](02-proof-of-work/)：找一个让哈希足够小的 nonce；为什么只能逐个试；几何分布与“平均 10 分钟”（含组件 **挖矿模拟器**）
+3. [难度调整](03-difficulty/)：每 2016 块调一次，单次最多 ×4 或 ÷4；2021 年中国禁矿时发生了什么（含组件 **难度调整模拟**）
+4. [矿工的收入与 2100 万上限](04-reward-supply/)：coinbase 交易、减半、等比数列，以及为什么实际总量差 0.0231 BTC 才到 2100 万（含组件 **供应曲线**）
+5. [矿机、矿池与能耗](05-miners-pools/)：从 CPU 到 ASIC，矿池怎样分钱，集中度和耗电量
+6. [最长链、分叉与确认](06-longest-chain/)：临时分叉、确认数、白皮书第 11 节的追赶概率（含组件 **攻击者追赶概率计算器**）
+7. [51% 攻击能做什么、不能做什么](07-51-percent/)：能双花自己的钱、能审查，但不能凭空造币、不能动别人的币
+
+<Box kind="intuition" title="本章的数字">
+
+区块头、哈希、nonce 都是虚构的玩具值，不对应链上任何真实区块。会变的数字（难度、算力、矿池份额、手续费占比、耗电量）都标了“截至 2026-12”和来源。
+
+</Box>
+
+## 前置知识
+
+- [第 1 章](../01-why-blockchain/)：[双花问题](../01-why-blockchain/02-double-spending/)与[区块链的答案](../01-why-blockchain/05-blockchain-answer/)（本章把“让作恶很贵”算清楚）。
+- [第 3 章](../03-hashes-merkle/)：[SHA-256 与 SHA-256d](../03-hashes-merkle/04-inside-sha256/)、[哈希链](../03-hashes-merkle/05-hash-chain/)、[Merkle 树](../03-hashes-merkle/06-merkle-tree/)。
+- [第 7 章](../07-bitcoin-transactions/)：[交易的结构](../07-bitcoin-transactions/02-anatomy/)、[内存池与手续费](../07-bitcoin-transactions/05-mempool-fees/)、[双花为什么被拦住](../07-bitcoin-transactions/06-double-spend/)。

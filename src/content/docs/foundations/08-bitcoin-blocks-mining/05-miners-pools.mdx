@@ -1,0 +1,171 @@
+---
+title: 8.5　矿机、矿池与能耗
+description: 挖矿硬件从 CPU、GPU、FPGA 一路进化到只会算 SHA-256d 的 ASIC 专用芯片。一台矿机单独挖平均几十年才中一次，所以矿工组成矿池：用更容易的“份额”证明各自的贡献，按份额分钱。截至 2026-12，前两大矿池合计约 46% 的区块、前五大约 79%；比特币年耗电量约 150–200 TWh 量级。
+sidebar:
+  label: 8.5　矿机、矿池与能耗
+  order: 5
+---
+import Box from "~/components/Box.astro";
+import Reveal from "~/components/Reveal.astro";
+import Flow from "~/components/diagram/Flow.astro";
+
+## 矿机：从 CPU 到 ASIC
+
+挖矿只做一件事：算 SHA-256d。谁算得又快又省电，谁就赚钱。硬件因此迅速专门化：
+
+| 时期 | 硬件 | 大致速度 | 说明 |
+|---|---|---|---|
+| 2009 | 普通电脑 CPU | 每秒百万次量级 | 中本聪发布的软件就用 CPU 挖 |
+| 2010 起 | 显卡 GPU | 每秒亿次量级 | 几千个小核心同时算哈希 |
+| 2011 起 | FPGA | 略快于 GPU、更省电 | 可编程芯片，过渡产品 |
+| 2013 起 | **ASIC** | 如今每秒几百 TH（$10^{14}$ 量级） | 专用芯片，只会算 SHA-256d |
+
+**ASIC**（Application-Specific Integrated Circuit，专用集成电路）就是“为一件事专门设计的芯片”。比特币矿机除了挖 SHA-256 类的币，什么都干不了。这一点在 8.7 节很重要：矿工的巨额投资和比特币的命运绑在了一起。
+
+拿数量级比一比：
+
+- 你的浏览器（8.2 节组件）：每秒约 $10^5$–$10^6$ 次；
+- 一台 ASIC 矿机：每秒约 $10^{14}$ 次，是浏览器的约一亿倍；
+- 全网（截至 2026-12）：每秒约 $10^{21}$ 次，相当于几百万台这样的矿机。
+
+## 一个人挖：平均几十年中一次
+
+一台每秒 $2.5 \times 10^{14}$ 次的矿机，占全网约 $9 \times 10^{20}$ 次/秒算力的
+
+$$
+\frac{2.5 \times 10^{14}}{9 \times 10^{20}} \approx 2.8 \times 10^{-7}.
+$$
+
+全网一天出 144 块，它平均一天能分到 $144 \times 2.8 \times 10^{-7} \approx 4 \times 10^{-5}$ 块，也就是**平均约 68 年才挖到一块**。
+
+而且这只是平均值。按 8.2 节的指数分布，可能 5 年就中，也可能 200 年都不中。电费每个月都要交，收入却可能几十年都是 0。这种**收入方差**大到没有人承受得了。
+
+## 矿池：大家一起买彩票，按出钱多少分奖金
+
+**矿池（mining pool）**把成千上万台矿机组织起来，一起挖、一起分钱。总收入不变，但每个人的收入从“几十年一次大奖”变成了“每天一点稳定的钱”。
+
+难点在于：矿池怎么知道每台矿机真的出了力？矿机试了几万亿次都没中，这些“工作”看不见。
+
+办法是**份额（share）**：矿池给每台矿机一个**容易得多**的目标值。比如真正的目标要求约 79 个前导 0，矿池只要求 40 个。矿机每找到一个满足 40 个 0 的哈希，就交给矿池，算一个份额。
+
+- 一个份额 = 一张“差一点就中奖”的彩票，证明矿机确实试了大约 $2^{40}$ 次；
+- 交的份额越多，说明出力越多，按比例分钱；
+- 其中偶尔会有一个哈希**碰巧也满足真正的目标**，那就是一个真正的区块，矿池拿去广播，奖励进矿池的地址。
+
+<Flow
+  width={500} height={450}
+  caption="矿池的分工。矿池组织区块模板，矿机只管算哈希、交份额；碰巧满足真正目标的份额就是一个区块，奖励先进矿池，再按份额分给矿工。"
+  nodes={[
+    { id: "p", x: 140, y: 0, w: 220, label: "矿池服务器", sub: "挑交易、拼区块模板", tone: "accent" },
+    { id: "m1", x: 0, y: 125, w: 150, label: "矿机 A", sub: "改 nonce 算哈希" },
+    { id: "m2", x: 175, y: 125, w: 150, label: "矿机 B", sub: "改 nonce 算哈希" },
+    { id: "m3", x: 350, y: 125, w: 150, label: "矿机 C", sub: "改 nonce 算哈希" },
+    { id: "s", x: 140, y: 255, w: 220, label: "份额（容易的目标）", sub: "证明出了多少力", tone: "def" },
+    { id: "b", x: 0, y: 385, w: 220, label: "碰巧满足真目标", sub: "= 一个真区块，广播", tone: "accent" },
+    { id: "pay", x: 280, y: 385, w: 220, label: "按份额分钱", sub: "PPS / FPPS / PPLNS", tone: "muted" },
+  ]}
+  edges={[
+    { from: "p", to: "m1", label: "任务" },
+    { from: "p", to: "m2" },
+    { from: "p", to: "m3" },
+    { from: "m1", to: "s" },
+    { from: "m2", to: "s" },
+    { from: "m3", to: "s" },
+    { from: "s", to: "b" },
+    { from: "s", to: "pay" },
+  ]}
+/>
+
+矿池和矿机之间用一种叫 **Stratum** 的通信协议：矿池把“区块模板”（上一块哈希、交易的 Merkle 路径、coinbase 的前后两段、目标值）发给矿机，矿机自己填 extranonce 和 nonce 去试，找到份额就交回去。
+
+<Box kind="intuition" title="矿池挑交易，矿机只算哈希">
+
+在常用的 Stratum（第一版）里，**区块里放哪些交易由矿池决定**，矿机看不到也改不了。所以“矿池集中”的真正风险在这里：几个大矿池的运营者，就能决定大部分区块收录什么、不收录什么。
+
+新一代的 Stratum V2 允许矿工自己挑交易。2026 年 5 月，Foundry、AntPool、F2Pool 等 7 家矿池宣布加入推进它的工作组，据 CoinDesk 报道，加上早先的成员合计约占全网 75% 的算力；截至 2026-12，它在实际挖矿中用了多少，没有可靠的统计。
+
+</Box>
+
+**分钱的三种常见方式**，用一句话说：
+
+- **PPS**（Pay Per Share）：每交一个份额，矿池立刻付一笔固定的钱（按期望值算）。运气好坏全由矿池承担，所以矿池抽成较高。
+- **FPPS**（Full PPS）：在 PPS 的基础上，把手续费的期望值也一起分。截至 2026-12，Foundry 提供 FPPS 和 PPLNS，AntPool 提供 PPS+ 等方式。
+- **PPLNS**（Pay Per Last N Shares）：矿池真挖到块时，才按“最近 N 个份额”分这笔钱。矿工自己承担运气波动，抽成通常较低。
+
+## 矿池集中度
+
+<Box kind="asof" date="2026-12" source="mempool.space 矿池统计（按出块数，最近 1 个月 4,165 块，截至 2026-12-21）">
+
+| 矿池 | 最近 1 个月出块占比 |
+|---|---|
+| Foundry USA | 24.1% |
+| AntPool | 22.1% |
+| F2Pool | 15.0% |
+| SpiderPool | 8.8% |
+| ViaBTC | 8.8% |
+| MARA Pool | 5.7% |
+| Luxor | 5.4% |
+| 其他 | 约 10% |
+
+前两大矿池合计约 **46%**，前五大约 **79%**；按最近 3 个月和最近 1 年统计，这两个数字几乎一样。不同统计网站的口径不同，数字会有出入。
+
+</Box>
+
+读这张表要注意两点：
+
+1. **矿池不等于矿机的主人。** 矿池只是“组织者”，矿机属于成千上万的矿工。矿池作恶，矿工可以在几分钟内把矿机切换到别的矿池。
+2. **但矿池确实掌握着挑交易的权力**（见上面的“直觉”框）。前两大矿池接近一半，意味着只要它们联手，就接近 8.7 节说的“多数算力”。这是比特币社区长期关注的风险之一。
+
+## 能耗：有多大
+
+<Box kind="asof" date="2026-12" source="剑桥大学 Judge 商学院，Cambridge Digital Mining Industry Report（2025-04-28）；crypto.news 对剑桥 CCAF 初步数据的报道（2026-07）；Digiconomist">
+
+- 剑桥大学 2025 年 4 月发布的报告：比特币挖矿每年耗电约 **138 TWh**，约占全球用电的 **0.5%**；其中 52.4% 来自可再生能源和核电。
+- 剑桥研究者 2026 年公开的初步估计：2025 年 12 月的年化耗电约 **190 TWh**（尚未见正式报告）。
+- 不同机构的估计差别很大（Digiconomist 等给出的数字也在 150–200 TWh 量级）。
+
+所以本书只给量级：**每年约 150–200 TWh**，和一个中等国家的全年用电相当。
+
+</Box>
+
+为什么比特币要消耗这么多电？因为这就是工作量证明的设计：**改历史的难度，等于把这些电重新烧一遍**。耗电是安全性的成本，不是副作用。至于这笔成本值不值，涉及能源结构、电网调峰、碳排放等许多方面，不同的人有不同的看法，本书不做评判。
+
+## 自测
+
+**1.** 一台矿机占全网算力的 $10^{-6}$。它单独挖，平均多久能挖到一个块？
+
+<Reveal>
+
+全网一天约 144 块，它平均一天分到 $144 \times 10^{-6} = 1.44 \times 10^{-4}$ 块，平均约 $1/(1.44 \times 10^{-4}) \approx 6{,}944$ 天，约 19 年。而且这只是平均值，实际可能远远更久。
+
+</Reveal>
+
+**2.** 矿池怎样知道一台从没挖到过区块的矿机确实在干活？
+
+<Reveal>
+
+矿池给它一个容易得多的目标值，让它提交满足这个容易目标的哈希（份额）。每个份额都证明它大约做了多少次尝试，提交得越多出力越多。矿池按份额数分钱。
+
+</Reveal>
+
+**3.** “前两大矿池占了 46% 的区块，所以两家公司拥有全网 46% 的矿机。”这句话对吗？
+
+<Reveal>
+
+不完全对。矿池只是组织者，大部分矿机属于在矿池里挖矿的众多矿工，他们可以随时换矿池。不过矿池决定区块里收录哪些交易，所以矿池集中仍然是一种真实的风险。
+
+</Reveal>
+
+<Box kind="summary">
+
+挖矿硬件从 CPU 一路进化到只会算 SHA-256d 的 ASIC；一台矿机单独挖平均要几十年才中一次，所以矿工组成矿池，用更容易的“份额”证明出力、按份额分钱（PPS、FPPS、PPLNS）；截至 2026-12，前两大矿池合计约 46% 的区块，矿池决定收录哪些交易；比特币年耗电约 150–200 TWh 量级，这就是改历史要付出的成本。
+
+</Box>
+
+## 来源与延伸阅读
+
+- mempool.space，矿池排行（最近 1 个月 / 3 个月 / 1 年）：[mempool.space/graphs/mining/pools](https://mempool.space/graphs/mining/pools)
+- 剑桥大学 Judge 商学院，“Cambridge study: sustainable energy rising in Bitcoin mining”（2025-04-28）：[jbs.cam.ac.uk](https://www.jbs.cam.ac.uk/2025/cambridge-study-sustainable-energy-rising-in-bitcoin-mining/)
+- crypto.news，“Hydropower overtakes gas as Bitcoin mining power use jumps 38%”（2026-07，报道剑桥初步数据）：[crypto.news](https://crypto.news/hydropower-overtakes-gas-as-bitcoin-mining-power-use-jumps-38/)
+- CoinDesk，“Bitcoin mining pools with 75% of BTC hashrate join open standard for block construction”（2026-05-11，Stratum V2）：[coindesk.com](https://www.coindesk.com/markets/2026/05/11/bitcoin-mining-pools-with-75-of-btc-hashrate-join-open-standard-for-block-construction)
+- Foundry USA Pool 收益分配说明：[pool-faq.foundrydigital.com](https://pool-faq.foundrydigital.com/what-is-foundry-usa-pools-payout-methodology)
