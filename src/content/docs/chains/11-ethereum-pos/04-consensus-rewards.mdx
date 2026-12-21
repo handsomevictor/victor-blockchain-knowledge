@@ -1,0 +1,213 @@
+---
+title: 11.4　利息从哪来①：共识层奖励
+description: 质押利息的大头是协议新印出来的 ETH。每个验证者每个 epoch 的基础奖励与“总质押的平方根”成反比，所以单个验证者的收益率约为 166 ÷ √总质押，全网年发行约为 166 × √总质押：质押越多，每人分得越少，但总发行只按平方根增长。截至 2026-12 约 4,460 万 ETH 质押，理想年化约 2.49%，一年新发行约 111 万 ETH。奖励按投票 54/64、出块 8/64、同步委员会 2/64 分配；漏签扣钱、长期大面积离线有不活跃泄漏、违规签名被罚没。
+sidebar:
+  label: 11.4　利息①：共识层
+  order: 4
+---
+import Box from "~/components/Box.astro";
+import Reveal from "~/components/Reveal.astro";
+import Widget from "~/components/Widget.astro";
+import Flow from "~/components/diagram/Flow.astro";
+import IssuanceCurve from "~/widgets/issuance/IssuanceCurve.svelte";
+import ValidatorReward from "~/widgets/valreward/ValidatorReward.svelte";
+
+## 先说结论：利息是新印的 ETH
+
+质押者拿到的钱有两个来源：
+
+<Flow
+  width={500} height={300}
+  caption="质押收益的两个来源。共识层奖励由协议直接给验证者余额“加数字”，是新增的 ETH（本节）；执行层奖励是用户付的小费和 MEV，从别人手里转过来，不新增 ETH（11.5 节）。截至 2026 年 9–10 月，执行层约占总收益的 4–5%。"
+  nodes={[
+    { id: "p", x: 0, y: 0, w: 220, label: "协议（共识层）", sub: "按公式新印 ETH", tone: "accent" },
+    { id: "u", x: 280, y: 0, w: 220, label: "用户与套利者（执行层）", sub: "小费 + MEV", tone: "def" },
+    { id: "v", x: 140, y: 140, w: 220, label: "验证者", sub: "约 95% + 约 5%" },
+    { id: "s", x: 140, y: 244, w: 220, h: 56, label: "质押者拿到的“利息”", sub: "截至 2026-12 年化约 2.5–2.6%", tone: "ghost" },
+  ]}
+  edges={[
+    { from: "p", to: "v", label: "新增 ETH" },
+    { from: "u", to: "v", label: "转手 ETH" },
+    { from: "v", to: "s" },
+  ]}
+/>
+
+所以“质押的利息从哪来”，答案的大头是：**协议每 6.4 分钟按公式新印一批 ETH，发给按时干活的验证者**。没有借款人在付利息；它更像是全体 ETH 持有人一起出钱（被新发行稀释），雇验证者保护网络。
+
+## 基础奖励：一条平方根公式
+
+每个验证者每个 epoch 能拿到的奖励，都以一个“基础奖励”（base reward）为单位。规范里每 1 ETH 有效余额的基础奖励是：
+
+$$
+\begin{aligned}
+&\text{每 1 ETH 每个 epoch 的基础奖励} \\
+&\qquad = \frac{64 \times 10^{9}}{\sqrt{T}}\ \text{gwei},
+\end{aligned}
+$$
+
+这里 $T$ 是全网的总有效余额（以 gwei 计，1 ETH = $10^9$ gwei），64 是规范常数 `BASE_REWARD_FACTOR`。分母里的 $\sqrt{T}$ 是关键：**总质押越多，每个 ETH 分到的越少**。
+
+**带数字算一遍**（截至 2026-12，总质押约 4,460 万 ETH）：
+
+- $T = 4.46 \times 10^{16}$ gwei，$\sqrt{T} \approx 211{,}187{,}120$；
+- 每 1 ETH 每个 epoch：$64 \times 10^9 / 211{,}187{,}120 \approx 303$ gwei（规范取整数）；
+- 一个 32 ETH 的验证者每个 epoch：$32 \times 303 = 9{,}696$ gwei；
+- 一年 82,181.25 个 epoch：$9{,}696 \times 82{,}181.25 \approx 7.97 \times 10^{8}$ gwei $\approx 0.797$ ETH；
+- 年化 $0.797 / 32 \approx$ **2.49%**。
+
+这是“所有人都按时投票、出块”的**理想值**。把它推广到任意总质押 $S$（单位 ETH），得到两个好记的式子：
+
+$$
+\begin{aligned}
+\text{单个验证者年化} &\approx \frac{166.3}{\sqrt{S}}, \\
+\text{全网一年新发行} &\approx 166.3 \times \sqrt{S}\ \text{ETH}.
+\end{aligned}
+$$
+
+<Box kind="math" title="166.3 是怎么来的">
+
+每个验证者每个 epoch 的基础奖励之和，就是全网每个 epoch 理想情况下发出的全部奖励（投票、出块、同步委员会的权重加起来正好是 64/64，见下文）。全网有 $T / 10^9$ 个“1 ETH”，所以每个 epoch 共发：
+
+$$
+\frac{T}{10^{9}} \times \frac{64 \times 10^{9}}{\sqrt{T}} = 64\sqrt{T}\ \text{gwei}.
+$$
+
+一年 82,181.25 个 epoch；再把 $T = S \times 10^9$ 代入、换回 ETH：
+
+$$
+\begin{aligned}
+\text{年发行} &= \frac{82{,}181.25 \times 64 \times \sqrt{S \times 10^{9}}}{10^{9}} \\
+&= \frac{82{,}181.25 \times 64}{\sqrt{10^{9}}}\sqrt{S} \approx 166.3\sqrt{S}.
+\end{aligned}
+$$
+
+除以 $S$ 就是年化 $166.3 / \sqrt{S}$。规范里有两处取整（开方取整、除法取整），所以和精确值差不到 0.5%。
+
+</Box>
+
+| 总质押 | 理想年化 | 全网年发行 | 占全部 ETH（约 1.22 亿） |
+|---|---|---|---|
+| 1,000 万 ETH | 5.26% | 约 52.6 万 ETH | 0.43% |
+| 2,000 万 ETH | 3.71% | 约 74.3 万 ETH | 0.61% |
+| **4,460 万 ETH（当前）** | **2.49%** | **约 111.1 万 ETH** | **0.91%** |
+| 1 亿 ETH | 1.66% | 约 166.0 万 ETH | 1.36% |
+| 全部约 1.22 亿 ETH | 1.50% | 约 183.0 万 ETH | 1.50% |
+
+最后一行是个上限：**就算全世界的 ETH 都拿去质押，一年也只新发约 1.5%**。这是“不会过度通胀”的第一道闸（第二道闸是销毁，11.6 节）。
+
+<Box kind="intuition" title="为什么偏偏是平方根">
+
+设计者在两个极端之间取了个折中：
+
+- **固定收益率**（比如永远 5%）：质押越多，发行**成比例**越多，全部质押时就是每年 5% 的通胀。
+- **固定总发行**（比如每年永远 100 万）：质押越多，每人分得**成反比**越少，人多了收益率会跌得很快，可能没人愿意押。
+
+平方根介于两者之间：质押变成 **4 倍**，收益率变成 **1/2**、总发行变成 **2 倍**。人少时收益率高、吸引人来押；人多时收益率降、发行也不会失控。
+
+</Box>
+
+<Widget title="质押量 ↔ 收益率 ↔ 年发行" desc="拖动滑块或在图上拖动竖线，改变全网总质押（100 万到 1.2 亿 ETH），看理想情况下的共识层年化收益率（琥珀色，左轴）和全网一年新发行（蓝色，右轴）怎样变化。计算直接按共识规范的整数公式。">
+  <IssuanceCurve client:visible />
+</Widget>
+
+## 奖励分成哪几块
+
+每个 epoch 的基础奖励按固定权重切成 5 块（分母 64）：
+
+| 部分 | 权重 | 怎样拿到 |
+|---|---|---|
+| 投票：source | 14/64 | 票里的 source 对，且 5 个 slot 内被收录 |
+| 投票：target | 26/64 | 票里的 target（本 epoch 检查点）对 |
+| 投票：head | 14/64 | 票里的链头对，且下一个 slot 就被收录 |
+| 同步委员会 | 2/64 | 被选进同步委员会时，每个 slot 签名 |
+| 出块 | 8/64 | 当提议者时，把别人的票和同步签名收进区块 |
+
+几点说明：
+
+- **投票占 54/64，是主要收入**，人人每个 epoch 都有。出块和同步委员会是“抽奖”：长期平均下来，期望值正好分别是 8/64 和 2/64。
+- target 权重最大，因为它直接决定最终确认。
+- **其他人掉线，你也少赚**：投票奖励要乘以全网的参与率。95% 的人按时投票，按时的人也只拿到 95%。这鼓励大家互相帮忙，而不是盼着别人掉线。
+
+<Box kind="asof" date="2026-12" source="validatorqueue.com（7 日 APR，2026-12-21）；stakefish（2026-11-24，近 30 天）；ultrasound.money（近 30 天发行速率，2026-12-21）">
+
+真实网络没有那么完美。截至 2026-12：理想年化 2.49%，validatorqueue.com 显示的 7 日年化约 **2.44%**，stakefish 按近 30 天新发行算的共识层年化约 **2.46%**；ultrasound.money 统计的近 30 天发行速率约 **109.5 万 ETH/年**，约为理想值（111.1 万）的 98.6%，差额来自漏签、空 slot 和参与率不到 100%。
+
+</Box>
+
+## 惩罚：三种程度
+
+| 情况 | 什么时候发生 | 扣多少 |
+|---|---|---|
+| **漏签** | 掉线、票来得太晚 | 漏了 source、target 各扣同样的权重（14/64 + 26/64）；漏了 head **不扣**；同步委员会漏签扣 2/64 |
+| **不活跃泄漏** | 全网超过 1/3 离线、超过 4 个 epoch 没最终确认 | 离线者越扣越多，累计约随时间平方增长（11.3 节） |
+| **罚没** | 违规签名：同一 slot 签两个块、双重投票、环绕投票 | 当场 1/4096 + 约 18 天后的关联罚款（9.7 节公式）+ 强制退出 |
+
+为什么漏了 head 不扣？链头投错往往是网络延迟造成的，不是验证者的错；扣了反而会逼大家花大钱抢网速。
+
+**算一笔账。** 一个 32 ETH 的验证者，按 4,460 万 ETH 总质押：
+
+- 一天全勤，期望拿到约 $225 \times 9{,}696$ gwei $\approx 0.0022$ ETH；
+- 一天全掉线，被扣约 $225 \times 9{,}696 \times \tfrac{40}{64}$ gwei $\approx 0.0014$ ETH。
+
+掉线一天，一来一回少了约 0.0036 ETH，相当于不到两天的收入。**偶尔掉线损失很小**；把所有期望收入算进去，在线率要低于约 40% 才会净亏（下面的组件可以试）。
+
+**罚没才是大事，而且看“是不是一群人一起犯错”：**
+
+- 单独一个验证者因为配置错误双签：当场扣 $32 / 4096 \approx 0.0078$ ETH；之后约 36 天不能参与，每个 epoch 照漏签扣，约 0.05 ETH；18 天后的关联罚款按“同期被罚总量 × 3 ÷ 总质押”，一个人只占约百万分之二，几乎为零。合计约 **0.06 ETH**，再加上这段时间少赚的奖励。
+- 如果同一时期有 1/3 的质押一起被罚，关联罚款的比例就是 100%，**全部没收**。
+
+这样的设计让“不小心”很便宜，“合谋作恶”极贵。Pectra 之前，当场罚款是有效余额的 1/32（32 ETH 就是 1 ETH），EIP-7251 为了配合 2048 ETH 的大验证者，把它降到了 1/4096。
+
+## 一个验证者一年能赚多少
+
+把上面的权重、漏签扣款、执行层收入（11.5 节）放在一起，算一个验证者一年的期望收益，并比较 0x01（奖励被扫走）和 0x02（奖励复利）两种凭证：
+
+<Widget title="单个验证者的收益拆解" desc="输入质押数量（32–2048 ETH）、在线率、执行层年化（小费 + MEV，截至 2026-12 约 0.1%）和年数。上面是第一年的期望收益分解；下面比较 0x01 与 0x02 凭证若干年后的本金加奖励。全网总质押按约 4,460 万 ETH 固定、其余验证者全部按时。">
+  <ValidatorReward client:visible />
+</Widget>
+
+可以试几件事：
+
+- 32 ETH、100% 在线、执行层 0：共识层一年约 0.797 ETH，正是上面算的 2.49%。
+- 把数量改成 2048：每一行都正好是 64 倍。
+- 在线率 90%：年化从约 2.49% 降到约 2.08%，掉的比例比 10% 多，因为漏签不只是少赚，还要倒扣。
+- 0x02 复利 10 年：32 ETH 约变成 40.85 ETH，0x01 约 39.97 ETH。复利的好处要很多年才明显。
+
+## 自测
+
+**1.** 如果总质押从 4,460 万 ETH 涨到 1 亿 ETH，理想年化和全网年发行分别大约变成多少？
+
+<Reveal>
+
+年化 $\approx 166.3 / \sqrt{10^8} = 166.3 / 10{,}000 \approx 1.66\%$；年发行 $\approx 166.3 \times 10{,}000 \approx 166$ 万 ETH。也可以用比例：质押变成 $100 / 44.6 \approx 2.24$ 倍，年化乘以 $1/\sqrt{2.24} \approx 0.67$（2.49% → 1.66%），发行乘以 $\sqrt{2.24} \approx 1.50$（111 万 → 166 万）。
+
+</Reveal>
+
+**2.** 有人说：“质押利息就是别人借我的 ETH 付的利息。”这句话对吗？
+
+<Reveal>
+
+不对。共识层奖励（约 95%）是协议按公式**新印**的 ETH，直接加到验证者余额上，没有借款人；代价由全体持有人通过被稀释来承担。执行层奖励（约 5%）来自用户的小费和 MEV，也不是借贷利息。
+
+</Reveal>
+
+**3.** 一个家庭质押者的机器因为停电掉线了 3 天（全网其他人都正常）。他会被罚没吗？大约损失多少？
+
+<Reveal>
+
+不会被罚没：罚没只针对违规签名（双签、双重投票、环绕投票），掉线不算。全网没超过 1/3 离线，也没有不活跃泄漏。他只是 3 天漏签：少赚约 $3 \times 0.0022 \approx 0.0065$ ETH，再被扣约 $3 \times 0.0014 \approx 0.0041$ ETH，合计约 0.01 ETH。
+
+</Reveal>
+
+<Box kind="summary">
+
+质押利息的大头是协议按公式新印的 ETH：每 1 ETH 每个 epoch 的基础奖励 $= 64 \times 10^9 / \sqrt{T}$ gwei，所以单个验证者年化约 $166.3/\sqrt{S}$、全网年发行约 $166.3\sqrt{S}$ ETH，质押变 4 倍则收益率减半、发行翻倍，就算全部 ETH 都质押一年也只新发约 1.5%；截至 2026-12 约 4,460 万 ETH 质押，理想年化 2.49%（实际约 2.44–2.46%），一年发约 110 万 ETH。奖励按投票 54/64、出块 8/64、同步委员会 2/64 分配；漏签小扣、大面积离线有不活跃泄漏、违规签名被罚没，单独犯错约损失 0.06 ETH，1/3 一起犯错全部没收。
+
+</Box>
+
+## 来源与延伸阅读
+
+- 以太坊共识规范：[Altair 信标链](https://github.com/ethereum/consensus-specs/blob/master/specs/altair/beacon-chain.md)（`get_base_reward_per_increment`、权重 14/26/14/2/8、`get_flag_index_deltas`）、[Electra 信标链](https://github.com/ethereum/consensus-specs/blob/master/specs/electra/beacon-chain.md)（`MIN_SLASHING_PENALTY_QUOTIENT_ELECTRA`、`process_slashings`）
+- ethereum.org：[奖励和惩罚](https://ethereum.org/zh/developers/docs/consensus-mechanisms/pos/rewards-and-penalties/)、[合并之后的 ETH 发行](https://ethereum.org/en/roadmap/merge/issuance/)
+- Ben Edgington，*Upgrading Ethereum*，“Rewards and penalties”一章：[eth2book.info](https://eth2book.info/latest/part2/incentives/rewards/)
+- 收益与发行数据：[validatorqueue.com](https://www.validatorqueue.com/)；stakefish，“ETH real yield and supply growth”：[blog.stake.fish](https://blog.stake.fish/eth-real-yield-supply-growth/)；[ultrasound.money](https://ultrasound.money/)

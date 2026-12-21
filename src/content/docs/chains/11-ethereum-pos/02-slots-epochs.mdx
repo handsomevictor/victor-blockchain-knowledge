@@ -1,0 +1,166 @@
+---
+title: 11.2　时间的切法：slot 与 epoch
+description: 以太坊把时间切成 12 秒一个 slot、32 个 slot 一个 epoch（6.4 分钟）。每个 slot 用 RANDAO 随机数按有效余额抽一个提议者出块；全体验证者每个 epoch 被分到各个 slot 的委员会里，每人投一次票，票里说清“链头是谁、上一个和这一个检查点是谁”。同一委员会里相同的票用 BLS 签名合并成一个，几十万张票才数得过来。另有 512 人的同步委员会服务轻客户端。
+sidebar:
+  label: 11.2　slot 与 epoch
+  order: 2
+---
+import Box from "~/components/Box.astro";
+import Reveal from "~/components/Reveal.astro";
+import Flow from "~/components/diagram/Flow.astro";
+
+## 两把尺子：slot 与 epoch
+
+比特币平均 10 分钟一块，但时间是随机的：有时 1 分钟就出了，有时等一小时。以太坊 PoS 换成了**准点的时刻表**。
+
+<Box kind="definition" title="时隙（slot）与纪元（epoch）">
+
+- **slot**：12 秒一格。每个 slot 有一个事先抽好的提议者，最多出一个区块；提议者离线，这一格就空着。
+- **epoch**：32 个 slot，$32 \times 12 = 384$ 秒，即 **6.4 分钟**。投票、奖惩、检查点都按 epoch 结算。
+
+</Box>
+
+| 单位 | 时长 | 一天有几个 | 一年有几个（按 365.25 天） |
+|---|---|---|---|
+| slot | 12 秒 | 7,200 | 2,629,800 |
+| epoch | 6.4 分钟 | 225 | 82,181.25 |
+
+后面算年化收益、年发行时，“一年 82,181.25 个 epoch”会反复用到。
+
+## 谁来出块：RANDAO 抽签
+
+每个 slot 只有**一个**提议者（proposer）。它从全体验证者里抽，**有效余额越大，被抽中的概率越大**：2048 ETH 的验证者被抽中的概率是 32 ETH 的 64 倍。
+
+抽签要用随机数。链上没有天然的骰子，以太坊用的是 **RANDAO**：
+
+- 每个提议者出块时，必须附上一个只有他能算出、但事先谁也猜不到的值（他用签名密钥对当前 epoch 编号的签名）；
+- 把这个值的哈希“搅”进一个不断累积的随机数里（按位异或）；
+- 将来的抽签就用这个累积的随机数。
+
+打个比方：一群人轮流往同一锅汤里撒一把盐，每个人撒多少别人事先不知道，最后的味道谁也控制不了。最后一个人能做的“手脚”只有一种：**干脆不出块**（不撒）。那样他会丢掉这一块的奖励，只换来“二选一”的影响力，代价很高、收益很小。
+
+提议者名单是**提前**知道的：2025-12 的 Fusaka 升级（EIP-7917）把未来一到两个 epoch 的提议者直接写进状态里，出块者可以提前准备，也避免了名单在最后时刻被改变。
+
+**一个家庭验证者多久出一次块？** 32 ETH 占 4,460 万 ETH 的 $32 / 44{,}600{,}000$；一年 2,629,800 个 slot：
+
+$$
+2{,}629{,}800 \times \frac{32}{44{,}600{,}000} \approx 1.89 \text{ 次/年}.
+$$
+
+抽签是独立的，出块次数近似服从均值 1.89 的泊松分布：一整年**一次都没抽到**的概率约 $e^{-1.89} \approx 15\%$。这对 11.5 节的“执行层收入很不稳定”很重要。
+
+## 委员会与投票
+
+出块的只有一个人，**投票**是所有人的事：
+
+- 每个 epoch 开始前，全体在岗验证者被随机洗牌，平均分到 32 个 slot 里；每个 slot 的人再分成最多 64 个**委员会**（committee）。
+- 每个验证者**每个 epoch 只投一次票**，在分给自己的那个 slot 投。
+- 截至 2026-12 约 61.6 万个验证者，所以每个 slot 约有 $616{,}000 / 32 \approx 19{,}000$ 个人投票。
+
+<Box kind="definition" title="一张票（attestation）里写了什么">
+
+- **head**：“我看到的链头是这个块。”用来选链头（LMD-GHOST，11.3 节）。
+- **source**：“上一个已经 justified 的检查点是这个。”
+- **target**：“这个 epoch 的检查点（第一个 slot 的块）是这个。”
+
+source 和 target 用来做最终确认（Casper FFG，11.3 节）。一张票同时服务两套规则。
+
+</Box>
+
+一个 slot 的 12 秒里，大致按下面的节奏走：
+
+<Flow
+  width={320} height={430}
+  caption="一个 slot 的 12 秒（截至 2026-12 的规则）。提议者先出块；第 4 秒前，本 slot 的委员会对“我看到的链头”投票；第 8 秒前，每个委员会里随机挑出的聚合者把相同的票合并后广播；下一个提议者把聚合好的票收进自己的区块。"
+  nodes={[
+    { id: "a", x: 30, y: 0, w: 260, label: "第 0 秒：提议者广播区块", sub: "收录交易和上一个 slot 的票", tone: "accent" },
+    { id: "b", x: 30, y: 125, w: 260, label: "第 4 秒前：委员会投票", sub: "head、source、target", tone: "def" },
+    { id: "c", x: 30, y: 250, w: 260, label: "第 8 秒前：聚合者合并", sub: "相同的票合成一个 BLS 签名", tone: "def" },
+    { id: "d", x: 30, y: 374, w: 260, label: "第 12 秒：下一个 slot", sub: "新提议者把聚合票写进区块" },
+  ]}
+  edges={[
+    { from: "a", to: "b" },
+    { from: "b", to: "c" },
+    { from: "c", to: "d" },
+  ]}
+/>
+
+为什么第 4 秒才投？给区块留出在全网传播的时间。如果区块来晚了，大家就投给它的父块，这个迟到的块很可能被丢掉（11.3 节的 proposer boost 也和这个有关）。
+
+## BLS 聚合：几十万张票怎么数得过来
+
+每个 slot 约 19,000 张票，每个 epoch 就是全部 61.6 万张。如果每张都单独带一个签名、单独验证，区块会被签名塞满，节点也验不过来。
+
+[6.6 节](../../../foundations/06-signatures/06-across-chains/)讲过 BLS 签名的特性：**许多人对同一条消息的签名，可以加成一个 96 字节的签名**。同一个委员会里大多数人看到的是同一个链头，票的内容一样，正好可以合并：
+
+<Flow
+  width={500} height={300}
+  caption="同一委员会里内容相同的票，由聚合者合并成一个签名，再附一串“谁签了”的比特位。验证时把这些人的公钥加起来，验一次签名就够了。Electra（Pectra）之后，不同委员会的聚合票还能再合并，一个区块最多收 8 个聚合票。"
+  nodes={[
+    { id: "v1", x: 0, y: 0, w: 150, label: "验证者 1 的票", sub: "签名 1" },
+    { id: "v2", x: 175, y: 0, w: 150, label: "验证者 2 的票", sub: "签名 2" },
+    { id: "v3", x: 350, y: 0, w: 150, label: "… 第 N 个", sub: "签名 N" },
+    { id: "ag", x: 125, y: 120, w: 250, label: "聚合者", sub: "把 N 个签名相加", tone: "def" },
+    { id: "out", x: 75, y: 230, w: 350, h: 64, label: "一个 96 字节的签名", sub: "+ 一串比特位：谁签了", tone: "accent" },
+  ]}
+  edges={[
+    { from: "v1", to: "ag" },
+    { from: "v2", to: "ag" },
+    { from: "v3", to: "ag" },
+    { from: "ag", to: "out" },
+  ]}
+/>
+
+效果：每个区块只需带少量聚合签名，就能“装下”成千上万张票；验证一个聚合签名，大约和验证一个普通签名差不多费力（另外要把签名者的公钥加起来，这是很便宜的加法）。没有 BLS 聚合，几十万人每 6.4 分钟各投一票是做不到的。
+
+## 同步委员会
+
+还有一个小角色：**同步委员会**（sync committee）。每约 27 小时（256 个 epoch）随机选出 **512** 个验证者，他们在这段时间里**每个 slot** 都对链头签名。
+
+用途是服务**轻客户端**：手机钱包、跨链桥这类设备不想跟踪全部验证者，只要知道这 512 人是谁，看他们的聚合签名就能放心地跟上链头。被选中的验证者会多拿一点奖励（11.4 节的权重 2/64），漏签也会被扣同样多。
+
+<Box kind="asof" date="2026-12" source="以太坊共识规范（Fulu、Gloas）；EIP-7917；EIP-7732；EIP-8081（Hegotá 元提案）">
+
+- 截至 2026-12，slot 仍是 12 秒、epoch 仍是 32 个 slot。缩短 slot 的提案（EIP-7782 的 6 秒、EIP-8198 的 10 秒）都没有排进已定的升级；EIP-8198 已于 2026-12-11 被列为“不纳入” Hegotá。
+- 计划中的 Glamsterdam 升级（主网暂定 2027-01-26）引入 ePBS（EIP-7732），会调整 slot 内部的节奏：投票截止提前到第 3 秒，执行层内容在第 6 秒左右单独公布，并新增一个 512 人的“负载及时性委员会”。第 12 章细讲。
+
+</Box>
+
+## 自测
+
+**1.** 一天有多少个 slot、多少个 epoch？一个验证者一天要投几次票？
+
+<Reveal>
+
+一天 $86{,}400 / 12 = 7{,}200$ 个 slot，$7{,}200 / 32 = 225$ 个 epoch。每个验证者每个 epoch 投一次票，所以一天投 225 次。
+
+</Reveal>
+
+**2.** 总质押 4,460 万 ETH 时，一个有效余额 2048 ETH 的验证者一年期望出几次块？一整年一次都没抽到的概率大约多少？
+
+<Reveal>
+
+期望 $2{,}629{,}800 \times 2048 / 44{,}600{,}000 \approx 120.8$ 次，是 32 ETH 验证者（约 1.89 次）的 64 倍。按泊松分布，一次都没抽到的概率约 $e^{-120.8}$，小到可以忽略。份额越大，出块收入越接近平均值。
+
+</Reveal>
+
+**3.** 为什么同一个委员会里的票大多可以合并成一个签名？什么情况下合并不了？
+
+<Reveal>
+
+BLS 签名只有在**消息相同**时才能合并成一个、用加起来的公钥一次验证。同一委员会的人通常看到同一个链头、同样的检查点，票的内容一样，就能合并。如果网络不好，有人看到的链头不同，票的内容就不同，只能分成几组分别聚合，区块里要多放几个聚合票。
+
+</Reveal>
+
+<Box kind="summary">
+
+以太坊 PoS 按 12 秒一个 slot、32 个 slot 一个 epoch（6.4 分钟）准点运行：每个 slot 用 RANDAO 随机数按有效余额抽一个提议者出块，全体验证者每个 epoch 被分到各 slot 的委员会里各投一次票，票里写着链头（给 LMD-GHOST）和 source、target 两个检查点（给 Casper FFG）；内容相同的票用 BLS 签名合并，几十万张票才验得过来；512 人的同步委员会每约 27 小时轮换一次，服务轻客户端。
+
+</Box>
+
+## 来源与延伸阅读
+
+- ethereum.org：[权益证明](https://ethereum.org/zh/developers/docs/consensus-mechanisms/pos/)、[区块提议](https://ethereum.org/zh/developers/docs/consensus-mechanisms/pos/block-proposal/)、[证明（attestations）](https://ethereum.org/zh/developers/docs/consensus-mechanisms/pos/attestations/)
+- 以太坊共识规范：[Phase 0 信标链](https://github.com/ethereum/consensus-specs/blob/master/specs/phase0/beacon-chain.md)（`SLOTS_PER_EPOCH`、委员会、RANDAO）、[Altair 同步委员会](https://github.com/ethereum/consensus-specs/blob/master/specs/altair/beacon-chain.md)
+- EIP-7549（把委员会编号移出签名消息）：[eips.ethereum.org/EIPS/eip-7549](https://eips.ethereum.org/EIPS/eip-7549)；EIP-7917（确定性的提议者前瞻）：[eips.ethereum.org/EIPS/eip-7917](https://eips.ethereum.org/EIPS/eip-7917)
+- Ben Edgington，*Upgrading Ethereum*（共识层逐行讲解）：[eth2book.info](https://eth2book.info/)

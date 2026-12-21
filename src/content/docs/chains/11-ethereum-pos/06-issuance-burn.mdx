@@ -1,0 +1,181 @@
+---
+title: 11.6　新的 ETH 从哪来，怎样控制通胀
+description: 新的 ETH 只有一个来源：发给验证者的共识层奖励。同时 EIP-1559 把每笔交易的 base fee 烧掉。ETH 总量的变化 = 发行 − 销毁。平方根公式给发行封了顶（全部 ETH 都质押也只有约 1.5%/年），销毁随链上使用量起落。合并后到 2024 年初销毁多于发行，总量下降；2024 年 Dencun 让 L2 改用便宜的 blob 后销毁大减，总量重新上升。截至 2026-12-21，总量约 1.2232 亿，比合并时多约 180 万（+1.49%），最近一年约 +0.84%，和比特币眼下的约 0.8% 相近。
+sidebar:
+  label: 11.6　新 ETH 与通胀
+  order: 6
+---
+import Box from "~/components/Box.astro";
+import Reveal from "~/components/Reveal.astro";
+import Widget from "~/components/Widget.astro";
+import Flow from "~/components/diagram/Flow.astro";
+import NetIssuanceSim from "~/widgets/netissuance/NetIssuanceSim.svelte";
+
+## 一个水池，一根进水管，一根出水管
+
+把全部 ETH 想成一个水池：
+
+<Flow
+  width={500} height={330}
+  caption="ETH 总量像一个水池：进水管是共识层奖励（新发行，11.4 节），粗细由总质押的平方根决定；出水管是 EIP-1559 销毁的 base fee（10.4 节），粗细由链上用了多少 gas、base fee 多高决定。小费和 MEV 只是在池子里换手，不改变水位。"
+  nodes={[
+    { id: "in", x: 0, y: 0, w: 220, label: "进水：新发行", sub: "≈ 166.3 × √总质押 / 年", tone: "def" },
+    { id: "tip", x: 280, y: 0, w: 220, label: "小费、MEV", sub: "池内转手，不改变水位", tone: "ghost" },
+    { id: "pool", x: 140, y: 130, w: 220, h: 64, label: "全部 ETH", sub: "截至 2026-12 约 1.2232 亿", tone: "accent" },
+    { id: "out", x: 140, y: 270, w: 220, label: "出水：销毁", sub: "base fee × 用掉的 gas", tone: "warn" },
+  ]}
+  edges={[
+    { from: "in", to: "pool" },
+    { from: "tip", to: "pool", dashed: true },
+    { from: "pool", to: "out" },
+  ]}
+/>
+
+<Box kind="definition" title="发行、销毁、净发行">
+
+- **发行**（issuance）：协议新印给验证者的 ETH。合并之后这是新 ETH 的**唯一**来源。
+- **销毁**（burn）：每笔交易的 base fee × gas 被永久销毁（10.4 节）。
+- **净发行** = 发行 − 销毁。为正，总量增加（通胀）；为负，总量减少（通缩）。
+
+</Box>
+
+两根管子都能算：
+
+$$
+\begin{aligned}
+\text{年发行} &\approx 166.3\sqrt{S}\ \text{ETH}, \\
+\text{年销毁} &= \text{一年的区块数} \times \text{每块 gas} \times \text{base fee}.
+\end{aligned}
+$$
+
+**例子。** 一年 2,629,800 个 slot。假设每块平均用掉 3,000 万 gas（正好是目标），base fee 平均 1 gwei：
+
+$$
+\begin{aligned}
+&2{,}629{,}800 \times 3 \times 10^{7} \times 1\ \text{gwei} \\
+&\quad \approx 7.89 \times 10^{13}\ \text{gwei} \approx 78{,}900\ \text{ETH}.
+\end{aligned}
+$$
+
+而总质押 4,460 万 ETH 时一年发行约 111 万 ETH。要让销毁正好抵消发行，base fee 平均要达到：
+
+$$
+\frac{1{,}110{,}600}{78{,}900} \times 1\ \text{gwei} \approx 14.1\ \text{gwei}.
+$$
+
+截至 2026-12，base fee 多数时候只有零点几 gwei，离 14 gwei 差得很远，所以 ETH 总量在增加。
+
+<Widget title="净发行模拟器" desc="选一个情景，或自己输入总质押、每块平均用掉的 gas、平均 base fee，看一年新发行多少、销毁多少、ETH 总量是涨是跌。下方显示在当前质押量和 gas 用量下，base fee 要多高才能打平。">
+  <NetIssuanceSim client:visible />
+</Widget>
+
+可以试几件事：
+
+- “当前（近 30 天）”：新发行约 111 万，销毁不到 7 万，净通胀约 +0.85%/年，和真实统计（约 +0.84%）很接近。
+- “2021 年牛市那样”：base fee 100 gwei 时一年烧掉约 394 万 ETH，是发行的 3.5 倍，总量快速下降。
+- 把 base fee 拖到 14 gwei 左右，看净发行怎样穿过 0。
+
+## 合并以来，ETH 总量怎么走的
+
+<Box kind="asof" date="2026-12" source="ultrasound.money 数据接口（supply-over-time、gauge-rates、burn-sums，2026-12-21 13:14 UTC 读取）；Etherscan 以太币供应量统计页；日期与涨跌幅为本书按 ultrasound.money 的每日数据计算">
+
+| 时间 | ETH 总量（约） | 发生了什么 |
+|---|---|---|
+| 2022-09-15 合并 | 1 亿 2,052 万 | 挖矿停止，新发行一下子少了近九成 |
+| 合并 → 2024-03-13 Dencun | 减少约 44 万（−0.36%） | 销毁多于发行，年均约 −0.24%：**净通缩** |
+| 2024-04-05 | 1 亿 2,006 万（最低点） | Dencun 后 L2 改用 blob，销毁骤降 |
+| 2025-02-06 前后 | 回到合并时的水平 | |
+| 2026-12-21 | **1 亿 2,232 万** | 比合并时多约 180 万（**+1.49%**），年均约 +0.35% |
+
+- **最近 365 天**（2025-12-21 至 2026-12-21）：总量增加约 101 万 ETH，**+0.84%**。2025 全年约 +0.72%。
+- **当前速率**（近 30 天）：发行约 109.5 万 ETH/年，销毁约 6.8 万 ETH/年，净通胀约 +0.84%/年。近 7 天的销毁更低（折合约 1.4 万/年），30 天的数字里含几次短暂的费用尖峰。
+- **累计销毁**：自 2021-08 EIP-1559 上线约 465 万 ETH，其中合并之后约 203 万。
+- 对比：ultrasound.money 估算，如果还是 PoW，按合并前的出块奖励一年约发 493 万 ETH。
+
+实时数据可查 [ultrasound.money](https://ultrasound.money/) 或 [Etherscan 以太币供应量](https://etherscan.io/stat/supply)。
+
+</Box>
+
+### 为什么 2024 年之后又开始通胀
+
+主要原因是 **2024-03 的 Dencun 升级（EIP-4844）**。在那之前，L2（Arbitrum、Base 这类二层网络）要把自己的交易数据当作普通调用数据发到主网，付的是昂贵的普通 gas，这部分 base fee 被大量销毁。Dencun 给了 L2 一个专用、便宜得多的数据通道 **blob**，L2 的成本降了九成以上，主网上的销毁也跟着大降（[第 13 章](../../13-scaling-l2/)细讲 blob）。
+
+另外两个因素也压低了 base fee：2025 年区块 gas 上限从 3,000 万逐步提到 6,000 万（10.4 节），区块空间供给翻倍；大量交易活动转移到了 L2。2025-12 的 Fusaka 升级给 blob 费用设了一个下限，但截至 2026-12，总量仍在增加。
+
+与此同时，**质押量在上升**：2026 年初约占全部 ETH 的 30%，12 月约 36%。按平方根公式，质押越多，发行越多。
+
+## “超声波货币”的来龙去脉
+
+比特币社区喜欢说比特币是“**sound money**”（硬通货、健全货币）：总量固定 2100 万。
+
+2020 年 8 月，Vitalik Buterin 在播客里提过“supersonic money”（超音速货币）的说法；同月底，研究员 Justin Drake 在一个私人群聊里提议改成“**ultrasound money**”（超声波货币），9 月首次公开。意思是：ETH 不只是总量固定，**在销毁多于发行时总量还会减少**，比“sound”更进一步。2021 年 EIP-1559 上线、2022 年合并把发行降下来之后，这个口号流行了一阵。
+
+现状：合并后到 2024 年初，ETH 总量确实在减少；2024 年之后又转为增加，截至 2026-12 已比合并时多约 1.5%，近一年约 +0.84%。支持者的说法转向“发行远低于 PoW 时代、仍可能在使用量高时通缩”；批评者则指出它眼下就是温和通胀。本书不做价值判断，只给出机制和数据：**ETH 是否通缩，取决于 base fee 的水平和质押量**。
+
+## 和比特币对比
+
+| | 比特币（第 8 章） | 以太坊（PoS 之后） |
+|---|---|---|
+| 总量上限 | 有：约 2100 万 | 没有 |
+| 新发行怎么定 | 按区块高度，每 21 万块减半 | 按 √总质押 |
+| 有没有销毁 | 协议层没有 | 有：base fee 被销毁 |
+| 总量变化和使用量有关吗 | 无关 | 有关：用的人多、费用高，烧得多 |
+| 近一年总量变化（约） | +0.82%（每年约 16.4 万 BTC ÷ 约 2,013 万） | +0.84% |
+
+比特币的通胀率按时间表**确定地**下降（下次减半约在 2028-04）；以太坊的净发行**不确定**，随质押量和链上活跃度变化。截至 2026-12，两者的年通胀率恰好相近。
+
+## 怎样保证不会“过度”通胀
+
+把这一章的内容收拢，回答开头的问题：
+
+1. **发行有天花板**：平方根公式下，就算全部约 1.22 亿 ETH 都质押，一年也只发约 183 万，约 1.5%（11.4 节）。截至 2026-12 实际约 0.9%。
+2. **销毁随使用量自动增加**：链越忙，base fee 越高，烧得越多；平均 base fee 超过约 14 gwei（按当前质押量和 gas 用量），总量就开始减少。
+3. **改规则要全网同意**：发行公式写在共识规范里，要改只能硬分叉，需要客户端团队、验证者、用户广泛同意（10.7 节）。
+
+第三点也意味着规则**可以**改，而且确实有人在讨论：
+
+<Box kind="asof" date="2026-12" source="ethereum-magicians“Electra: Issuance Curve Adjustment Proposal”（2024-02）；EIP-8363；The Block（2026-08-12、2026-10-01）">
+
+有研究者认为质押比例上升会让发行越来越多，主张降低发行曲线：2024 年有降低发行的提案，未被 Pectra 采纳；2026 年 7 月提出的 **EIP-8363**（按质押比例把一部分奖励烧掉，质押约占一半时净发行降到 0）仍是草案，作者已于 **2026-10-01 撤回**了把它放进 Hegotá 升级的申请，改为先在社区论坛继续讨论。截至 2026-12，**没有任何改变发行曲线的提案排进已定的升级**。
+
+</Box>
+
+## 自测
+
+**1.** 总质押 4,460 万 ETH、每块平均用 3,000 万 gas、base fee 平均 5 gwei。一年的发行、销毁、净发行大约各是多少？
+
+<Reveal>
+
+发行约 111 万 ETH。销毁：$2{,}629{,}800 \times 3 \times 10^7 \times 5\ \text{gwei} \approx 3.94 \times 10^{14}$ gwei ≈ 39.4 万 ETH。净发行约 $111 - 39.4 \approx 71.6$ 万 ETH，占约 1.22 亿的 +0.59%。
+
+</Reveal>
+
+**2.** 小李不质押，只是持有 ETH。质押者每年拿到的新 ETH 对他有什么影响？
+
+<Reveal>
+
+新发行的 ETH 全部给了质押者，不质押的人持有的 ETH 数量不变，但占总量的比例下降了，相当于被稀释。这也是有人说“不质押就是在给质押者交税”的原因。不过同一时期销毁的 base fee 会抵消一部分（甚至全部）稀释。
+
+</Reveal>
+
+**3.** 如果总质押翻倍到 8,920 万 ETH，其余条件不变，年发行大约变成多少？平均 base fee 要多高才能打平（每块 3,000 万 gas）？
+
+<Reveal>
+
+发行乘以 $\sqrt{2} \approx 1.414$：$111 \times 1.414 \approx 157$ 万 ETH（直接算 $166.3 \times \sqrt{8.92 \times 10^7} \approx 157$ 万）。打平需要的 base fee 也乘以 $\sqrt{2}$：$14.1 \times 1.414 \approx 19.9$ gwei。
+
+</Reveal>
+
+<Box kind="summary">
+
+合并后新的 ETH 只来自共识层奖励（约 166.3 × √总质押 / 年，全部质押也只有约 1.5%），同时 EIP-1559 把 base fee 销毁，ETH 总量的变化 = 发行 − 销毁；合并后到 2024 年初销毁多于发行、总量下降（“超声波货币”的高光期），2024 年 Dencun 让 L2 改用 blob 后销毁大减，总量重新上升；截至 2026-12-21 约 1.2232 亿，比合并时多约 1.49%，近一年约 +0.84%，与比特币眼下约 0.82% 相近；按当前质押量，平均 base fee 要超过约 14 gwei 才会通缩；改变发行曲线的提案仍在讨论，未排进任何升级。
+
+</Box>
+
+## 来源与延伸阅读
+
+- [ultrasound.money](https://ultrasound.money/)（发行、销毁、供应量实时数据）；Etherscan，[以太币供应量](https://etherscan.io/stat/supply)
+- ethereum.org，“合并之后的 ETH 发行”：[ethereum.org/en/roadmap/merge/issuance/](https://ethereum.org/en/roadmap/merge/issuance/)
+- D. Hoffman，“The History of Ultra Sound Money”，Bankless，2021-03：[bankless.com](https://www.bankless.com/the-history-of-ultra-sound-money)
+- EIP-8363，“Tapered Issuance Burn”（草案）：[eips.ethereum.org/EIPS/eip-8363](https://eips.ethereum.org/EIPS/eip-8363)；The Block，提案从 Hegotá 撤回（2026-10-01）：[theblock.co](https://theblock.co/news/ecosystems/2026-10-01-ethereum-staking-reward-burn-proposal-eip-8363-pulled-hegota-upgrade-417419)
+- A. Elowsson，“FAQ: Ethereum issuance reduction”，2024：[ethresear.ch/t/19675](https://ethresear.ch/t/faq-ethereum-issuance-reduction/19675)

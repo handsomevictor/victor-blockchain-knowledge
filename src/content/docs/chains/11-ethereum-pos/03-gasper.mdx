@@ -1,0 +1,214 @@
+---
+title: 11.3　怎样达成一致：Gasper
+description: 以太坊的共识协议叫 Gasper，由两套规则拼成：LMD-GHOST 按每个验证者“最新一票”的分量，每个 slot 选出链头，让链一直往前走；Casper FFG 每个 epoch 做一次 2/3 投票，检查点先 justified、下一个 epoch 再 finalized，正常情况下约 2 个 epoch（12.8 分钟）。推翻最终确认至少要 1/3 的质押双签并被罚没。超过 1/3 离线时链照常出块但不再最终确认，4 个 epoch 后开始不活跃泄漏，直到在线者重新占到 2/3。
+sidebar:
+  label: 11.3　Gasper
+  order: 3
+---
+import Box from "~/components/Box.astro";
+import Reveal from "~/components/Reveal.astro";
+import Widget from "~/components/Widget.astro";
+import Flow from "~/components/diagram/Flow.astro";
+import FinalityTimeline from "~/widgets/finality/FinalityTimeline.svelte";
+
+## 两个问题，两套规则
+
+验证者投完票，链要回答两个问题：
+
+1. **现在的链头是哪个块？** 网络有延迟，偶尔会出现分叉，每个 slot 都得选一边接着走。
+2. **哪些块已经“板上钉钉”，再也改不了？**
+
+[9.5 节](../../../foundations/09-consensus-theory/05-nakamoto-consensus/)讲过，中本聪式的最长链擅长第一件事（永不停摆），BFT 投票擅长第二件事（确定性的最终确认）。以太坊**两样都要**：
+
+<Box kind="definition" title="Gasper = LMD-GHOST + Casper FFG">
+
+- **LMD-GHOST**（Latest Message Driven GHOST）：分叉选择规则，每个 slot 选链头。门槛像最长链，约 1/2。
+- **Casper FFG**（Friendly Finality Gadget，“友好的最终确认小工具”）：每个 epoch 一次 2/3 投票，把检查点最终确认。门槛像 BFT，1/3 和 2/3。
+
+11.2 节那张票里的 head 喂给前者，source 和 target 喂给后者。
+
+</Box>
+
+## LMD-GHOST：按“最新一票”的分量选链头
+
+比特币遇到分叉，选**工作量最多**的那条链。以太坊遇到分叉，看**每个验证者最新的一票投给了谁**，按有效余额加权：
+
+- 从最近的最终确认点出发，往下走；
+- 每遇到一个分叉，比较两边子树里一共有多少“最新票”的分量，走更重的一边；
+- 走到底，就是链头。
+
+“GHOST”（Greedy Heaviest Observed SubTree）就是“每一步贪心地走最重的子树”；“LMD”是“每个验证者只算最新一票”，旧票作废。
+
+<Flow
+  width={460} height={290}
+  caption="LMD-GHOST 的一个小例子：块 A 之后分叉成 B 和 C。B 这一支（B 和它的子块 D）合计拿到 60% 的最新票，C 这一支只有 40%，所以链头选 D。注意是按“整棵子树”的票数比较，不是只看最后一个块。"
+  nodes={[
+    { id: "a", x: 160, y: 0, w: 140, label: "块 A", sub: "已最终确认", tone: "def" },
+    { id: "b", x: 30, y: 115, w: 140, label: "块 B", sub: "最新票 25%" },
+    { id: "c", x: 290, y: 115, w: 140, label: "块 C", sub: "最新票 40%", tone: "muted" },
+    { id: "d", x: 30, y: 230, w: 140, label: "块 D（链头）", sub: "最新票 35%", tone: "accent" },
+  ]}
+  edges={[
+    { from: "a", to: "b", label: "子树 60%" },
+    { from: "a", to: "c", label: "子树 40%" },
+    { from: "b", to: "d" },
+  ]}
+/>
+
+**Proposer boost（提议者加成）。** 按时（第 4 秒前）到达的新区块，会临时多算一份分量：一个 slot 委员会总分量的 40%。这样，攻击者想靠“先扣着票、最后时刻一起放出来”把诚实的新块挤掉，就难得多。这一加成只在当前 slot 有效（[9.7 节](../../../foundations/09-consensus-theory/07-thresholds/)表格注释 ② 说的就是这类时序攻击）。
+
+## Casper FFG：检查点、justified、finalized
+
+LMD-GHOST 选出的链头随时可能因为新票而改变。要“板上钉钉”，靠 Casper FFG 的两轮表决。
+
+<Box kind="definition" title="检查点、justified、finalized">
+
+- **检查点**（checkpoint）：每个 epoch 第一个 slot 的区块（那个 slot 空着，就用它之前最近的块）。
+- **justified（已获多数认可）**：至少 2/3 的有效余额投票“从上一个 justified 的检查点（source）连到这个检查点（target）”。
+- **finalized（已最终确认）**：一个 justified 的检查点，它的**下一个 epoch** 的检查点也以它为 source 被 justified 了，它就 finalized。finalized 的块以及它之前的全部历史，再也不会被改写（除非至少 1/3 的质押被罚没，见下文）。
+
+</Box>
+
+可以把它想成开会表决：第一轮“提案获得 2/3 支持”（justified），第二轮“在这个基础上又有 2/3 往前走了一步”（finalized），两轮都过了，才写进会议纪要。
+
+<Flow
+  width={500} height={340}
+  caption="正常运行时检查点的状态：每个 epoch 结束时，这个 epoch 的检查点凑够 2/3 投票就 justified，同时上一个检查点变成 finalized。所以一个检查点从出现到 finalized，大约要 2 个 epoch（64 个 slot，12.8 分钟）。"
+  nodes={[
+    { id: "e0", x: 0, y: 0, w: 220, label: "epoch 100 的检查点", sub: "finalized", tone: "def" },
+    { id: "e1", x: 280, y: 0, w: 220, label: "epoch 101 的检查点", sub: "finalized", tone: "def" },
+    { id: "e2", x: 0, y: 140, w: 220, label: "epoch 102 的检查点", sub: "justified（等下一轮）", tone: "accent" },
+    { id: "e3", x: 280, y: 140, w: 220, label: "epoch 103 进行中", sub: "大家正在投 target = 103", tone: "ghost" },
+    { id: "note", x: 90, y: 270, w: 320, h: 64, label: "epoch 103 结束时：103 凑够 2/3", sub: "→ 103 justified，102 finalized", tone: "muted" },
+  ]}
+  edges={[
+    { from: "e0", to: "e1" },
+    { from: "e1", to: "e2" },
+    { from: "e2", to: "e3" },
+    { from: "e3", to: "note", dashed: true },
+  ]}
+/>
+
+**一笔交易要等多久？** 如果它恰好在某个 epoch 的第一个 slot（检查点本身），约 2 个 epoch，即 64 个 slot、12.8 分钟后 finalized。如果它在 epoch 中间第 $k$ 个 slot，它要等**下一个**检查点被 finalized，约 $(32 - k) + 64$ 个 slot。平均下来约 80 个 slot，**约 16 分钟**，范围约 13–19 分钟。人们常说“约 15 分钟”。
+
+## 为什么是 2/3，推翻它要付出什么
+
+2/3 的道理在 [9.4 节](../../../foundations/09-consensus-theory/04-quorum/)和 [9.7 节](../../../foundations/09-consensus-theory/07-thresholds/)已经推过：两个冲突的检查点如果都 finalized，两组 2/3 的投票至少重叠 1/3，**这 1/3 的人一定违规投了票**。以太坊把违规写成两条一看就能抓的规则：
+
+- **双重投票**：同一个 target epoch 投了两个不同的检查点；
+- **环绕投票**：一张票的 source→target 区间把自己另一张票的区间“包”在里面。
+
+另外，提议者在同一个 slot 签了两个不同的区块，也算违规。任何人把这些签名交上链，违规者就被**罚没**：当场扣有效余额的 1/4096 并被强制退出，约 18 天后再按“同期被罚总量的 3 倍占总质押的比例”扣一笔（公式见 9.7 节）。1/3 的质押同时被罚，比例就是 100%。
+
+按截至 2026-12 约 4,460 万 ETH 的总质押，推翻一次最终确认至少要烧掉约 $4{,}460 / 3 \approx 1{,}490$ 万 ETH。这就是**经济最终性**。
+
+<Box kind="pitfall" title="出块了 ≠ 最终确认了">
+
+钱包里看到“1 个确认”，只是 LMD-GHOST 选中了这个块；它在 finalized 之前**仍可能被短程重组挤掉**（例如区块来晚了、网络抖动）。交易所给 ETH 入账通常要等若干个区块或直接等 finalized，就是这个原因。
+
+</Box>
+
+## 超过 1/3 离线：不活跃泄漏
+
+如果超过 1/3 的验证者掉线（停电、客户端 bug、网络分裂），会发生什么？
+
+- **链不会停**：在线的提议者照常出块，LMD-GHOST 照常选链头，只是有些 slot 空着。
+- **最终确认停了**：凑不够 2/3，检查点没法 justified。
+- **超过 4 个 epoch 没有最终确认，就进入不活跃泄漏**（inactivity leak）：每个离线验证者有一个“不活跃分数”，每个 epoch 加 4；每个 epoch 扣的钱和分数成正比，所以越扣越狠，累计损失大约随时间**平方**增长。在线的人这段时间拿不到投票奖励，但也不被扣。
+- 离线者的有效余额一路下降，直到**在线者重新占到 2/3**，最终确认恢复，泄漏停止。
+
+这就是以太坊“**宁可慢慢放血，也要恢复最终确认**”的设计。网络分裂数周时两边会各自泄漏、各自恢复，出现两条“最终确认”的链，这个例外要靠社会层解决，见 [9.7 节](../../../foundations/09-consensus-theory/07-thresholds/)。
+
+下面的组件把全网分成 100 份，你可以让一部分离线，一个 slot 一个 slot 地看，也可以快进几天看泄漏怎样把最终确认“救”回来。
+
+<Widget title="最终确认时间线：让一部分验证者离线" desc="拖动滑块设定在线比例。点“下一个 slot”逐格出块投票，或“走完这个 epoch”看检查点怎样 justified、finalized。在线不到 2/3 时最终确认会停下，4 个 epoch 后开始不活跃泄漏；用“快进”看离线者的余额要扣多久才能恢复。常数取自共识规范，模型有简化（见组件底部说明）。">
+  <FinalityTimeline client:visible />
+</Widget>
+
+用这个模型算出来的恢复时间（从开始泄漏算起，近似值）：
+
+| 离线比例 | 离线者有效余额要降到 | 恢复最终确认大约要 |
+|---|---|---|
+| 25%（在线 75%） | 不用降，在线者已超过 2/3 | 不泄漏 |
+| 34%（在线 66%） | 31 ETH | 约 2.3 天 |
+| 40%（在线 60%） | 24 ETH | 约 13 天 |
+| 50%（在线 50%） | 16 ETH | 约 21 天 |
+
+“要降到多少”由 $3 \times \text{在线} \ge 2 \times \text{总数}$ 解出：在线 60 份各 32 ETH、离线 40 份各 $x$ ETH 时，$3 \times 1920 \ge 2 \times (1920 + 40x)$，得 $x \le 24$。
+
+<Box kind="math" title="为什么损失随时间平方增长">
+
+规范里，泄漏期间离线验证者每个 epoch 被扣：
+
+$$
+\text{扣款} = \text{有效余额} \times \frac{\text{不活跃分数}}{4 \times 2^{24}} .
+$$
+
+分数每个 epoch 加 4，第 $k$ 个 epoch 是 $4k$，扣款是有效余额的 $k / 2^{24}$。前 $t$ 个 epoch 累计：
+
+$$
+\sum_{k=1}^{t} \frac{k}{2^{24}} = \frac{t(t+1)}{2^{25}} \approx \frac{t^{2}}{2^{25}} .
+$$
+
+泄漏 1 天（225 个 epoch）只扣约 $225^2 / 2^{25} \approx 0.15\%$；10 天（2,250 个 epoch）就是约 15%。（实际略少一点，因为有效余额也在跟着下降。）前几天几乎无感，给了掉线的人修好机器的时间；拖得越久，扣得越狠。
+
+</Box>
+
+<Box kind="asof" date="2026-12" source="ethresear.ch“Cascading Network Effects on Ethereum's Finality”；Cointelegraph（2025-12-15）；crypto.news（2025-12-14）">
+
+真实发生过的事件：
+
+- **2023-05-11 与 05-12**：Prysm 和 Teku 两个共识客户端在处理一类“合法但过时”的投票时耗尽资源，参与率最低跌到约 41% 和约 31%，主网两次失去最终确认，分别持续约 25 分钟和约 1 小时，之后自动恢复。
+- **2025-12-04**：Fusaka 升级后不久，Prysm 的一个 bug 让参与率跌到约 75%，约 18.5% 的 slot 空着，持续 40 多个 epoch；因为在线者仍超过 2/3，**最终确认没有中断**。
+
+</Box>
+
+## 未来：单槽最终性
+
+现在一笔交易要等约 15 分钟才 finalized。研究者的长期目标是**单槽最终性**（single-slot finality, SSF）：一个 slot 之内就最终确认。难点是每个 slot 都要收齐、验证几十万人的签名。Pectra 的 MaxEB 允许合并验证者、减少签名数量，部分动机就是为此铺路。
+
+<Box kind="asof" date="2026-12" source="ethereum.org“单槽最终性”路线图页面；EIP-7773（Glamsterdam）与 EIP-8081（Hegotá）元提案；leanEthereum 研究仓库">
+
+截至 2026-12，单槽最终性（以及“三槽最终性”等折中方案）仍在研究阶段，相关工作以“精简以太坊”（Lean Ethereum）的名义进行，**没有排进任何已定的升级**：Glamsterdam 的重点是 ePBS 和区块级访问列表，下一次升级 Hegotá 已选入的提案里也没有它。
+
+</Box>
+
+## 自测
+
+**1.** 某个 epoch 只有 60% 的有效余额投了 target 票。这个 epoch 的检查点能 justified 吗？链还会出块吗？
+
+<Reveal>
+
+不能：60% 不到 2/3，检查点不会 justified，最终确认停下。但链照常出块：在线的提议者继续出块，LMD-GHOST 继续选链头。如果持续超过 4 个 epoch，就开始不活跃泄漏，离线者的余额被逐渐扣减。
+
+</Reveal>
+
+**2.** 一笔交易在某个 epoch 的第 20 个 slot 被打包。正常情况下大约多久后 finalized？
+
+<Reveal>
+
+它要等下一个检查点（下一个 epoch 的第一个 slot）被 finalized：先等完本 epoch 剩下的 $32 - 20 = 12$ 个 slot，再等约 2 个 epoch（64 个 slot），共约 76 个 slot，$76 \times 12 = 912$ 秒，约 15 分钟。
+
+</Reveal>
+
+**3.** 为什么不活跃泄漏要“越扣越狠”，而不是一开始就狠狠扣？
+
+<Reveal>
+
+掉线不一定是恶意：可能是停电、客户端 bug。前几天扣得很少（1 天约 0.15%），给运营者修复的时间；如果真有超过 1/3 长期不回来（例如被攻击、被审查），损失随时间平方增长，几周内就能把他们的分量降下去，让在线者重新占到 2/3、恢复最终确认。
+
+</Reveal>
+
+<Box kind="summary">
+
+Gasper 把两套规则拼在一起：LMD-GHOST 按每个验证者最新一票的有效余额，每个 slot 走最重的子树选出链头，保证链一直往前走；Casper FFG 每个 epoch 一次 2/3 投票，检查点先 justified、下一个 epoch 再 finalized，交易通常约 15 分钟最终确认，推翻它至少要 1/3 的质押因双重投票或环绕投票被罚没。超过 1/3 离线时链照常出块但不再最终确认，4 个 epoch 后不活跃泄漏开始，损失随时间平方增长，直到在线者重新占到 2/3。
+
+</Box>
+
+## 来源与延伸阅读
+
+- V. Buterin 等，“Combining GHOST and Casper”（Gasper 论文），2020：[arxiv.org/abs/2003.03052](https://arxiv.org/abs/2003.03052)
+- ethereum.org：[Gasper](https://ethereum.org/zh/developers/docs/consensus-mechanisms/pos/gasper/)、[单槽最终性](https://ethereum.org/en/roadmap/single-slot-finality/)
+- 以太坊共识规范：[Phase 0 分叉选择](https://github.com/ethereum/consensus-specs/blob/master/specs/phase0/fork-choice.md)（`PROPOSER_SCORE_BOOST`）、[Altair 不活跃分数](https://github.com/ethereum/consensus-specs/blob/master/specs/altair/beacon-chain.md)、[Bellatrix 常数](https://github.com/ethereum/consensus-specs/blob/master/specs/bellatrix/beacon-chain.md)（`INACTIVITY_PENALTY_QUOTIENT_BELLATRIX`）
+- ethresear.ch，“Cascading Network Effects on Ethereum's Finality”（2023-05 事件分析）：[ethresear.ch/t/15871](https://ethresear.ch/t/cascading-network-effects-on-ethereums-finality/15871)
+- Cointelegraph，Prysm 2025-12 事件：[cointelegraph.com](https://cointelegraph.com/news/month-old-ethereum-client-bug-blamed-prysm-outage)

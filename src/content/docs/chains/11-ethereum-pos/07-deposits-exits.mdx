@@ -1,0 +1,179 @@
+---
+title: 11.7　存入、退出与排队
+description: 验证者进出都要排队：Electra 规则下，每个 epoch 新激活和退出的质押各最多 256 ETH，一天约 5.76 万 ETH；退出后还要等约 27 小时才能提款，由协议自动打到提款地址。排队是为了让验证者集合慢慢变化：作恶者来不及在被罚之前跑掉，新节点只要从近期的检查点同步就不会被“老钥匙”骗（弱主观性）。截至 2026-12-21，进场约排 4 天、退场约排 25 天。另一个系统风险是客户端多样性：任何一个客户端超过 1/3，它的 bug 就能让最终确认停摆；超过 2/3 更危险。
+sidebar:
+  label: 11.7　存取与排队
+  order: 7
+---
+import Box from "~/components/Box.astro";
+import Reveal from "~/components/Reveal.astro";
+import Flow from "~/components/diagram/Flow.astro";
+
+## 一个验证者的一生
+
+<Flow
+  width={400} height={720}
+  caption="一个验证者从存入到提款的全过程（Electra 规则，截至 2026-12）。两个排队环节都受 churn 上限约束：每个 epoch 进、出各最多 256 ETH。退出后还要等 256 个 epoch（约 27 小时）才可提取；被罚没的验证者要等约 36 天。"
+  nodes={[
+    { id: "d", x: 50, y: 0, w: 300, label: "① 存入", sub: "往存款合约存 ≥ 32 ETH，写明提款凭证", tone: "accent" },
+    { id: "q", x: 50, y: 110, w: 300, label: "② 激活队列", sub: "每个 epoch 最多处理 256 ETH", tone: "warn" },
+    { id: "a", x: 50, y: 220, w: 300, label: "③ 在岗", sub: "投票、出块，拿奖励（11.4、11.5 节）", tone: "def" },
+    { id: "x", x: 50, y: 330, w: 300, label: "④ 申请退出", sub: "签名的退出消息，或从提款地址发起" },
+    { id: "eq", x: 50, y: 440, w: 300, label: "⑤ 退出队列", sub: "每个 epoch 最多 256 ETH", tone: "warn" },
+    { id: "w", x: 50, y: 550, w: 300, label: "⑥ 等待约 27 小时", sub: "这段时间仍可能因旧罪被罚" },
+    { id: "s", x: 50, y: 660, w: 300, h: 60, label: "⑦ 自动提款", sub: "协议扫描，打到提款地址", tone: "muted" },
+  ]}
+  edges={[
+    { from: "d", to: "q" },
+    { from: "q", to: "a" },
+    { from: "a", to: "x" },
+    { from: "x", to: "eq" },
+    { from: "eq", to: "w" },
+    { from: "w", to: "s" },
+  ]}
+/>
+
+几个细节：
+
+- **存入**：往执行层上的存款合约存钱，附上签名公钥和提款凭证（11.1 节）。Pectra 的 EIP-6110 让共识层直接读执行层的存款记录，以前要等约半天，现在执行层区块最终确认后（十几分钟）就能进入排队。本书不写存款合约的地址：任何时候都应从官方 Launchpad 等可信渠道核对，不要相信别人发来的地址。
+- **退出**：验证者客户端签一条“自愿退出”消息；Pectra 的 EIP-7002 还允许从**提款地址**在执行层直接发起退出，这样即使签名密钥在第三方手里（例如质押服务商），持有提款凭证的人也能自己把钱拿回来。
+- **提款**：协议每个区块按顺序扫描验证者，每块最多处理 16 笔提款，直接加到提款地址的余额上，不需要谁发交易。0x01 验证者超过 32 ETH 的部分会被定期扫走；0x02 验证者可以主动申请部分提款，但要留够 32 ETH。
+
+## churn：每天只能进出多少
+
+这个“每个 epoch 最多处理多少”的上限叫 **churn limit**（流转上限）。Electra 之后按 ETH 计：
+
+$$
+\begin{aligned}
+&\text{每 epoch 进（或出）的上限} \\
+&\quad = \min\left(256,\ \max\left(128,\ \frac{\text{总质押}}{65{,}536}\right)\right)\ \text{ETH}.
+\end{aligned}
+$$
+
+按 4,460 万 ETH，$44{,}600{,}000 / 65{,}536 \approx 680$，超过 256，所以上限就是 **256 ETH/epoch**。进和出各有一条独立的队列，各自 256。
+
+一天 225 个 epoch：
+
+$$
+256 \times 225 = 57{,}600\ \text{ETH/天}.
+$$
+
+[9.7 节](../../../foundations/09-consensus-theory/07-thresholds/)用的就是这个数：攻击者想新买入 2,230 万 ETH 凑够 1/3，光排激活队列就要约 387 天。
+
+另外，Pectra 允许把多个验证者**合并**成一个（MaxEB，11.1 节），合并走单独的一条队列，用的是总上限里剩下的额度。
+
+<Box kind="asof" date="2026-12" source="以太坊共识规范（Electra、Gloas）；EIP-8061；EIP-7773（Glamsterdam 元提案）">
+
+计划中的 Glamsterdam 升级（主网暂定 2027-01-26）收录了 **EIP-8061**：退出上限改为“总质押 ÷ 32,768”且**不再封顶**（按当前规模约每 epoch 1,300 ETH 上下，约为现在的 5 倍），激活上限仍是最多 256 ETH。也就是说，升级生效后**退出会快得多，进场不变**。截至 2026-12-21 尚未在主网生效。
+
+</Box>
+
+## 为什么要排队
+
+排队看起来只是麻烦，其实是安全设计的一部分。
+
+**1. 让作恶者跑不掉。** 罚没要靠别人提交证据，需要时间。如果验证者可以签完冲突的票马上退出、马上取钱，罚没就落空了。所以退出要排队，退出后还要再等约 27 小时；一旦被罚没，要等约 36 天。
+
+**2. 让“老钥匙”骗不了新节点（弱主观性）。** 设想一群人三年前当过验证者，早已退出、取回了钱。他们的旧签名密钥已经**一文不值**，拿它干坏事也没什么可罚的。他们可以凑在一起，从三年前分叉出一条“另一个版本的历史”，在那条链上他们仍是 2/3 的多数，签名全都合法。
+
+一个今天**从零开始**同步的新节点，看到两条都“有 2/3 签名”的链，单靠规则分不出真假。这叫**长程攻击**（long-range attack）。比特币没有这个问题：伪造三年的工作量要真金白银的电费。
+
+以太坊的解法是**弱主观性**（weak subjectivity）：新节点（或离线很久的节点）不从创世块开始，而是从一个**近期的、可信的检查点**开始同步（从朋友、交易所、多个公开服务处核对同一个检查点）。只要这个检查点足够新，在它之后退出的验证者就凑不够 1/3，作恶必然留下可罚没的证据。churn 上限保证验证者集合变化得够慢，这个“足够新”的窗口才不会太短。
+
+<Box kind="intuition" title="“弱”主观性的意思">
+
+“主观”是说要相信一点链外的信息（一个检查点）；“弱”是说只在第一次同步或长期离线后才需要，而且这个信息很容易从多个独立来源核对。日常运行的节点完全靠规则自己判断。
+
+</Box>
+
+**3. 防挤兑。** 行情剧烈时，大量质押者同时想走，限速让验证者集合不会在几天内大换血，网络安全的“押金池”不会突然缩水。
+
+## 现在要排多久
+
+<Box kind="asof" date="2026-12" source="validatorqueue.com（2026-12-21 读取）；The Block（2025-09、2026-12-15）；Bitcoinist（2025-09）；Digital Today（2026-01-18，引 Cointelegraph）">
+
+- **2026-12-21**：激活队列约 22.9 万 ETH，预计约 **4 天**；退出队列约 137.6 万 ETH，预计约 **25 天**（$1{,}376{,}000 / 57{,}600 \approx 24$ 天，再加上退出后的等待）。2026-12 中旬市场下跌后，退出明显多于进入。
+- **2025-09**：退出队列一度达到约 260–270 万 ETH、要排约 43–44 天；起因之一是质押服务商 Kiln 出于安全预防一次性退出了全部验证者（约 160 万 ETH）。
+- **2026-01**：情况反过来，激活队列约 260 万 ETH、要排约 45 天，退出队列一度清零。
+
+实时数据见 [validatorqueue.com](https://www.validatorqueue.com/)。
+
+</Box>
+
+## 系统风险：客户端多样性
+
+[10.5 节](../../10-ethereum/05-transaction-lifecycle/)提过，执行层和共识层都有好几家独立开发的客户端。为什么这件事要专门盯着？因为**一个客户端的 bug，会让所有用它的验证者同时出错**，效果和“这么多人同时作恶或掉线”一样。按 9.7 节的门槛：
+
+| 有 bug 的客户端占比 | 后果 |
+|---|---|
+| 不到 1/3 | 用它的人掉线或投错票，自己少赚、被扣；链照常最终确认 |
+| 超过 1/3 | 最终确认停下；若持续，用它的人在不活跃泄漏里被重扣（11.3 节） |
+| 超过 2/3 | 可能把一条**错误的链**最终确认。之后想回到正确的链，就得投出和自己旧票“环绕”的新票，会被罚没；这些验证者被困住，损失可能极大 |
+
+所以社区的目标是：**每个客户端都不超过 1/3，绝不能超过 2/3**。
+
+<Box kind="asof" date="2026-12" source="stakefish“Ethereum client diversity 2026”（2026-12-15，区块标记抽样）；clientdiversity.org（汇总 Miga Labs、EthPandaOps 等）">
+
+统计客户端份额很难：节点不会主动报告自己用什么软件。不同方法（按区块里的客户端标记、按网络爬虫数节点、按运营者自报）的结果差别不小，部分数据源已停止更新：
+
+| 共识客户端 | 按区块标记抽样（stakefish，2026-12-08 至 15） | 其他统计的范围 |
+|---|---|---|
+| Prysm | 37.6% | 约 20–37% |
+| Lighthouse | 37.2% | 约 37–51% |
+| Teku | 15.0% | 约 7–15% |
+| Nimbus | 6.7% | 约 7–11% |
+| Lodestar | 3.3% | 约 3–5% |
+
+| 执行客户端 | 按区块标记抽样（stakefish） | 其他统计的范围 |
+|---|---|---|
+| Geth | 58.2% | 约 43–50% |
+| Nethermind | 19.0% | 约 25–43% |
+| Reth | 11.9% | 约 3–8% |
+| Besu | 10.0% | 约 8–9% |
+| Erigon | 0.5% | 约 3–7% |
+
+结论：没有任何客户端超过 2/3；但共识层的 Lighthouse（在部分统计里还有 Prysm）、执行层的 **Geth** 都超过了 1/3，Geth 在一些统计里接近或超过一半。
+
+</Box>
+
+11.3 节的两次真实事件（2023-05 失去最终确认、2025-12 参与率跌到约 75%）都是共识客户端的 bug。后一次 Prysm 的份额不到 1/3，所以最终确认没有中断，这正是客户端多样性起作用的例子。
+
+## 自测
+
+**1.** 按每个 epoch 256 ETH 的上限，退出队列里有 100 万 ETH，大约要排几天？如果 Glamsterdam 把退出上限提到每 epoch 约 1,300 ETH 呢？
+
+<Reveal>
+
+$1{,}000{,}000 / 57{,}600 \approx 17.4$ 天。上限 1,300 ETH/epoch 时一天约 $1{,}300 \times 225 = 292{,}500$ ETH，约 3.4 天。两种情况退出后都还要再等约 27 小时才可提取。
+
+</Reveal>
+
+**2.** 为什么比特币不需要“弱主观性”，以太坊 PoS 需要？
+
+<Reveal>
+
+比特币的历史由工作量保护：伪造一条三年长的链需要重新烧掉三年的电，新节点只要选工作量最多的链就行。PoS 的“分量”是签名：已经退出的老验证者的密钥不值钱，他们可以零成本签出一条从过去分叉的链，在那条链上签名全都合法。新节点单靠规则分不出来，所以要从一个近期的可信检查点开始同步。
+
+</Reveal>
+
+**3.** 假设某个共识客户端占 70% 的质押，它的一个 bug 让它把一个无效区块所在的链最终确认了。为什么说这比“占 40%、bug 让它掉线”严重得多？
+
+<Reveal>
+
+占 40% 时，最多是最终确认停下，修好 bug、重新上线就恢复，用户损失有限（不活跃泄漏）。占 70% 时，错误的链被最终确认，这些验证者的票已经签在错误的链上；要回到正确的链，新票会和旧票构成环绕投票，被罚没。他们要么留在错误的链上，要么承受罚没，正确的链也要靠剩下 30% 的人在不活跃泄漏里慢慢恢复。
+
+</Reveal>
+
+<Box kind="summary">
+
+验证者进出都要排队：Electra 规则下进、出各最多 256 ETH/epoch（约 5.76 万 ETH/天），退出后再等约 27 小时，协议自动把钱打到提款地址；排队让作恶者来不及在被罚前跑掉，也让新节点只需从近期可信检查点同步就不会被老验证者的“长程攻击”欺骗（弱主观性）。截至 2026-12-21，进场约排 4 天、退场约排 25 天，Glamsterdam 计划把退出上限放开到约 5 倍。另一个系统风险是客户端多样性：任何客户端超过 1/3，它的 bug 就能让最终确认停下，超过 2/3 可能最终确认错误的链；目前没有客户端超过 2/3，但 Geth、Lighthouse 等超过 1/3。
+
+</Box>
+
+## 来源与延伸阅读
+
+- 以太坊共识规范：[Electra 信标链](https://github.com/ethereum/consensus-specs/blob/master/specs/electra/beacon-chain.md)（`get_activation_exit_churn_limit`、`MIN_VALIDATOR_WITHDRAWABILITY_DELAY`、提款扫描）；EIP-6110、EIP-7002、EIP-8061：[eips.ethereum.org](https://eips.ethereum.org/EIPS/eip-8061)
+- ethereum.org：[弱主观性](https://ethereum.org/zh/developers/docs/consensus-mechanisms/pos/weak-subjectivity/)、[质押提款](https://ethereum.org/zh/staking/withdrawals/)、[客户端多样性](https://ethereum.org/zh/developers/docs/nodes-and-clients/client-diversity/)
+- 排队数据：[validatorqueue.com](https://www.validatorqueue.com/)；beaconcha.in 文档，“Understanding validator queues”：[docs.beaconcha.in](https://docs.beaconcha.in/faqs/understanding-validator-queues.md)
+- 客户端份额：[clientdiversity.org](https://clientdiversity.org/)；stakefish，“Ethereum client diversity 2026”：[blog.stake.fish](https://blog.stake.fish/ethereum-client-diversity-2026/)
+- V. Buterin，“Proof of Stake: How I Learned to Love Weak Subjectivity”，2014：[blog.ethereum.org](https://blog.ethereum.org/2014/11/25/proof-stake-learned-love-weak-subjectivity)

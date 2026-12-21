@@ -36,7 +36,7 @@ export const chapters: Chapter[] = [
   { ...c(8, "foundations", "bitcoin-blocks-mining", "比特币 II：区块与挖矿", "矿工到底在“挖”什么，为什么历史改不了？"), ready: true },
   { ...c(9, "foundations", "consensus-theory", "共识理论", "一群互不信任的机器，怎样对同一份历史达成一致？"), ready: true },
   { ...c(10, "chains", "ethereum", "以太坊：世界计算机", "如果账本上不只记账，还能跑程序，会发生什么？"), ready: true },
-  c(11, "chains", "ethereum-pos", "以太坊 PoS", "质押的利息从哪来，新的 ETH 又从哪来？"),
+  { ...c(11, "chains", "ethereum-pos", "以太坊 PoS", "质押的利息从哪来，新的 ETH 又从哪来？"), ready: true },
   c(12, "chains", "mev-pbs", "MEV 与 PBS", "谁决定交易的顺序，这个权力值多少钱？"),
   c(13, "chains", "scaling-l2", "扩容与 L2", "怎样在不牺牲安全的前提下让链跑得更快更便宜？"),
   c(14, "chains", "solana", "Solana 深入", "Solana 凭什么能做到亚秒级出块和高吞吐？"),

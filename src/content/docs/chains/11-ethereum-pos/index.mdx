@@ -5,8 +5,63 @@ sidebar:
   order: 0
 ---
 import BlockHeader from "~/components/BlockHeader.astro";
-import { Aside } from "@astrojs/starlight/components";
+import Flow from "~/components/diagram/Flow.astro";
+import Box from "~/components/Box.astro";
 
 <BlockHeader height={11} />
 
-<Aside type="note" title="写作中">本章正在编写，敬请期待。</Aside>
+2022 年 9 月 The Merge 之后，以太坊不再挖矿，改成**质押**：谁想参与出块和投票，就先把 ETH 押在链上；表现好拿奖励，作恶被罚没。
+
+这一章回答一个链上老用户最常问的一串问题：**以太坊的质押是怎么一回事？为什么要质押？质押的利息从哪来？新增的 ETH 又从哪来，靠什么机制保证不会过度通胀？**
+
+一句话的答案：利息主要是协议**新印出来的 ETH**（共识层奖励），再加上用户付的**小费和 MEV**（执行层奖励）；新印多少由一条“平方根”公式决定，同时 EIP-1559 把每笔交易的 base fee **烧掉**，两者相减才是 ETH 总量的真实变化。
+
+## 本章地图
+
+<Flow
+  width={500} height={680}
+  caption="11.1–11.3 讲“质押是怎么运转的”：谁在押、时间怎么切、怎样达成一致；11.4–11.6 讲“钱”：利息的两个来源、新 ETH 从哪来、怎么控制通胀；11.7 讲进出的排队与系统风险。"
+  nodes={[
+    { id: "s1", x: 150, y: 0, w: 200, label: "11.1 为什么要质押", sub: "押金代替电费、验证者", tone: "def" },
+    { id: "s2", x: 0, y: 120, w: 220, label: "11.2 slot 与 epoch", sub: "12 秒、32 个 slot、投票" },
+    { id: "s3", x: 280, y: 120, w: 220, label: "11.3 Gasper", sub: "选链头 + 最终确认" },
+    { id: "s4", x: 0, y: 260, w: 220, label: "11.4 利息①：共识层", sub: "√ 公式、奖惩", tone: "accent" },
+    { id: "s5", x: 280, y: 260, w: 220, label: "11.5 利息②：执行层", sub: "小费与 MEV", tone: "accent" },
+    { id: "s6", x: 130, y: 400, w: 240, label: "11.6 新 ETH 与通胀", sub: "发行 − 销毁 = 净发行", tone: "warn" },
+    { id: "s7", x: 130, y: 540, w: 240, label: "11.7 存取与排队", sub: "churn、客户端多样性" },
+  ]}
+  edges={[
+    { from: "s1", to: "s2" },
+    { from: "s1", to: "s3" },
+    { from: "s2", to: "s4" },
+    { from: "s3", to: "s4" },
+    { from: "s4", to: "s6" },
+    { from: "s5", to: "s6" },
+    { from: "s6", to: "s7" },
+  ]}
+/>
+
+## 本章各节
+
+1. [为什么要质押](01-why-stake/)：押金代替电费；验证者是什么；32 ETH 门槛与 Pectra 的 2048 ETH 上限；运行一个验证者需要哪些软件（系统结构图）；自己跑、质押池、交易所、流动性质押四种方式
+2. [时间的切法：slot 与 epoch](02-slots-epochs/)：12 秒一个 slot、32 个 slot 一个 epoch；RANDAO 抽签选出块者；委员会与投票；BLS 签名聚合；同步委员会
+3. [怎样达成一致：Gasper](03-gasper/)：LMD-GHOST 选链头，Casper FFG 做最终确认；justified 与 finalized；为什么要 2/3；离线超过 1/3 会怎样（含组件 **最终确认时间线**）
+4. [利息从哪来①：共识层奖励](04-consensus-rewards/)：平方根公式；投票、出块、同步委员会的权重；漏签扣款、不活跃泄漏、罚没（含组件 **质押量与收益率曲线**、**单个验证者收益拆解**）
+5. [利息从哪来②：执行层奖励](05-execution-rewards/)：小费、MEV 与 MEV-Boost；为什么执行层收入波动大
+6. [新的 ETH 从哪来，怎样控制通胀](06-issuance-burn/)：发行、销毁、净发行；合并以来的供应量；“超声波货币”的来龙去脉；与比特币对比（含组件 **净发行模拟器**）
+7. [存入、退出与排队](07-deposits-exits/)：激活队列、退出队列、提款；churn 上限；弱主观性；质押集中度与客户端多样性
+
+<Box kind="intuition" title="这一章和前后章节的关系">
+
+共识的一般理论（法定人数、1/3 与 2/3、可追责安全性、罚没公式）在[第 9 章](../../foundations/09-consensus-theory/)，本章只讲以太坊怎么落地，不重复推导。base fee 怎么销毁在 [10.4 节](../10-ethereum/04-gas/)。谁决定区块里的交易顺序、MEV 怎么分配在[第 12 章](../12-mev-pbs/)。Lido、EigenLayer 这类流动性质押与再质押在[第 24 章](../../protocols/24-staking-restaking/)。
+
+问答篇有两个相关问题：[以太坊质押是怎么回事？利息从哪来？](../../qa/05-ethereum-staking-yield/)（问答篇，写作中）、[新增的 ETH 从哪里来？怎么防止过度通胀？](../../qa/06-eth-issuance/)（问答篇，写作中）。
+
+</Box>
+
+## 前置知识
+
+- [第 6 章](../../foundations/06-signatures/)：签名；[6.6 节](../../foundations/06-signatures/06-across-chains/)的 BLS 签名可以合并。
+- [第 8 章](../../foundations/08-bitcoin-blocks-mining/)：PoW 挖矿、[比特币的发行与 2100 万上限](../../foundations/08-bitcoin-blocks-mining/04-reward-supply/)。
+- [第 9 章](../../foundations/09-consensus-theory/)：[法定人数](../../foundations/09-consensus-theory/04-quorum/)、[抗女巫机制与共识协议](../../foundations/09-consensus-theory/06-sybil-vs-consensus/)、[阈值表](../../foundations/09-consensus-theory/07-thresholds/)。
+- [第 10 章](../10-ethereum/)：[gas 与 EIP-1559](../10-ethereum/04-gas/)、[执行客户端与共识客户端](../10-ethereum/05-transaction-lifecycle/)、[升级史](../10-ethereum/07-upgrades/)。
