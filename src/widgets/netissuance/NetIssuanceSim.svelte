@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { PRESETS, SUPPLY_M, netIssuance, breakEvenBaseFee, validateInputs } from "./netissuance";
+  import { PRESETS, SUPPLY_M, netIssuance, breakEvenBaseFee, validateInputs, formatRate, trend } from "./netissuance";
 
   let stakedText = $state(String(PRESETS[0].stakedM));
   let gasText = $state(String(PRESETS[0].gasUsedM));
@@ -25,7 +25,7 @@
     const d = Math.abs(w) >= 10 ? 0 : Math.abs(w) >= 1 ? 1 : 2;
     return `${w.toLocaleString("en-US", { maximumFractionDigits: d, minimumFractionDigits: d })} 万`;
   };
-  const pct = (x: number) => `${x >= 0 ? "+" : "−"}${Math.abs(x * 100).toFixed(2)}%`;
+  const t = $derived(r ? trend(r.rate) : "flat");
   const scale = $derived(r ? Math.max(r.issuance, r.burn, 1) : 1);
 </script>
 
@@ -64,11 +64,11 @@
     <div class="ni-stats" aria-live="polite">
       <div><span>一年新发行</span><b>{wan(r.issuance)} ETH</b></div>
       <div><span>一年销毁</span><b>{wan(r.burn)} ETH</b></div>
-      <div class:neg={r.net < 0}><span>净变化</span><b>{r.net >= 0 ? "+" : "−"}{wan(Math.abs(r.net))} ETH</b></div>
-      <div class:neg={r.net < 0}><span>净通胀率（占约 1.22 亿）</span><b>{pct(r.rate)}/年</b></div>
+      <div class:neg={t === "down"}><span>净变化</span><b>{r.net >= 0 ? "+" : "−"}{wan(Math.abs(r.net))} ETH</b></div>
+      <div class:neg={t === "down"}><span>净通胀率（占约 1.22 亿）</span><b>{formatRate(r.rate)}/年</b></div>
     </div>
     <p class="ni-res">
-      {#if r.burn === 0}ETH 总量<b>增加</b>：没有销毁，只有新发行。{:else if r.net > 0}ETH 总量<b>增加</b>：销毁只抵消了发行的 {((r.burn / r.issuance) * 100).toFixed(r.burn / r.issuance < 0.1 ? 1 : 0)}%。{:else if r.net < 0}ETH 总量<b>减少</b>（通缩）：销毁是发行的 {(r.burn / r.issuance).toFixed(1)} 倍。{:else}发行与销毁正好相等。{/if}
+      {#if r.burn === 0}ETH 总量<b>增加</b>：没有销毁，只有新发行。{:else if t === "flat"}发行与销毁<b>基本打平</b>：ETH 总量几乎不变（每年变化不到 0.005%）。{:else if t === "up"}ETH 总量<b>增加</b>：销毁只抵消了发行的 {((r.burn / r.issuance) * 100).toFixed(r.burn / r.issuance < 0.1 ? 1 : 0)}%。{:else}ETH 总量<b>减少</b>（通缩）：销毁是发行的 {(r.burn / r.issuance).toFixed(1)} 倍。{/if}
       {#if Number.isFinite(be)}
         在这个质押量和 gas 用量下，平均 base fee 要达到约 <b>{be.toFixed(1)} gwei</b> 才能打平。
       {:else}

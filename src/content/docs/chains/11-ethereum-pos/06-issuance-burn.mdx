@@ -72,7 +72,7 @@ $$
 可以试几件事：
 
 - “当前（近 30 天）”：新发行约 111 万，销毁不到 7 万，净通胀约 +0.85%/年，和真实统计（约 +0.84%）很接近。
-- “2021 年牛市那样”：base fee 100 gwei 时一年烧掉约 394 万 ETH，是发行的 3.5 倍，总量快速下降。
+- “2021 年牛市那样”（这个情景按当时的区块目标，每块 1,500 万 gas）：base fee 100 gwei 时一年烧掉约 394 万 ETH，约是发行的 3.6 倍，总量快速下降。
 - 把 base fee 拖到 14 gwei 左右，看净发行怎样穿过 0。
 
 ## 合并以来，ETH 总量怎么走的
@@ -91,6 +91,12 @@ $$
 - **当前速率**（近 30 天）：发行约 109.5 万 ETH/年，销毁约 6.8 万 ETH/年，净通胀约 +0.84%/年。近 7 天的销毁更低（折合约 1.4 万/年），30 天的数字里含几次短暂的费用尖峰。
 - **累计销毁**：自 2021-08 EIP-1559 上线约 465 万 ETH，其中合并之后约 203 万。
 - 对比：ultrasound.money 估算，如果还是 PoW，按合并前的出块奖励一年约发 493 万 ETH。
+
+本书读取的三个 ultrasound.money 数据接口（完整地址）：
+
+- [https://ultrasound.money/api/v2/fees/supply-over-time](https://ultrasound.money/api/v2/fees/supply-over-time)（每日供应量）
+- [https://ultrasound.money/api/v2/fees/gauge-rates](https://ultrasound.money/api/v2/fees/gauge-rates)（近 1/7/30 天的发行、销毁速率）
+- [https://ultrasound.money/api/v2/fees/burn-sums](https://ultrasound.money/api/v2/fees/burn-sums)（累计销毁）
 
 实时数据可查 [ultrasound.money](https://ultrasound.money/) 或 [Etherscan 以太币供应量](https://etherscan.io/stat/supply)。
 

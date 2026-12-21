@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { annualBurn, netIssuance, breakEvenBaseFee, PRESETS, validateInputs } from "../src/widgets/netissuance/netissuance";
+import { annualBurn, netIssuance, breakEvenBaseFee, PRESETS, validateInputs, formatRate, trend, FLAT_RATE } from "../src/widgets/netissuance/netissuance";
 import { annualIssuance, SLOTS_PER_YEAR } from "../src/widgets/issuance/issuance";
 
 describe("annual burn = blocks per year × gas per block × base fee", () => {
@@ -56,5 +56,29 @@ describe("presets and validation", () => {
       expect(v.ok, bad.join(",")).toBe(false);
       if (!v.ok) expect(v.error).toMatch(/[\u4e00-\u9fff]/);
     }
+  });
+});
+
+describe("formatRate and trend（打平附近的显示）", () => {
+  it("formats signed percentages with two decimals", () => {
+    expect(formatRate(0.0085)).toBe("+0.85%");
+    expect(formatRate(-0.0232)).toBe("−2.32%");
+  });
+  it("|rate| < 0.005% shows 0.00% without a sign (no “−0.00%”)", () => {
+    expect(FLAT_RATE).toBe(0.00005);
+    expect(formatRate(0)).toBe("0.00%");
+    expect(formatRate(0.00004)).toBe("0.00%");
+    expect(formatRate(-0.00004)).toBe("0.00%");
+    expect(formatRate(-0.00005)).toBe("−0.01%");
+  });
+  it("trend is flat near break-even, otherwise up/down", () => {
+    expect(trend(0.00004)).toBe("flat");
+    expect(trend(-0.00004)).toBe("flat");
+    expect(trend(0.001)).toBe("up");
+    expect(trend(-0.001)).toBe("down");
+    const fee = breakEvenBaseFee(44.6, 30);
+    const r = netIssuance({ stakedM: 44.6, gasUsedM: 30, baseFeeGwei: Math.round(fee * 10) / 10, supplyM: 122.32 });
+    expect(trend(r.rate)).toBe("flat");
+    expect(formatRate(r.rate)).toBe("0.00%");
   });
 });

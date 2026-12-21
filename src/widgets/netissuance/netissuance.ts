@@ -23,6 +23,20 @@ export function breakEvenBaseFee(stakedM: number, gasUsedM: number): number {
   return (annualIssuance(stakedM * 1e6) / (SLOTS_PER_YEAR * gasUsedM * 1e6)) * 1e9;
 }
 
+/** 净通胀率绝对值小于 0.005%（显示成两位小数就是 0.00%）时，视为“基本打平”。 */
+export const FLAT_RATE = 0.00005;
+
+export function trend(rate: number): "up" | "down" | "flat" {
+  if (Math.abs(rate) < FLAT_RATE) return "flat";
+  return rate > 0 ? "up" : "down";
+}
+
+/** 净通胀率 → “+0.85%”“−2.32%”；基本打平时显示“0.00%”，不带正负号。 */
+export function formatRate(rate: number): string {
+  if (trend(rate) === "flat") return "0.00%";
+  return `${rate > 0 ? "+" : "−"}${Math.abs(rate * 100).toFixed(2)}%`;
+}
+
 export type Preset = { id: string; label: string; note: string; stakedM: number; gasUsedM: number; baseFeeGwei: number };
 
 // 情景参数：见 11.6 节正文与来源。
