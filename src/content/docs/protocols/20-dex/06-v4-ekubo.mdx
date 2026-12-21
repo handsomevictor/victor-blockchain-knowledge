@@ -1,0 +1,214 @@
+---
+title: 20.6　Uniswap v4 与 Ekubo：单例合约、闪电记账、hooks 与扩展
+description: Uniswap v3 每个池子是一个独立合约，多跳兑换要在池子之间来回转账。v4（2025-01）把所有池子放进一个 PoolManager 合约（单例），交易过程中只记账、最后只结算净额（闪电记账），省 gas、建池便宜；每个池子还可以挂一个 hook 合约，在建池、加减流动性、兑换前后插入自己的逻辑：动态费率、限价单、TWAMM、预言机等。Ekubo 更早在 Starknet 上用了同样的单例与延迟结算思路，它的“扩展”对应 hooks，价格刻度细 100 倍，TWAMM 把大单拆成按秒匀速成交的“虚拟订单”；截至 2026-12，它部署在 Starknet 和 13 条 EVM 链上，Starknet 的限价单已停止接受新挂单。
+sidebar:
+  label: 20.6　v4 与 Ekubo
+  order: 6
+---
+import Box from "~/components/Box.astro";
+import Reveal from "~/components/Reveal.astro";
+import Flow from "~/components/diagram/Flow.astro";
+
+## v3 的两笔“冤枉钱”
+
+在 Uniswap v3 里，**每个池子都是一个单独部署的合约**，自己保管自己的币。这带来两个成本：
+
+1. **建池贵。** 新建一个池子要部署一份新合约。
+2. **多跳兑换要来回转账。** 用 USDC 换一个小币 X，路线是 USDC → ETH → X：USDC 转进池 1，池 1 把 ETH 转给池 2，池 2 再把 X 转给你。中间那笔 ETH 转账纯粹是“过路费”，每次调用代币合约都要花 gas。
+
+## 单例合约与闪电记账
+
+Uniswap v4（2025-01 上线，[18.1 节](../../18-chains-and-protocols/01-what-is-a-protocol/)）把两件事都改了：
+
+<Box kind="definition" title="单例合约（singleton）">
+
+所有池子都放进**一个**叫 PoolManager 的合约里，每个池子只是它里面的一条记录。建池就是“添一条记录”，比部署合约便宜得多；所有池子的币都由 PoolManager 统一保管。
+
+</Box>
+
+<Box kind="definition" title="闪电记账（flash accounting）">
+
+一笔交易开始时先“解锁”PoolManager，之后的每一步兑换、加减流动性都**只记账**：记下你欠池子多少、池子欠你多少。所有操作做完后，只按**净额**结算一次；结算不平（你欠的没付清），整笔交易回滚。记账用的是以太坊 2024-03 坎昆升级加入的**瞬时存储**（EIP-1153，交易结束就清空的存储，比普通存储便宜得多）。
+
+</Box>
+
+<Flow
+  width={500} height={400}
+  caption="同一条路线 USDC → ETH → X。左：v3 每个池子是独立合约，每一跳都要真的转一次代币，共三次转账。右：v4 和 Ekubo 的单例合约在交易过程中只记账，中间的 ETH 一进一出互相抵消，最后只结算两笔：你付 USDC、你收 X。"
+  nodes={[
+    { id: "a1", x: 0, y: 0, w: 220, label: "v3：你", sub: "付出 USDC" },
+    { id: "a2", x: 0, y: 115, w: 220, label: "池 1 合约", sub: "USDC 换 ETH" },
+    { id: "a3", x: 0, y: 230, w: 220, label: "池 2 合约", sub: "ETH 换 X" },
+    { id: "a4", x: 0, y: 344, w: 220, label: "你收到 X", sub: "共三次转账", tone: "warn" },
+    { id: "b1", x: 280, y: 0, w: 220, label: "v4 / Ekubo：你", sub: "付出 USDC" },
+    { id: "b2", x: 280, y: 115, w: 220, label: "单例合约记账", sub: "两池的增减只记数", tone: "def" },
+    { id: "b3", x: 280, y: 230, w: 220, label: "按净额结算", sub: "中间的 ETH 互相抵消", tone: "def" },
+    { id: "b4", x: 280, y: 344, w: 220, label: "你收到 X", sub: "只有两次转账", tone: "accent" },
+  ]}
+  edges={[
+    { from: "a1", to: "a2", label: "转 USDC" },
+    { from: "a2", to: "a3", label: "转 ETH" },
+    { from: "a3", to: "a4", label: "转 X" },
+    { from: "b1", to: "b2", label: "转 USDC" },
+    { from: "b2", to: "b3" },
+    { from: "b3", to: "b4", label: "转 X" },
+  ]}
+/>
+
+v4 还支持**原生 ETH**：池子可以直接用 ETH，不必先包装成 WETH（ERC-20 版的 ETH），又省一步。
+
+## hooks：给池子挂一段自己的代码
+
+v4 最大的变化是 **hooks**（钩子）。
+
+<Box kind="definition" title="hook（钩子）">
+
+建池时可以指定一个 **hook 合约**。PoolManager 在这个池子的关键时刻会去调用它：初始化前后、加流动性前后、减流动性前后、兑换前后、捐赠（donate，直接把币送给 LP）前后。hook 可以读数据、记数据、改费率，甚至改变这笔兑换的结果。**一个池子的 hook 在建池时就定死，之后不能换。** 哪些时刻会被调用，由 hook 合约地址的最后若干位编码。
+
+</Box>
+
+<Flow
+  width={500} height={500}
+  caption="一笔兑换在挂了 hook 的 v4 池子里怎么走。PoolManager 在核心兑换前后各调用一次 hook；hook 可以改费率、拦截、记录，或在兑换后做额外的事。所有增减先记账，交易最后按净额结算。"
+  nodes={[
+    { id: "s", x: 125, y: 0, w: 250, label: "你（或聚合器）调用 swap", sub: "先解锁 PoolManager" },
+    { id: "b", x: 125, y: 110, w: 250, label: "beforeSwap 钩子", sub: "改费率、检查、拦截", tone: "def" },
+    { id: "c", x: 125, y: 220, w: 250, label: "核心兑换", sub: "集中流动性公式", tone: "accent" },
+    { id: "a", x: 125, y: 330, w: 250, label: "afterSwap 钩子", sub: "记录价格、成交限价单", tone: "def" },
+    { id: "e", x: 125, y: 440, w: 250, label: "按净额结算", sub: "结算不平则整笔回滚" },
+  ]}
+  edges={[
+    { from: "s", to: "b" },
+    { from: "b", to: "c" },
+    { from: "c", to: "a" },
+    { from: "a", to: "e" },
+  ]}
+/>
+
+能拿 hooks 做什么：
+
+| 想法 | 怎么做 |
+|---|---|
+| 动态费率 | 波动大时调高费率，补偿 LP 被套利的损失（20.3 节的 LVR） |
+| 链上限价单 | 价格穿过某一点时，hook 把对应的头寸撤出并记给下单人 |
+| TWAMM | 把大单拆成长时间匀速成交（见下文 Ekubo） |
+| 预言机 | 在每个区块第一次交易前记下价格，供别的协议读 TWAP |
+| 把 MEV 收回给 LP | 对把价格推得很远的兑换多收费，或拍卖“第一笔交易”的权利 |
+| 聚合外部流动性 | hook 把这笔兑换转去别的协议成交，再按 v4 的方式结算 |
+
+<Box kind="pitfall" title="hook 就是一段任意代码">
+
+hook 由建池的人写，不经过 Uniswap 审核。一个有漏洞或恶意的 hook，可以在兑换后改掉你的成交量、在你撤流动性时收重税，甚至让 LP 的钱取不出来。v4 的核心合约不可升级，但**你把钱放进哪个池子，就要信任哪个池子的 hook**。做 LP 或交易前，先看池子挂没挂 hook、hook 代码是否开源和审计过、能不能升级。
+
+</Box>
+
+<Box kind="asof" date="2026-12" source="本书据 DeFiLlama 公开接口 /summary/dexs/uniswap-v3、/summary/dexs/uniswap-v4 与 /protocols 读取（2026-12-21）；cryptonews.net 转述 Uniswap Labs（2026-12-03）；Uniswap 文档">
+
+- 过去 30 天（截至 2026-12-21），Uniswap 各版本合计成交约 535 亿美元，其中 **v4 约 257 亿（48%）**、v3 约 272 亿（51%）。TVL：v3 约 10.8 亿，v4 约 9.1 亿，其中 v4 约 63% 在以太坊主网（[18.4 节](../../18-chains-and-protocols/04-multichain/)）。
+- 据报道，Uniswap Labs 2026-12-03 称经过 hooks 的成交约占平台成交量的 **15.4%**；2026-10-22 起推出“聚合器 hook”，上线时接入 7 个外部流动性来源。
+- v4 池子的协议费由治理逐链打开（[18.6 节](../../18-chains-and-protocols/06-revenue/)）。
+
+</Box>
+
+## Ekubo：更早的单例，更细的刻度
+
+你参与过空投的 **Ekubo**，是 Moody Salem 创立的 DEX（据 Ekubo 文档）。它 2023 年在 Starknet 上线（用 Cairo 写，[13.4 节](../../../chains/13-scaling-l2/04-zk-rollup/)），**比 v4 早一年多**就用上了单例合约和延迟结算：
+
+- **单例 Core**：每条链上所有池子都在一个 Core 合约里。一笔交易先调用 `lock`，在回调里做任意多次兑换、加减流动性，最后只结算净额。Ekubo 文档把它比作“收银台最后对一次账，而不是每件商品对一次”。多池路由因此特别便宜：中间各跳根本不碰代币合约。
+- **集中流动性，刻度细 100 倍**：价格格子是 $1.000001^i$，每格 0.0001%（v3 是 0.01%）。区间可以设得很精确。
+- **扩展**（extensions）：相当于 v4 的 hooks，任何人都可以写一个合约挂在池子上，池子的扩展在建池时定死。
+- **手续费分配**：Core 本身不收协议费；LP 领取手续费时，标准的头寸合约收其中 **10%（EVM 链）或 20%（Starknet）**，用于 DAO 用 TWAMM 回购 EKUBO（[19.5 节](../../19-tokens-tokenomics/05-value-accrual/)）。
+
+Ekubo 已经部署的扩展：
+
+| 扩展 | 做什么 | 在哪 |
+|---|---|---|
+| TWAMM（DCA 订单） | 在一段时间内按固定速率卖出 | Starknet 与 EVM |
+| 预言机 | 记录价格供别人读（只接受零手续费的全区间池） | Starknet 与 EVM |
+| 限价单 | 用“恰好一格宽”的头寸实现，成交后自动撤出 | 仅 Starknet，已停止接受新挂单 |
+| MEV 收回 | 对把价格推得很远的兑换加收费用，归 LP 而不是套利者 | 仅 EVM |
+| 加速手续费 | 给池子额外的激励 | 仅 EVM |
+
+## TWAMM：把大单拆成无数个小单
+
+<Box kind="definition" title="TWAMM（Time-Weighted AMM，时间加权做市）">
+
+你下一张“在 10 天里卖掉 1,000 ETH”的订单。TWAMM 把它看作**每秒卖一点点**：1,000 ETH ÷ 864,000 秒，约每秒 0.00116 ETH。这些“虚拟订单”不会每秒发一笔交易，而是在每个区块第一次有人碰这个池子时，把过去这段时间累积的量一次性算掉（每个区块最多执行一次）。
+
+同一时间有人在“卖 ETH 换 USDC”、有人在“卖 USDC 换 ETH”，两边先**互相抵消**，只有差额才和池子交易。
+
+</Box>
+
+为什么这样更好？20.2 节说过，价格冲击约等于“这一笔占池子的比例”。一次卖 1,000 ETH，冲击巨大；拆成无数个小块，每块的冲击都很小，块与块之间套利者会把池价拉回市场价。你最后拿到的接近这 10 天的**时间加权平均价**（TWAP）。Ekubo DAO 2024 年就是用 TWAMM 公开卖出约 1/3 的 EKUBO（[19.3 节](../../19-tokens-tokenomics/03-allocation-unlocks/)），现在的回购也用它。
+
+代价：订单是公开、可预测的，别人知道你未来几天会一直卖；能拿到多好的价格，取决于池子深度和同时有没有反方向的订单。
+
+## 限价单为什么要“恰好一格宽”
+
+20.4 节说过：v3 的区间头寸在价格穿过区间时会全部换成另一种币，但价格回来又会换回去，所以不是真正的限价单。Ekubo 在 Starknet 上的限价单扩展这样解决：
+
+1. 把你的订单做成一个**恰好一个 tick 间距宽**（128 格，约 0.0128%）的头寸，放在一个**零手续费**的池子里；
+2. 价格一穿过这一格，头寸就全部换成了另一种币；
+3. 扩展**立刻把头寸撤出来**，记到你名下。价格之后再回来，也换不回去了。
+
+截至 2026-12，Ekubo 文档写明：限价单只在 Starknet 上，**应用里已停止接受新的挂单**（原因是用户体验问题），已有的订单仍可在官网取回；EVM 上的 Ekubo V3 没有限价单扩展（与 [18.4 节](../../18-chains-and-protocols/04-multichain/)一致）。
+
+<Box kind="asof" date="2026-12" source="Ekubo 文档（ekubo.org/docs，2026-12-21 读取：部署链、Core 可变性、费率、扩展、限价单状态）；本书据 DeFiLlama 公开接口 /protocols、/summary/dexs/ekubo 与 /overview/dexs/starknet 读取（2026-12-21）；mpost（Ekubo V2 上以太坊，2025-03，据报道）">
+
+- **部署**：Starknet（原始版本，Cairo 编写，Core 等合约可由 DAO 治理升级）和 13 条 EVM 链上的 **Ekubo V3**（以太坊、Optimism、BNB Chain、Gnosis、Unichain、Polygon、Monad、World Chain、Robinhood Chain、Base、Arbitrum、Ink、Elysium）；V3 的 Core **没有所有者、不可变**，在每条 EVM 链上地址相同。合约也部署到了 MegaETH，但因该链尚未启用 EIP-7939 的 `CLZ` 操作码，暂不可用。早先只在以太坊上的 Ekubo V2（据报道 2025-03 上线）已废弃。
+- **规模**：TVL 约 1,930 万美元（Starknet 约 1,570 万、以太坊约 360 万）；过去 30 天成交约 10.5 亿美元（Starknet 约 6.3 亿、以太坊约 4.1 亿）。在 Starknet 上，Ekubo 占全部 DEX 成交量的 **99.5%**。月成交量的高点在 2025-08（约 168 亿美元），2026-11 约 6 亿。
+
+</Box>
+
+## 三者对比
+
+| | v3 | v4 | Ekubo |
+|---|---|---|---|
+| 池子 | 每池一个合约 | 单例 | 单例 |
+| 结算 | 每跳转账 | 净额 | 净额 |
+| 插件 | 无 | hooks | 扩展 |
+| 刻度 | 0.01% | 0.01% | 0.0001% |
+| 协议费 | 治理开关 | 治理开关 | LP 领费时抽成 |
+| 升级 | 不可 | 不可 | 见下 |
+
+说明：v3、v4 的协议费见 [18.6 节](../../18-chains-and-protocols/06-revenue/)，v4 由治理逐链打开；Ekubo 在 LP 领取手续费时抽 10%（EVM）或 20%（Starknet）。核心合约能否升级：v3、v4 都不可升级；Ekubo 在 EVM 上的 V3 Core 不可变，在 Starknet 上可由治理升级。
+
+## 自测
+
+**1.** 用 USDC 经 ETH 换小币 X，为什么在单例合约 + 闪电记账的 DEX 上比在 v3 上省 gas？
+
+<Reveal>
+
+v3 的两个池子是两个合约，各自保管代币：USDC 要转进池 1，ETH 要从池 1 转到池 2，X 再转给你，三次代币转账。单例合约里两个池子只是两条记录，兑换过程中只记“谁欠谁多少”，中间的 ETH 一进一出净额为零，不需要转账；最后只结算你付的 USDC 和你收的 X。
+
+</Reveal>
+
+**2.** 一个 v4 池子挂了一个可升级的 hook，hook 的管理员是一个匿名的 1/1 多签。你作为 LP 要担心什么？
+
+<Reveal>
+
+hook 在每次加减流动性、兑换前后都会被调用，可以改费率、改成交结果、对撤流动性收费甚至阻止撤出。可升级意味着管理员随时能把 hook 换成恶意代码，1/1 多签意味着一把钥匙就能做到。v4 核心不可升级保护不了你，你实际上在信任这个管理员。
+
+</Reveal>
+
+**3.** 用 TWAMM 在 5 天里卖出一大笔代币，和一次性卖出相比，好处和代价各是什么？
+
+<Reveal>
+
+好处：订单被拆成按秒匀速的极小块，每块的价格冲击都很小，块与块之间套利者把池价拉回市场价，最后拿到的接近这 5 天的时间加权平均价；同时段反方向的订单还能直接抵消。代价：订单公开、可预测，别人知道你会持续卖出；成交价取决于这 5 天的行情、池子深度和对手订单，市场下跌时你也一直在卖。
+
+</Reveal>
+
+<Box kind="summary">
+
+Uniswap v4（2025-01）把所有池子放进一个 PoolManager（单例），交易中只记账、最后按净额结算（闪电记账，靠 EIP-1153 瞬时存储），建池和多跳都更便宜，还支持原生 ETH；hooks 让每个池子在建池、加减流动性、兑换前后运行自己的代码（动态费率、限价单、TWAMM、预言机、收回 MEV），但 hook 就是任意代码，要信任它；截至 2026-12 v4 约占 Uniswap 成交量的 48%；Ekubo 2023 年起就在 Starknet 上用单例与延迟结算，价格格子细 100 倍，扩展对应 hooks，TWAMM 把大单拆成按秒匀速的虚拟订单，限价单用“一格宽、成交即撤”的头寸实现但已停止新挂单，现部署于 Starknet 与 13 条 EVM 链（V3 Core 不可变）。
+
+</Box>
+
+## 来源与延伸阅读
+
+- Uniswap v4 文档，概览、PoolManager 与 hooks：[docs.uniswap.org/contracts/v4/overview](https://docs.uniswap.org/contracts/v4/overview)
+- EIP-1153，瞬时存储：[eips.ethereum.org/EIPS/eip-1153](https://eips.ethereum.org/EIPS/eip-1153)
+- Ekubo 文档（架构、扩展、费率、部署链、限价单）：[ekubo.org/docs](https://ekubo.org/docs/llms-full.txt)
+- Paradigm，“TWAMM”（2021）：[paradigm.xyz/2021/07/twamm](https://www.paradigm.xyz/2021/07/twamm)
+- cryptonews.net，Uniswap 聚合器 hook 与 hooks 成交占比（2026-12）：[cryptonews.net/news/defi/33845706](https://cryptonews.net/news/defi/33845706/)

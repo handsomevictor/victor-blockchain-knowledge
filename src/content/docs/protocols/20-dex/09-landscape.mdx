@@ -1,0 +1,150 @@
+---
+title: 20.9　现状地图：谁在成交，钱在哪里
+description: 截至 2026-12-21，DeFiLlama 统计的 DEX 过去 30 天成交约 1,850 亿美元，比前 30 天（约 2,186 亿）减少约 15%，市场处在下行期（ETH 约 1,500 美元）。按协议，Uniswap 约 535 亿遥遥领先，其次是 Aero、PancakeSwap；按链，以太坊、Solana、Base、BNB Chain 依次排前四。各链几乎都有一个主导 DEX：以太坊和 Arbitrum 是 Uniswap，Base 是 Aero，BNB Chain 是 PancakeSwap，Starknet 是 Ekubo；Solana 则没有一家独大。DEX 全部 TVL 约 93 亿美元。DEX 与 CEX 现货成交之比，据 The Block 2026-07 约 24%，创历史新高，主要因为 CEX 成交萎缩。
+sidebar:
+  label: 20.9　现状地图
+  order: 9
+---
+import Box from "~/components/Box.astro";
+import Reveal from "~/components/Reveal.astro";
+import Flow from "~/components/diagram/Flow.astro";
+
+这一节给一张 2026-12 的快照。数字天天在变，重要的是看懂**用什么口径、去哪里查**。下面所有成交量和 TVL，除特别注明，都是本书 2026-12-21 从 DeFiLlama 公开接口读取的。
+
+## 先说背景：一个下行的月份
+
+2026-12-21（UTC 中午）ETH 约 1,500 美元、SOL 约 58 美元、BTC 约 45,100 美元（DeFiLlama 价格接口）。DeFi 全部 TVL 约 582 亿美元。DeFiLlama“Dexs”类别过去 30 天的成交量比前 30 天（约 2,186 亿）**减少约 15%**。所以下面的数字都明显低于 2025 年，比较时要注意时间点。
+
+<Box kind="pitfall" title="DeFiLlama 的“DEX 成交量”要先选类别">
+
+DeFiLlama 的 DEX 总览接口里，默认的合计还包括预测市场、跨链桥、发射台等类别：过去 30 天的总数约 2,252 亿美元，其中预测市场约 282 亿。**只算“Dexs”类别是约 1,852 亿。**本节只用后者。
+
+</Box>
+
+## 按协议：前十名
+
+| 协议 | 30 天成交 | 说明 |
+|---|---|---|
+| 1. Uniswap | 535 亿 | v3 约 272 亿、v4 约 257 亿，多链 |
+| 2. Aero | 253 亿 | Aerodrome 与 Velodrome 2026-10 合并（[19.6 节](../../19-tokens-tokenomics/06-ve-model/)） |
+| 3. PancakeSwap | 196 亿 | 主要在 BNB Chain |
+| 4. Metric | 93 亿 | 多条 EVM 链 |
+| 5. Orca | 61 亿 | Solana 集中流动性 |
+| 6. Hyperliquid 现货 | 56 亿 | 链上订单簿（[第 15 章](../../../chains/15-hyperliquid/)） |
+| 7. THORChain | 48 亿 | 不经包装币的原生跨链兑换 |
+| 8. BisonFi | 44 亿 | Solana prop AMM（[20.7 节](../07-aggregators-solana/)） |
+| 9. Raydium | 44 亿 | Solana |
+| 10. Curve | 41 亿 | 稳定币为主（[20.5 节](../05-stableswap/)） |
+
+金额单位为美元。
+
+几点观察：前十名里既有恒定乘积、集中流动性、StableSwap，也有链上订单簿（Hyperliquid）和做市商自营池（BisonFi）。**“DEX”已经不等于“AMM”了。**Uniswap 一家约占全部 DEX 成交的 29%。
+
+## 按链：谁是主导 DEX
+
+| 链 | 30 天成交 | 最大的 DEX（份额） |
+|---|---|---|
+| 以太坊 | 445 亿 | Uniswap（58%），其次 Curve、Metric |
+| Solana | 344 亿 | Orca（18%），没有一家独大 |
+| Base | 323 亿 | Aero（60%） |
+| BNB Chain | 226 亿 | PancakeSwap（74%） |
+| Robinhood Chain | 116 亿 | Uniswap（71%） |
+| Hyperliquid | 88 亿 | Hyperliquid 现货订单簿（64%） |
+| Arbitrum | 49 亿 | Uniswap（61%） |
+| Starknet | 6.3 亿 | Ekubo（99.5%） |
+
+Solana 曾是 DEX 成交最多的链（2025-01 单月约 3,268 亿美元），2026-11 降到约 442 亿，现在排在以太坊之后。多数链上“一家独大”，原因之一是流动性的网络效应：池子越深，价格冲击越小，越吸引交易者，手续费越多，又吸引更多 LP。
+
+<Flow
+  width={500} height={290}
+  caption="为什么一条链上常常只有一个主导 DEX：深度、交易量、手续费、LP 形成正反馈。打破它的办法通常是补贴（流动性挖矿、ve 贿选）、更好的技术（集中流动性、更低 gas），或者新的报价方式（prop AMM、意图）。"
+  nodes={[
+    { id: "d", x: 0, y: 0, w: 230, label: "池子更深", sub: "价格冲击更小", tone: "accent" },
+    { id: "v", x: 270, y: 0, w: 230, label: "交易量更大", sub: "聚合器更多路由过来" },
+    { id: "f", x: 270, y: 117, w: 230, label: "手续费更多", sub: "LP 收益更高" },
+    { id: "l", x: 0, y: 117, w: 230, label: "更多 LP 存钱", sub: "流动性继续增加" },
+    { id: "b", x: 125, y: 234, w: 250, label: "后来者怎么追", sub: "补贴、新技术、新报价方式", tone: "ghost" },
+  ]}
+  edges={[
+    { from: "d", to: "v" },
+    { from: "v", to: "f" },
+    { from: "f", to: "l" },
+    { from: "l", to: "d" },
+  ]}
+/>
+
+## 按 TVL：钱放在哪里
+
+DeFiLlama“Dexs”类别的 TVL 合计约 **93 亿美元**。主要的几家（各版本合计）：
+
+| 协议 | TVL（美元） |
+|---|---|
+| Uniswap | 25.8 亿 |
+| PancakeSwap | 15.2 亿 |
+| Curve | 8.7 亿 |
+| Raydium | 6.4 亿 |
+| SunSwap（Tron） | 4.9 亿 |
+| Aero | 2.5 亿 |
+| PumpSwap | 2.0 亿 |
+| Orca | 1.9 亿 |
+| Fluid DEX | 1.6 亿 |
+| Meteora | 1.6 亿 |
+
+两个对比值得注意：Curve 的 TVL 排第三，成交只排第十，因为稳定币池需要深度但单位深度的成交少；Aero 的 TVL 只有 Uniswap 的十分之一，成交却有它的一半，靠的是集中流动性和 ve 排放把流动性集中在现价附近。Ekubo 约 1,930 万（[20.6 节](../06-v4-ekubo/)）。
+
+## DEX 和 CEX 比
+
+<Box kind="asof" date="2026-12" source="The Block 数据看板与报道（2026-08-03，DEX/CEX 现货比 2026-07）；CoinGecko 研究（DEX/CEX 比，2025-06）；本书据 DeFiLlama 公开接口读取（DEX 总览、各链 DEX、协议列表、各链 TVL、价格，2026-12-21）">
+
+- **DEX/CEX 现货成交比**：据 The Block，2026-07 约 **24%**，为历史新高（一年前约 17%）；但主要原因是 CEX 现货成交萎缩，而不是 DEX 变大。本书没有找到 2026-07 之后的同口径数字。
+- 不同机构口径差别很大：CoinGecko 曾给出 2025-06 约 37.4% 的数字。引用这个比值时，一定要说清是谁的统计、哪个月。
+- 本节的协议、链、TVL 数字均为本书读取：协议按 DeFiLlama 的“父协议”合并各版本，只算“Dexs”类别，字段为 `total30d`（截至 2026-12-21 的 30 天）和 `tvl`。实时数据见 [defillama.com/dexs](https://defillama.com/dexs)。
+
+</Box>
+
+## 这些数字说明了什么
+
+1. **AMM 仍是主力，但报价方式在分化。** 集中流动性已是主流；订单簿（Hyperliquid）、做市商自营池（prop AMM）、意图与 RFQ（20.8 节）在各自的场景里抢份额。
+2. **各链各有主导 DEX，聚合器把它们连起来。** 大部分用户并不直接选池子，而是通过 Jupiter、1inch、CoW、0x 这类入口（20.7 节）。
+3. **成交量随行情剧烈波动。** 同一个协议，牛市和熊市的月成交可以差十倍以上（Ekubo 2025-08 约 168 亿，2026-11 约 6 亿）。看“谁更大”要看同一时间点、同一口径。
+
+各链头部 DEX 的更多细节，在[第 27 章协议图鉴](../../27-protocol-atlas/)。
+
+## 自测
+
+**1.** 有人说“Solana 的 DEX 成交量全网第一”。按本节 2026-12 的数据，这句话对吗？还要注意什么？
+
+<Reveal>
+
+截至 2026-12-21 的 30 天，以太坊约 445 亿、Solana 约 344 亿，以太坊第一。Solana 在 2025 年确实多次排第一（2025-01 单月约 3,268 亿），所以这句话取决于时间点；还要注意口径：是否只算“Dexs”类别，是否把发射台、预测市场算进去。
+
+</Reveal>
+
+**2.** Curve 的 TVL 排第三、成交排第十，Aero 的 TVL 远低于 Uniswap、成交却有它一半。分别怎么解释？
+
+<Reveal>
+
+Curve 以稳定币池为主，稳定币兑换需要很深的池子才能做到极小的滑点，但稳定币之间的交易需求相对它的深度不多，所以“TVL 大、成交少”。Aero 用集中流动性，并靠 ve 排放引导 LP 把钱放在现价附近，单位 TVL 能承接的成交多得多（20.4 节的资本效率）。
+
+</Reveal>
+
+**3.** “DEX/CEX 比创新高”能不能直接理解为“DEX 越来越火”？
+
+<Reveal>
+
+不能。比值是两个数相除，2026-07 的新高主要是因为分母（CEX 现货成交）大幅萎缩，DEX 成交本身并没有增长。还要看是谁的统计口径，不同机构差别很大。
+
+</Reveal>
+
+<Box kind="summary">
+
+截至 2026-12-21，DeFiLlama“Dexs”类别过去 30 天成交约 1,852 亿美元、比前 30 天（约 2,186 亿）减少约 15%（ETH 约 1,500 美元的下行期）；Uniswap 约 535 亿（v3 与 v4 约各半）居首，其后是 Aero、PancakeSwap、Metric、Orca、Hyperliquid 现货、THORChain、BisonFi、Raydium、Curve，DEX 已不等于 AMM；按链是以太坊、Solana、Base、BNB Chain 领先，以太坊与 Arbitrum 由 Uniswap 主导、Base 是 Aero、BNB Chain 是 PancakeSwap、Starknet 是 Ekubo（99.5%），Solana 没有一家独大；DEX 总 TVL 约 93 亿；DEX/CEX 现货比据 The Block 2026-07 约 24% 创新高，主因是 CEX 萎缩。
+
+</Box>
+
+## 来源与延伸阅读
+
+- DeFiLlama，DEX 成交量总览：[defillama.com/dexs](https://defillama.com/dexs)；按链：[defillama.com/dexs/chains](https://defillama.com/dexs/chains)
+- DeFiLlama API 文档（本节用到的接口）：[api-docs.defillama.com](https://api-docs.defillama.com/)
+- The Block，DEX 现货成交占比创新高（2026-08-03）：[theblock.co/news/defi/2026-08-03-dexs-capture-record-spot-crypto-trading-as-cex-volumes-sink-410476](https://theblock.co/news/defi/2026-08-03-dexs-capture-record-spot-crypto-trading-as-cex-volumes-sink-410476)
+- CoinGecko，DEX/CEX 比：[coingecko.com/research/publications/dex-to-cex-ratio](https://www.coingecko.com/research/publications/dex-to-cex-ratio)

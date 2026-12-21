@@ -45,7 +45,7 @@ export const chapters: Chapter[] = [
   { ...c(17, "chains", "bridges-oracles", "跨链与预言机", "链与链之间、链与现实世界之间，怎样传递可信的信息？"), ready: true },
   { ...c(18, "protocols", "chains-and-protocols", "链与协议", "“协议”和“链”到底是什么关系？"), ready: true },
   { ...c(19, "protocols", "tokens-tokenomics", "代币与代币经济", "一个代币从发行、解锁到空投，背后是什么机制？"), ready: true },
-  c(20, "protocols", "dex", "DEX：去中心化交易所", "没有做市商，价格是怎么来的？"),
+  { ...c(20, "protocols", "dex", "DEX：去中心化交易所", "没有做市商，价格是怎么来的？"), ready: true },
   c(21, "protocols", "perpetuals", "永续合约", "没有到期日的合约，怎样让价格贴住现货？"),
   c(22, "protocols", "lending", "借贷", "没有信用审查，借贷协议怎样保证借出去的钱收得回来？"),
   c(23, "protocols", "stablecoins", "稳定币", "一个代币怎样稳定地值 1 美元？"),

@@ -1,0 +1,175 @@
+---
+title: 20.7　聚合器与路由：Jupiter 和 Solana 的 DEX
+description: 同一对币往往散在几十个池子里。聚合器在链下把它们（以及做市商的 RFQ 报价）都看一遍，找出“拆成几份、走哪几跳”最划算的路线，再在链上一笔交易里执行、检查总数够不够“最少收到”。最优拆法的条件是各池子的边际价格相等，像往高低不同的杯子里倒水；每多走一个池子多一份 gas，所以小单不拆。不同聚合器报价不同，是因为看到的流动性、算法、gas 估计和收费不同。Solana 上 Jupiter 是主要入口；池子有 Raydium、Orca、Meteora、PumpSwap，还有做市商自己报价的 prop AMM，截至 2026-12 约占 Solana DEX 成交量的三成。本节附拆单组件。
+sidebar:
+  label: 20.7　聚合器与 Solana
+  order: 7
+---
+import Box from "~/components/Box.astro";
+import Reveal from "~/components/Reveal.astro";
+import Flow from "~/components/diagram/Flow.astro";
+import Widget from "~/components/Widget.astro";
+import SplitRouter from "~/widgets/router/SplitRouter.svelte";
+
+## 为什么需要聚合器
+
+以 ETH/USDC 为例：Uniswap v3 有 0.05% 和 0.3% 两个档，v4 有好几个带不同 hook 的池子，Aero、Curve、Fluid、Ekubo、PancakeSwap 也各有池子，还有做市商愿意直接报价。每个池子的深度、费率、当前价格都不一样。
+
+**聚合器**（aggregator）替你把这些都看一遍，找出最好的走法（[18.3 节](../../18-chains-and-protocols/03-composability/)讲过它是怎样“组合”别的协议的）。它能做的有三类：
+
+1. **拆单**：一笔大单分给几个池子，每个池子的价格冲击都小一点；
+2. **多跳**：没有直接的池子，或绕路更便宜时，走 USDC → ETH → X；
+3. **混用来源**：AMM 池子、订单簿、做市商的 RFQ 报价（[20.8 节](../08-intents-mev/)）放在一起比。
+
+<Flow
+  width={500} height={360}
+  caption="聚合器的工作分两半。链下：读取各池子的最新状态和做市商报价，搜索拆单与多跳的组合，估计 gas，给出报价和“最少收到”。链上：路由合约按算好的路线依次调用各池子，最后检查你收到的总数，不够就整笔回滚。"
+  nodes={[
+    { id: "you", x: 125, y: 0, w: 250, label: "你：1 万 USDC 换 X", sub: "设滑点容忍度" },
+    { id: "off", x: 125, y: 110, w: 250, label: "链下寻路", sub: "读池子状态 + RFQ 报价", tone: "def" },
+    { id: "p1", x: 0, y: 230, w: 150, label: "池 A：60%", sub: "直接换 X" },
+    { id: "p2", x: 175, y: 230, w: 150, label: "池 B → 池 C", sub: "经 ETH 两跳" },
+    { id: "p3", x: 350, y: 230, w: 150, label: "做市商报价", sub: "RFQ，签好的价" },
+    { id: "chk", x: 125, y: 320, w: 250, h: 40, label: "链上检查总数 ≥ 最少收到", tone: "accent" },
+  ]}
+  edges={[
+    { from: "you", to: "off" },
+    { from: "off", to: "p1" },
+    { from: "off", to: "p2" },
+    { from: "off", to: "p3" },
+    { from: "p1", to: "chk" },
+    { from: "p2", to: "chk" },
+    { from: "p3", to: "chk" },
+  ]}
+/>
+
+## 最优拆单：让边际价格相等
+
+拆单的数学其实很朴素。每个池子都是“买得越多越贵”：已经在池 A 买了一些之后，**再买 1 个 ETH 的价格**（边际价格）会上升。
+
+如果池 A 的边际价格比池 B 高，把最后一块钱从 A 挪到 B，同样的钱就能多换一点。一直挪，直到**所有被用到的池子的边际价格都一样**，再也没法通过挪钱改善为止。没被用到的池子，是因为它“第一块钱”的价格就已经高于这个水平。
+
+这像往几个底部高低不同、粗细不同的杯子里倒水：水先流进最低的杯子，水面升到和第二个杯子底一样高时，两个一起涨……最后所有有水的杯子水面一样高。
+
+<Box kind="math" title="最优拆单的条件与算法">
+
+池子 $i$ 分到 $a_i$ 个 USDC，换到 $\text{out}_i(a_i) = \dfrac{\gamma_i a_i y_i}{x_i + \gamma_i a_i}$ 个 ETH。要在 $\sum_i a_i = X$ 的约束下最大化 $\sum_i \text{out}_i(a_i)$。
+
+每个 $\text{out}_i$ 都是凹函数（边际产出递减），所以最优解满足：用到的池子边际产出相等，
+
+$$
+\text{out}_i'(a_i) = \frac{\gamma_i x_i y_i}{(x_i + \gamma_i a_i)^2} = \lambda ,
+$$
+
+没用到的池子 $\text{out}_i'(0) \le \lambda$。给定 $\lambda$，可以直接解出每个池子该分多少：
+
+$$
+a_i(\lambda) = \max\!\left(0,\ \frac{\sqrt{\gamma_i x_i y_i / \lambda} - x_i}{\gamma_i}\right).
+$$
+
+$\lambda$ 越大，分得越少。所以对 $\lambda$ 做二分查找，直到 $\sum_i a_i(\lambda) = X$。本书组件就这样算，再加一层：每用一个池子多扣一份 gas，枚举“用哪几个池子”的所有组合，取扣 gas 后最多的。测试检查了它不劣于任何单个池子、平分和随机拆法。
+
+</Box>
+
+## 动手：拆单
+
+<Widget title="聚合器拆单" desc="三个虚构池子交易同一对币，起始价都是 3,000 USDC/ETH，深度和手续费不同。填买入金额和“每多用一个池子的 gas”，看最优拆法和几种走法的对比；下图是各池子的边际价格曲线。三个池子的深度和手续费都可以改。">
+  <SplitRouter client:visible />
+</Widget>
+
+试试（默认买 100,000 USDC，gas 每池 2 美元）：
+
+1. 最优拆法约 64.6% 走池 A、27.3% 走池 B、8.1% 走池 C，换到约 32.537 ETH；全走池 A 是 32.164，三池平分是 32.010。多换到约 0.37 ETH（按 3,000 约 1,100 美元）。三个池子的边际价格都被推到约 3,139.56。
+2. 注意池 C 的手续费高达 1%，也分到了一点：池 A、B 被买到一定程度后，C 的“第一块钱”反而更便宜了。
+3. 买入金额改成 1,000：只走手续费最低的池 B。多用一个池子省下的冲击还不到 2 美元 gas。
+4. 把 gas 改成 0，再把金额改成 5,000，看看会不会拆。
+5. 把某个池子的深度改成 0 或手续费改成 20，看提示。
+
+## 为什么不同聚合器报价不一样
+
+同一笔交易，在 1inch、0x、KyberSwap、Jupiter、OKX 上看到的报价经常不同。原因：
+
+| 差在哪 | 说明 |
+|---|---|
+| 流动性 | 有没有接入某个新 DEX、某个 hook 池、某家做市商的 RFQ |
+| 算法 | 拆几份、搜几跳、要多快给出结果；穷尽搜索太慢，各家都有取舍 |
+| 新鲜度 | 报价按几秒前的池子算；Solana 每 0.2 秒一个块，晚一点就过时 |
+| gas | 拆得越细越费 gas；有的报价扣了 gas，有的没扣 |
+| 收费 | 聚合器或前端加收的费用，有的明示、有的藏在报价里 |
+| 执行 | 普通公开交易、私有通道，还是交给做市商或求解者成交（20.8 节） |
+
+所以“报价最好”不等于“到手最多”：报价只是对执行时池子状态的预测。比较聚合器，要看实际成交，而不只看报价。
+
+## Solana：一个入口，很多种池子
+
+Solana 的交易很便宜、出块快（0.2 秒一个 slot，[14.1 节](../../../chains/14-solana/01-design/)），一笔交易可以调用好几个程序（[14.3 节](../../../chains/14-solana/03-sealevel/)），也没有公开的内存池（[12.7 节](../../../chains/12-mev-pbs/07-other-chains/)）。这让 Solana 的 DEX 生态长得和以太坊不太一样：
+
+- **大部分人通过聚合器交易**，Jupiter 是最主要的入口，钱包里的“兑换”按钮多半也是调用它；
+- **池子种类很多**，而且有一类以太坊上少见的池子：做市商自己报价的 **prop AMM**。
+
+| 协议 | 池子类型 | 特点 |
+|---|---|---|
+| Raydium | 恒定乘积（CPMM）、集中流动性（CLMM） | 老牌 DEX；LaunchLab 发射台（2025-04） |
+| Orca | Whirlpools，集中流动性 | 主流币对深度好 |
+| Meteora | DLMM（价格箱）、DAMM v2 | 箱子内固定价格成交，费率随波动调整 |
+| PumpSwap | 恒定乘积 | pump.fun 的币“毕业”后进入的池子（2025-03 上线，[第 26 章](../../26-meme-launchpads/)） |
+| prop AMM | 做市商自营 | 不接受外部 LP，报价由做市商每个 slot 更新 |
+
+<Box kind="definition" title="prop AMM（做市商自营 AMM）">
+
+一个由做市商自己出资、自己定价的池子。它和普通 AMM 一样“你来就按规则成交”，但规则里的价格不是由储备比例决定，而是做市商**频繁用极便宜的交易推送**（可以每个 slot 一次，只占很少的计算单元），跟着 CEX 的行情走。它们通常没有自己的前端，几乎所有成交都来自聚合器的路由。
+
+</Box>
+
+为什么在 Solana 上行得通？因为更新报价的交易便宜、可以排在区块前面，做市商能像在 CEX 上一样频繁改价；LP 不再是“被动做市商”，套利者也就很难吃掉过时的报价（20.3 节的 LVR 大大减少）。代价是：价格完全由做市商决定，它可以在你的交易之前改价，你只能靠“最少收到”保护自己；代码大多不开源，外人难以审计。
+
+<Box kind="asof" date="2026-12" source="本书据 DeFiLlama 公开接口读取（2026-12-21）：/overview/dexs/solana（Dexs 类别的 total30d）、/protocols（协议描述）、/summary/dexs/{协议}（逐日成交）、/overview/aggregators；Jupiter 开发者文档（2026-12-21 读取）；The Block（Jupiter Ultra v3，2025-10-17；PumpSwap 上线，2025-03-20）；CryptoBriefing（2026-11-30）；PrimeXBT（2026-10）">
+
+- **聚合器**：过去 30 天，DeFiLlama 统计的聚合器成交量前几名是 Jupiter（约 86 亿美元）、CoW Swap（约 53 亿）、0x（约 49 亿）、KyberSwap（约 49 亿）、Bebop（约 32 亿）、DFlow（约 31 亿）、1inch（约 25 亿）。Solana 上的聚合器成交里，Jupiter 约占 63%（DFlow 约 23%）；CryptoBriefing 2026-11-30 报道约 71%，口径不同。
+- **Jupiter 的路由**：2025-10-17 发布 Ultra v3（含无 gas 交易、MEV 保护、RFQ）。截至 2026-12-21 的开发者文档写明 Ultra 接口“已不再积极维护，由 Swap V2 取代”；它的 Juno 引擎汇集 Metis（链上路由）、JupiterZ（20 多家做市商的 RFQ）以及 DFlow、OKX 等第三方来源。
+- **Solana DEX 份额**（过去 30 天，Dexs 类别合计约 344 亿美元）：Orca 约 17.7%、BisonFi 约 12.7%、Raydium 约 12.6%、Meteora 约 11.5%、PumpSwap 约 11.2%。没有一家独大。
+- **prop AMM 的份额**：DeFiLlama 在协议描述里写明“Prop AMM”的 Solana DEX 有 11 个（BisonFi、Scorch、SolFi V2、ZeroFi、GoonFi、HumidiFi、AlphaQ、Whalestreet、HadronFi、Tessera V、Aquifer），过去 30 天合计约占 Solana DEX（Dexs 类别）成交的 **31%**（30.6%）。
+- **prop AMM 的走势**（本书自采：把这 11 个协议的逐日成交按月加总，除以 DeFiLlama 的 Solana 全部 DEX 类成交，数据截至 2026-12-21）：2025-10 约 40%，**2025-12 与 2026-02 约 53%（高点）**，2026-06 约 42%，2026-10 约 37%，2026-11 约 31%。早期的 SolFi 第一版描述里没写 prop AMM、没有计入，所以 2025 年的数偏低。分母不同结果也不同：PrimeXBT 报道 2026-10 约 31%，本书口径约 37%。
+- **谁在做**：曾经最大的 HumidiFi 在 2025-12 约占 Solana DEX 成交的 35.5%，2026-11 降到 0.7%，BisonFi（约 11%）取而代之。以太坊上也出现了一批 prop AMM。实时数据见 [defillama.com/dexs/chain/solana](https://defillama.com/dexs/chain/solana)。
+
+</Box>
+
+## 自测
+
+**1.** 两个池子，A 很深、手续费 0.3%，B 很浅、手续费 0.05%。为什么最优拆单不是“全走手续费低的 B”，也不是“全走深的 A”？
+
+<Reveal>
+
+B 手续费低，第一块钱最便宜，但它很浅，买多了边际价格涨得飞快；A 第一块钱贵一点（手续费高），但涨得慢。最优解先买 B，等 B 的边际价格涨到和 A 的起点一样时，两边一起买，保持边际价格相等。单子越大，分给深池 A 的比例越高。
+
+</Reveal>
+
+**2.** 为什么一笔 200 美元的兑换，聚合器通常只走一个池子？
+
+<Reveal>
+
+拆单省下的是价格冲击，而冲击约与“单子占池子的比例”成正比，200 美元在主流池子里冲击极小，拆开省下的可能不到几美分；每多调用一个池子却要多付一份 gas。省下的不够付 gas，就不拆。
+
+</Reveal>
+
+**3.** prop AMM 和 Uniswap v2 的池子都是“你来就按规则成交”。它们最大的区别是什么？对 LP 和交易者各意味着什么？
+
+<Reveal>
+
+v2 的价格由池子里的储备比例决定，谁都能当 LP，池子不会主动改价，所以行情变动时套利者会按过时的价格吃掉 LP（LVR）。prop AMM 只有做市商自己出资，价格由做市商每个 slot 推送，跟着外部行情走，被套利的损失小，但不对外部 LP 开放。对交易者：prop AMM 常常给出更窄的报价，但价格完全由做市商控制、代码大多不公开，只能靠“最少收到”保护自己。
+
+</Reveal>
+
+<Box kind="summary">
+
+聚合器在链下读取各池子状态和做市商报价，搜索拆单、多跳与混用来源，在链上一笔交易里执行并检查总数是否达到“最少收到”；最优拆单要让用到的池子边际价格相等（对 λ 二分即可求出），每多一个池子多一份 gas，所以小单不拆；不同聚合器报价不同，源于流动性覆盖、算法、状态新旧、gas 估计、收费和执行方式；Solana 上 Jupiter 是主要入口（约占聚合器成交的六到七成），池子有 Raydium、Orca、Meteora、PumpSwap 和做市商每个 slot 推价的 prop AMM，后者截至 2026-12 约占 Solana DEX 成交的 31%，高点在 2025-12 至 2026-02 约 53%。
+
+</Box>
+
+## 来源与延伸阅读
+
+- Jupiter 开发者文档（Ultra、Swap V2、Juno、Metis、JupiterZ）：[developers.jup.ag/docs/ultra](https://developers.jup.ag/docs/ultra)
+- The Block，Jupiter 发布 Ultra v3（2025-10-17）：[theblock.co/news/defi/2025-10-17-solana-decentralized-exchange-aggregator-jupiter-unveils-ultra-v3-improved-trade-execution-mev-protections-gasless-support-375184](https://www.theblock.co/news/defi/2025-10-17-solana-decentralized-exchange-aggregator-jupiter-unveils-ultra-v3-improved-trade-execution-mev-protections-gasless-support-375184)
+- DeFiLlama，Solana DEX 成交量：[defillama.com/dexs/chain/solana](https://defillama.com/dexs/chain/solana)；聚合器：[defillama.com/aggregators](https://defillama.com/aggregators)
+- PrimeXBT，prop AMM 份额降至 31%（2026-10）：[primexbt.com/news/prop-amm-share-of-solana-dex-volume-falls-to-31-a-16-month-low](https://primexbt.com/news/prop-amm-share-of-solana-dex-volume-falls-to-31-a-16-month-low/)
+- Meteora 文档，DLMM：[docs.meteora.ag](https://docs.meteora.ag/)

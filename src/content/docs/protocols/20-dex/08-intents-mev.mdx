@@ -1,0 +1,164 @@
+---
+title: 20.8　意图、RFQ 与 MEV 防护
+description: 前面几节都是“你自己发一笔交易去和池子成交”。另一种做法是只签一个“意图”：我愿意用多少 A 换至少多少 B、在什么时间前有效，由专业的成交方竞争来完成，他们付 gas、承担失败，你的订单也不进公开内存池。UniswapX 用荷兰式拍卖让价格随时间放宽，第一个愿意接的填单者成交；CoW Protocol 把一批订单攒起来统一清算，能直接撮合互相需要的订单；1inch Fusion 也是荷兰式拍卖。RFQ 则是做市商直接签一个限时有效的报价。每种方式都在“防 MEV、价格更好”和“要信任谁、可能不成交”之间取舍；滑点容忍度也一样，只有取舍，没有标准答案。
+sidebar:
+  label: 20.8　意图与 MEV 防护
+  order: 8
+---
+import Box from "~/components/Box.astro";
+import Reveal from "~/components/Reveal.astro";
+import Flow from "~/components/diagram/Flow.astro";
+
+## 从“发交易”到“签意图”
+
+到目前为止，你每次兑换都要自己发一笔交易：指定走哪些池子，付 gas，进内存池排队，可能被夹（[12.2 节](../../../chains/12-mev-pbs/02-mev-types/)），滑点超限还会失败、白付 gas。
+
+<Box kind="definition" title="意图（intent）">
+
+你不再指定“怎么做”，只签一个“**想要什么**”的消息：例如“我用 1 ETH 换至少 2,980 USDC，60 秒内有效”。这个签名本身不是交易，不付 gas。专业的成交方（叫填单者 filler、求解者 solver 或 resolver）拿着它去链上成交，自己付 gas、自己选择流动性来源（AMM、自己的库存、CEX 对冲），只要给你的不少于你签的数。
+
+</Box>
+
+意图带来三个变化：
+
+1. **失败不花钱**：没人接单，订单过期作废，你什么都没付。
+2. **价格可以更好**：成交方之间竞争，可以动用链上池子以外的流动性。
+3. **不进公开内存池**：攻击者看不到可以夹的交易，三明治的前提“看得见”没了（[12.6 节](../../../chains/12-mev-pbs/06-protect-yourself/)）。
+
+<Flow
+  width={500} height={400}
+  caption="一张意图订单的一生。你只签名，不发交易；订单交给拍卖，成交方竞争谁来完成；胜出者在链上执行，由结算合约检查你收到的不少于签名里的下限，并从你的钱包划走卖出的币（事先授权过）。没人接单就过期，什么都不发生。"
+  nodes={[
+    { id: "sig", x: 125, y: 0, w: 250, label: "你签一个意图", sub: "卖 1 ETH，至少换 2,980", tone: "def" },
+    { id: "auc", x: 125, y: 112, w: 250, label: "拍卖", sub: "荷兰式或批量" },
+    { id: "f1", x: 0, y: 224, w: 150, label: "成交方甲", sub: "用 AMM 池子" },
+    { id: "f2", x: 175, y: 224, w: 150, label: "成交方乙", sub: "用自己的库存" },
+    { id: "f3", x: 350, y: 224, w: 150, label: "成交方丙", sub: "去 CEX 对冲" },
+    { id: "set", x: 125, y: 344, w: 250, label: "结算合约", sub: "检查下限，交割，成交方付 gas", tone: "accent" },
+  ]}
+  edges={[
+    { from: "sig", to: "auc" },
+    { from: "auc", to: "f1" },
+    { from: "auc", to: "f2" },
+    { from: "auc", to: "f3" },
+    { from: "f2", to: "set", label: "胜出" },
+  ]}
+/>
+
+## UniswapX：价格随时间放宽的荷兰式拍卖
+
+UniswapX（2023-07 推出）用的是**荷兰式拍卖**：订单的价格从对你**最有利**的位置开始，随时间逐步放宽，直到你签的下限；第一个觉得“这个价我能赚钱”的填单者接单。
+
+一个虚构的例子：你卖 1 ETH，外部价格 3,000 USDC。订单从 3,010 开始，60 秒内线性降到 2,980（每秒降 0.5）。某个填单者可以在 CEX 按 3,000 卖掉 ETH，加上 gas 等成本约 2 USDC，那么价格降到 2,998 以下他才有利可图，也就是第 24 秒左右。填单者之间互相竞争，谁慢了谁就被抢，所以你大约在 **2,998** 成交，不付 gas。
+
+同样 1 ETH 直接卖进默认池子（1,000 ETH + 300 万 USDC，0.3% 手续费），能换到约 2,988.02 USDC，还要自己付 gas。
+
+荷兰式拍卖的直觉：**让成交方自己报出他们愿意给的最好价格**。起点高于市场价，谁都不接；价格往下走，第一个“够得着”的人出手，那个点大致就是成交方之间竞争出来的价格。
+
+## CoW Protocol：批量拍卖与“需求巧合”
+
+CoW Protocol（前端叫 CoW Swap）的做法是**批量拍卖**（[12.6 节](../../../chains/12-mev-pbs/06-protect-yourself/)已介绍）：
+
+1. 一段时间内收到的订单攒成一批；
+2. 求解者（solver）竞争提交“怎样结算这一批”的方案，让用户整体拿到最多的方案胜出；
+3. 同一批里、同一交易对的订单按**统一价格**成交，批内顺序不再重要，三明治也就无从下手；
+4. 互相需要的订单可以直接撮合：你卖 ETH、别人正好买 ETH，就不必经过任何池子，省掉手续费和价格冲击。这叫**需求巧合**（Coincidence of Wants），CoW 由此得名。
+
+**1inch Fusion** 也是荷兰式拍卖，成交方叫 resolver；**Fusion+**（2024-11）把同样的思路用到跨链兑换。
+
+<Box kind="asof" date="2026-12" source="Uniswap 开发者文档（UniswapX 支持的链，2026-12-21 读取）；本书据 DeFiLlama 公开接口 /overview/aggregators 读取（2026-12-21）；The Block（CoW Swap 上线 Solana，2026-11-16；1inch Fusion+，2024-11）；CoW DAO 公告（MEV Blocker 出售，2026-01-26）">
+
+- **UniswapX**：文档列出的部署是以太坊主网（V2 合约），以及 Arbitrum、Base、BNB Chain、Unichain、Avalanche、Monad、Ink、Robinhood Chain 等链（V3 合约）。
+- **CoW Protocol**：过去 30 天成交约 53 亿美元，在 DeFiLlama 的“聚合器”类别里排第二；2026-11-16 上线 Solana。它孵化的 MEV Blocker 已于 2026-01 出售给 Consensys 旗下的 Special Mechanisms Group（[12.6 节](../../../chains/12-mev-pbs/06-protect-yourself/)）。
+- **1inch**：Fusion 与跨链的 Fusion+ 都在运行，过去 30 天 1inch 的兑换成交约 25 亿美元。
+
+</Box>
+
+## RFQ：做市商直接签一个价
+
+<Box kind="definition" title="RFQ（Request for Quote，询价）">
+
+你（或聚合器）问几家做市商“1 ETH 换 USDC 给多少”，做市商回一个**签好名、几秒内有效**的确定报价。你发交易时附上这个报价，链上合约验证签名后，直接和做市商的库存成交，不经过任何池子。
+
+</Box>
+
+RFQ 的好处是价格确定、没有价格冲击、不会被夹；坏处是只在做市商愿意报价的币对和时间有效，做市商可以挑单子（只给对自己有利的单子报价）。Jupiter 的 JupiterZ、0x、Bebop 等都提供 RFQ，聚合器会把 RFQ 报价和池子报价放在一起比（[20.7 节](../07-aggregators-solana/)）。
+
+## 各种方式的取舍
+
+| 方式 | 防住什么 | 代价 / 要信任谁 |
+|---|---|---|
+| 直连 AMM | 什么都不防，但规则透明 | 公开内存池里会被夹；失败付 gas |
+| 私有通道 | 交易不进公开内存池 | 信任通道运营者不泄露、不自己夹 |
+| 荷兰式拍卖 | 三明治；失败不付费 | 成交方不多时价格可能不理想；可能没人接 |
+| 批量拍卖 | 批内顺序与三明治 | 要等一批；信任求解者竞争足够充分 |
+| RFQ | 价格冲击与三明治 | 做市商可以挑单、可以不报价 |
+
+谁来定价：直连 AMM 和私有通道（如 Flashbots Protect）都是池子公式定价；荷兰式拍卖（UniswapX、1inch Fusion）靠成交方竞争；批量拍卖（CoW）靠求解者竞争；RFQ 是做市商直接报价。
+
+没有哪种是“完全免信任又总是最便宜”的。意图类协议把“和池子交易”的风险，换成了“依赖一小群专业成交方”的风险：如果成交方很少、彼此不竞争，你拿到的就只是你签的下限。
+
+## MEV 防护：交易所自己也在动手
+
+除了交易者这一侧，DEX 自己也在想办法把 MEV（主要是套利者从 LP 身上拿走的那部分，20.3 节的 LVR）留下来：
+
+- **动态费率**：价格剧烈变动时调高费率，让套利者多付一些给 LP（v4 hooks 可以做）。
+- **对“推得远”的兑换多收费**：Ekubo 在 EVM 上的 MEV 收回扩展，对把价格推动很多的兑换加收费用，归 LP（[20.6 节](../06-v4-ekubo/)）。
+- **拍卖优先权**：把“每个区块第一笔套利”的权利拍卖掉，收入归 LP 或协议。Uniswap 的 UNIfication 提案里设想了“协议费折扣拍卖”（[18.6 节](../../18-chains-and-protocols/06-revenue/)）。
+- **Solana**：没有公开内存池，但轮值的领导者能看到发给自己的交易。Jito 2024-03 关闭了自己的公开内存池功能，据报道，Solana 基金会还把被发现参与三明治的验证者移出了它的委托计划（[12.7 节](../../../chains/12-mev-pbs/07-other-chains/)）。钱包和聚合器里的“MEV 保护”选项，多半是把交易走特定的通道发送。
+
+## 滑点容忍度：只有取舍
+
+这里不告诉你该设多少，只讲清楚它在换什么（[12.6 节](../../../chains/12-mev-pbs/06-protect-yourself/)有更详细的讨论）：
+
+| 设得小 | 设得大 |
+|---|---|
+| 别人能从你身上拿走的上限小 | 上限大，三明治能拿走的多 |
+| 行情一动就回滚，在以太坊上白付 gas | 不容易失败 |
+| 适合价格稳定、池子深的币对 | 冷门币、浅池子、行情剧烈时才不容易失败 |
+
+几个原理性的事实：
+
+- 容忍度管的是**滑点**，不是价格冲击。价格冲击大，说明池子相对你的单子太浅，调大容忍度解决不了，拆单、换更深的池子或用聚合器才行（20.2、20.7 节）。
+- 走意图协议时，你签的下限扮演同样的角色：下限越低，越容易成交，最坏情况下你拿到的也越少。
+- “自动滑点”是前端按行情估算的一个数，不等于安全。
+
+## 自测
+
+**1.** 用 UniswapX 卖币，为什么“没人接单”时你不会损失 gas，而直接在 Uniswap 上交易、滑点超限回滚时会？
+
+<Reveal>
+
+UniswapX 的订单只是一个签名，不是交易；只有填单者把它带上链时才会产生交易，gas 由填单者付。没人接单，签名过期作废，链上什么都没发生。直接交易时，你自己的交易已经上链被执行，执行到滑点检查才回滚，全网节点确实执行了它，所以 gas 照扣（[18.2 节](../../18-chains-and-protocols/02-click-swap/)）。
+
+</Reveal>
+
+**2.** CoW Protocol 的一批订单里，甲要用 USDC 买 10 ETH，乙要卖 8 ETH 换 USDC。求解者可以怎么结算？这样做的好处是什么？
+
+<Reveal>
+
+先让甲乙直接按同一个价格对冲 8 ETH（乙的 ETH 给甲，甲的 USDC 给乙），剩下的 2 ETH 再去链上的池子或别的来源买。好处是这 8 ETH 不经过任何池子，不付池子手续费，也没有价格冲击；同一批按统一价格结算，顺序不再重要，三明治无从下手。
+
+</Reveal>
+
+**3.** 有人说“用了意图协议，就不用担心 MEV 了”。这句话哪里不对？
+
+<Reveal>
+
+意图协议让你的订单不进公开内存池、失败不付费，确实防住了三明治。但价格由成交方竞争决定：如果成交方很少或彼此串通，你拿到的只是你签的下限，差价被成交方拿走，这本身也是一种“排序与信息优势”的价值。你还要信任结算合约和拍卖机制本身。风险换了形式，没有消失。
+
+</Reveal>
+
+<Box kind="summary">
+
+意图是只签“想要什么”（用多少 A 换至少多少 B、何时前有效）的消息，由填单者或求解者竞争完成，他们付 gas、失败不花你的钱、订单不进公开内存池；UniswapX 与 1inch Fusion 用荷兰式拍卖让价格从对你最有利处逐步放宽，CoW Protocol 用批量拍卖统一价格并直接撮合互相需要的订单，RFQ 是做市商签一个限时有效的确定报价；每种方式都在防 MEV、价格与“要信任谁、可能不成交”之间取舍；DEX 自己也用动态费率、对大幅推价加收费用、拍卖优先权把 MEV 留给 LP；滑点容忍度只有取舍，它管的是滑点而不是价格冲击。
+
+</Box>
+
+## 来源与延伸阅读
+
+- UniswapX 概览：[developers.uniswap.org/contracts/uniswapx/overview](https://developers.uniswap.org/contracts/uniswapx/overview)
+- CoW Protocol 文档，批量拍卖与需求巧合：[docs.cow.fi/cow-protocol/concepts/introduction/batch-auctions](https://docs.cow.fi/cow-protocol/concepts/introduction/batch-auctions)
+- The Block，1inch 推出跨链意图系统 Fusion+（2024-11）：[theblock.co/post/328056/1inch-to-turn-cross-chain-swaps-into-an-intent-based-system-with-fusion](https://www.theblock.co/post/328056/1inch-to-turn-cross-chain-swaps-into-an-intent-based-system-with-fusion)
+- Flashbots Protect 文档：[docs.flashbots.net/flashbots-protect/overview](https://docs.flashbots.net/flashbots-protect/overview)
+- 本书 [12.6 节](../../../chains/12-mev-pbs/06-protect-yourself/)：普通用户怎样防三明治

@@ -5,8 +5,74 @@ sidebar:
   order: 0
 ---
 import BlockHeader from "~/components/BlockHeader.astro";
-import { Aside } from "@astrojs/starlight/components";
+import Flow from "~/components/diagram/Flow.astro";
+import Box from "~/components/Box.astro";
 
 <BlockHeader height={20} />
 
-<Aside type="note" title="写作中">本章正在编写，敬请期待。</Aside>
+你在 Uniswap、Jupiter、Raydium、Curve、Ekubo 上换过很多次币，也许还做过 LP。可能一直有几个疑问：池子里没有人报价，价格从哪来？钱包显示的“价格冲击”和“滑点”有什么区别？做 LP 到底赚什么、亏什么，“无常损失”是什么？v3 的区间、Curve 的稳定币池、v4 的 hooks、聚合器的拆单、UniswapX 的意图订单，各自解决什么问题？
+
+核心问题：**没有做市商，价格是怎么来的？** 短答案：AMM 用一池子两种币加一个公式报价，公式保证“买得越多越贵”，而池子本身不知道外面的价格，是套利者的低买高卖把池价拉回市场价；LP 出钱当了被动的做市商，赚手续费，代价是被套利者按过时的价格交易。后来的各种设计，都是在这条主线上提高资本效率、降低成本、把 MEV 留给 LP 或交易者。
+
+本章只讲机制，**不构成任何投资建议**，不推荐做 LP 或买卖任何代币。
+
+## 本章地图
+
+<Flow
+  width={500} height={760}
+  caption="20.1 先对比订单簿与 AMM，20.2 讲最基本的 x·y = k 怎样定价、价格冲击和滑点有什么区别，20.3 讲 LP 的收益与无常损失。之后分两路改进曲线：左边集中流动性（20.4）和单例合约、hooks、Ekubo 的扩展（20.6）；右边稳定币专用的 StableSwap（20.5）。20.7、20.8 从交易者的角度讲聚合器、Solana 的 DEX、意图与 MEV 防护，20.9 给出 2026-12 的现状。"
+  nodes={[
+    { id: "s1", x: 125, y: 0, w: 250, label: "20.1 订单簿与 AMM", sub: "没有做市商，谁来报价", tone: "accent" },
+    { id: "s2", x: 125, y: 115, w: 250, label: "20.2 x·y = k", sub: "价格冲击、滑点、套利", tone: "def" },
+    { id: "s3", x: 125, y: 230, w: 250, label: "20.3 做 LP", sub: "手续费、无常损失、LVR", tone: "def" },
+    { id: "s4", x: 0, y: 355, w: 230, label: "20.4 集中流动性", sub: "v3 区间、tick、NFT" },
+    { id: "s5", x: 270, y: 355, w: 230, label: "20.5 StableSwap", sub: "Curve、Balancer" },
+    { id: "s6", x: 0, y: 470, w: 230, label: "20.6 v4 与 Ekubo", sub: "单例、hooks、TWAMM" },
+    { id: "s7", x: 270, y: 470, w: 230, label: "20.7 聚合器与 Solana", sub: "拆单、Jupiter、prop AMM" },
+    { id: "s8", x: 125, y: 585, w: 250, label: "20.8 意图与 MEV 防护", sub: "UniswapX、CoW、RFQ", tone: "warn" },
+    { id: "s9", x: 125, y: 700, w: 250, label: "20.9 现状地图", sub: "成交量、TVL、各链主导 DEX", tone: "muted" },
+  ]}
+  edges={[
+    { from: "s1", to: "s2" },
+    { from: "s2", to: "s3" },
+    { from: "s3", to: "s4" },
+    { from: "s3", to: "s5" },
+    { from: "s4", to: "s6" },
+    { from: "s5", to: "s7" },
+    { from: "s6", to: "s8" },
+    { from: "s7", to: "s8" },
+    { from: "s8", to: "s9" },
+  ]}
+/>
+
+## 本章各节
+
+1. [没有做市商，怎么报价：订单簿与 AMM](01-orderbook-vs-amm/)：CEX 的订单簿与做市商；为什么订单簿难上以太坊；AMM 是按公式报价的“自动柜台”；池子不知道外部价格，靠套利者；系统结构图与三种交易所对比
+2. [x·y = k：一个公式怎样定价](02-constant-product/)：池价 = 两种币之比；含手续费的成交公式；价格冲击 ≈ 投入占池子的比例、池价移动约两倍；价格冲击与滑点的区别；套利者把池价拉进“外部价 ± 手续费”（含组件 **x·y = k 交易器**）
+3. [做 LP：赚手续费，亏在哪里](03-lp-impermanent-loss/)：存入与份额；手续费收入；无常损失 2√r/(1+r) − 1 的推导与数值表；“无常”为什么不准确；LVR；LP 什么时候赚钱（含组件 **无常损失与 LP 收益计算器**）
+4. [集中流动性：Uniswap v3 的价格区间](04-concentrated-liquidity/)：v2 的钱大多在睡觉；虚拟储备；资本效率 1/(1 − (下限/上限)^¼)；出区间只剩一种币；无常损失放大；tick、费率档、NFT（计算器的 v3 模式）
+5. [稳定币兑换：Curve 的 StableSwap 与其他曲线](05-stableswap/)：恒定和与恒定乘积的混合；放大系数 A；牛顿法求解；A 越大越好吗；Balancer 加权池；Curve 现状（含组件 **曲线对比**）
+6. [Uniswap v4 与 Ekubo](06-v4-ekubo/)：单例合约与闪电记账；hooks 能做什么、有什么风险；Ekubo 的单例 Core、扩展、细刻度、TWAMM 与限价单；三者对比
+7. [聚合器与路由：Jupiter 和 Solana 的 DEX](07-aggregators-solana/)：拆单、多跳、RFQ；最优拆单让边际价格相等；为什么报价不同；Solana 的池子类型与 prop AMM（含组件 **聚合器拆单**）
+8. [意图、RFQ 与 MEV 防护](08-intents-mev/)：意图订单；UniswapX 的荷兰式拍卖；CoW 的批量拍卖与需求巧合；1inch Fusion；RFQ；各方式的取舍；滑点容忍度的取舍
+9. [现状地图：谁在成交，钱在哪里](09-landscape/)：2026-12 的 DEX 成交量与 TVL 排名、各链主导 DEX、DEX/CEX 比
+
+<Box kind="intuition" title="这一章和前后章节的关系">
+
+三明治攻击、滑点容忍度和自保办法在[第 12 章](../../chains/12-mev-pbs/)（本章 x·y = k 的公式和池子与 [12.2 节](../../chains/12-mev-pbs/02-mev-types/)完全一致）；Starknet 与 Cairo 在 [13.4 节](../../chains/13-scaling-l2/04-zk-rollup/)；Solana 的程序、账户与费用在[第 14 章](../../chains/14-solana/)；链上订单簿在 [15.3 节](../../chains/15-hyperliquid/03-orderbook/)；池子价格当预言机被砸价的问题在 [17.6 节](../../chains/17-bridges-oracles/06-oracle-manipulation/)；点一下 Swap 的九个环节、聚合器的可组合性、Uniswap 的多链部署与费用开关在[第 18 章](../18-chains-and-protocols/)；Curve 的 ve 模型、新币建池、Ekubo 的代币分配在[第 19 章](../19-tokens-tokenomics/)。本章引用这些结论，不再重讲。
+
+往后：永续合约与资金费率在[第 21 章](../21-perpetuals/)；借贷与清算在[第 22 章](../22-lending/)；pump.fun 的联合曲线和“毕业”进池在[第 26 章](../26-meme-launchpads/)；各链头部 DEX 的图鉴在[第 27 章](../27-protocol-atlas/)；DEX 被盗与 rug pull 的案例在[第 29 章](../29-security-lessons/)。
+
+</Box>
+
+<Box kind="asof" date="2026-12" source="见各节时效框与来源">
+
+本章的成交量、TVL 和份额，由本书 2026-12-21 从 DeFiLlama 公开接口读取；协议设计与部署状态取自 Uniswap、Curve、Ekubo、Jupiter、CoW 等官方文档；其余事实来自主流媒体，单一来源的标注“据报道”。所有例子里的池子都是虚构的。
+
+</Box>
+
+## 前置知识
+
+- [第 10.6 节](../../chains/10-ethereum/06-erc-standards/)：ERC-20 与授权。
+- [第 12.2 节](../../chains/12-mev-pbs/02-mev-types/)：恒定乘积池与三明治攻击。
+- [第 18.2 节](../18-chains-and-protocols/02-click-swap/)：一笔兑换交易的完整旅程。

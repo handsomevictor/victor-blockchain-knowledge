@@ -1,0 +1,142 @@
+---
+title: 20.1　没有做市商，怎么报价：订单簿与 AMM
+description: 交易所的核心问题是“你想买的时候，谁卖给你、按什么价”。中心化交易所靠订单簿和专业做市商；把订单簿搬到以太坊上很难，因为挂单、撤单每一步都要付 gas、等出块，还会被抢跑。AMM（自动做市商）换了个思路：一池子两种币加一个公式，谁来都按公式报价；池子不知道外面的价格，是套利者把它拉回市场价。本节对比 CEX、链上订单簿（Hyperliquid）和 AMM，并给出本章的系统结构图。
+sidebar:
+  label: 20.1　订单簿与 AMM
+  order: 1
+---
+import Box from "~/components/Box.astro";
+import Reveal from "~/components/Reveal.astro";
+import Flow from "~/components/diagram/Flow.astro";
+
+## 交易所要解决什么问题
+
+你想用 3,000 USDC 买 1 个 ETH。交易所要回答两件事：**谁卖给你？按什么价？**
+
+在中心化交易所（CEX，如 Binance、Coinbase）里，答案是**订单簿**：很多人把“我愿意按某个价买 / 卖多少”的限价单挂在一张清单上，你的单子和清单上最便宜的卖单成交（详见 [15.3 节](../../../chains/15-hyperliquid/03-orderbook/)）。清单上的大部分挂单来自**做市商**（market maker）：专业公司，同时挂买单和卖单，赚中间的差价，每秒更新报价成百上千次。
+
+所以 CEX 的价格是“**人报出来的**”：做市商看着全市场的行情，决定挂在哪里。
+
+## 为什么订单簿很难搬上以太坊
+
+把同一套东西搬到以太坊主网上，每一步都变贵、变慢：
+
+| 动作 | 在 CEX | 在以太坊主网上 |
+|---|---|---|
+| 挂一张限价单 | 免费，毫秒级 | 一笔交易，付 gas，等约 12 秒出块 |
+| 撤单、改价 | 免费，毫秒级 | 又是一笔交易；行情变了来不及撤，还可能被人抢在前面吃掉 |
+| 撮合 | 交易所服务器 | 合约里循环比价，单子越多 gas 越贵 |
+| 做市商每秒改价上百次 | 日常操作 | 完全不可能 |
+
+早期的尝试（2016–2017 年的 EtherDelta 等）就卡在这里：挂单要钱、撤单要排队，做市商不愿来，盘口很薄。后来的出路有三条：
+
+1. **链下撮合、链上结算**：订单簿放在服务器上，成交结果再上链（dYdX v3、早期的 0x）。
+2. **专门造一条链跑订单簿**：Hyperliquid 让每个节点按同样规则撮合，下单不付 gas（[第 15 章](../../../chains/15-hyperliquid/)）；dYdX v4 自己做了一条 Cosmos 链。
+3. **换掉订单簿**：不要挂单的人了，用一个公式报价。这就是 **AMM**。
+
+## AMM：一个按公式报价的“自动柜台”
+
+<Box kind="definition" title="AMM（Automated Market Maker，自动做市商）">
+
+一个合约里放着两种币（比如 ETH 和 USDC），叫**流动性池**（liquidity pool）。任何人都可以随时往池子里放进一种币、拿走另一种币，拿走多少由一个**固定公式**算出来。往池子里存币、让别人和池子交易的人叫**流动性提供者**（LP，liquidity provider），他们按比例分到交易手续费。
+
+</Box>
+
+打个比方：AMM 像一个没有店员的兑换柜台。柜台里有一堆 ETH 和一堆 USDC，墙上贴着一条规则。你放进 USDC，柜台按规则吐出 ETH；你买走的 ETH 越多，柜台里 ETH 越少，规则就让下一个 ETH 越贵。**没人报价，价格由柜台里两种币的比例决定。**
+
+最常见的规则是 Uniswap 的 $x \cdot y = k$（下一节细讲）。一个带数字的例子：池子里有 1,000 ETH 和 3,000,000 USDC，比例是 3000，那池子的“现价”就是每个 ETH 3000 USDC。
+
+历史上，Bancor 2017 年做出了早期的 AMM；Uniswap v1 于 2018-11 上线，v2 在 2020-05、v3 在 2021-05、v4 在 2025-01（[18.1 节](../../18-chains-and-protocols/01-what-is-a-protocol/)）。
+
+## 池子不知道外面的价格：套利者教它
+
+有一个关键事实常被忽略：**池子里的合约完全不知道 Binance 上 ETH 卖多少钱。** 它只知道自己柜台里两种币的比例。
+
+那池子的价格为什么大体跟得上市场？靠**套利者**（arbitrageur）：
+
+1. 如果池子里的 ETH 比外面便宜（比如池价 2,990、外面 3,000），套利者就从池子里买 ETH、到外面卖掉，赚差价；
+2. 买走 ETH 让池子里 ETH 变少、USDC 变多，池价被推高；
+3. 一直做到池价和外面的价格只差一点手续费、再做就不赚钱为止。
+
+反过来池子比外面贵，套利者就往池子里卖。所以“**没有做市商，价格是怎么来的？**”的答案是：**公式负责“你买得越多越贵”，套利者负责把池价拉回市场价。** 市场价本身，主要还是在交易量最大的地方（往往是 CEX 和大池子）形成的。
+
+<Flow
+  width={500} height={340}
+  caption="AMM 的系统结构。交易者经前端或聚合器调用池子合约；LP 往池子里存两种币、按比例收手续费；套利者在池子和中心化交易所（或别的池子）之间低买高卖，把池价拉回外部价格。池子合约本身不读任何外部价格。"
+  nodes={[
+    { id: "t", x: 0, y: 0, w: 140, label: "你（交易者）", sub: "放进一种币" },
+    { id: "ag", x: 180, y: 0, w: 140, label: "前端 / 聚合器", sub: "算报价、选路线", tone: "def" },
+    { id: "lp", x: 360, y: 0, w: 140, label: "LP", sub: "存两种币" },
+    { id: "pool", x: 150, y: 140, w: 200, label: "AMM 池子合约", sub: "两种币 + 一个公式", tone: "accent" },
+    { id: "arb", x: 0, y: 280, w: 150, label: "套利者", sub: "看两边差价" },
+    { id: "cex", x: 300, y: 280, w: 200, label: "CEX / 别的池子", sub: "市场价在这里形成", tone: "muted" },
+  ]}
+  edges={[
+    { from: "t", to: "ag", label: "下单" },
+    { from: "ag", to: "pool", label: "调用" },
+    { from: "lp", to: "pool", label: "存币 / 收手续费", both: true },
+    { from: "arb", to: "pool", label: "低买高卖", both: true },
+    { from: "arb", to: "cex", label: "对冲", both: true },
+  ]}
+/>
+
+## 三种交易所放在一起比
+
+| | CEX | 链上订单簿 | AMM |
+|---|---|---|---|
+| 报价 | 做市商 | 做市商 | 公式 |
+| 资金 | 交易所 | 链上账户 | 池子合约 |
+| 改价 | 近乎免费 | 无 gas，限额 | 无需改价 |
+| 对手 | 挂单者 | 挂单者 | 池子（LP） |
+| 新币 | 等上币 | 等上线 | 谁都能建池 |
+
+链上订单簿以 Hyperliquid 为例（链本身就是交易所，挂撤单不付 gas、但有请求额度）；AMM 以 Uniswap 为例，“报价”就是公式加上池子里的两种币。
+
+最后一行是 AMM 最大的优势：**任何人都可以给任何两种代币建一个池子**，不需要交易所批准，也不需要找做市商。所以链上新发的代币几乎都先在 AMM 上交易（[19.7 节](../../19-tokens-tokenomics/07-launch-listing/)）。
+
+代价也很清楚：LP 是**被动的做市商**。专业做市商看到行情要变会立刻撤单，LP 的池子却一直按公式报价，谁来都成交；行情一动，第一个来交易的往往是消息最快的套利者。LP 为此付出的代价，在 [20.3 节](../03-lp-impermanent-loss/)算清楚。
+
+<Box kind="pitfall" title="AMM 不等于“没有做市商”">
+
+AMM 把做市商“拆”成了两部分：**LP 出钱**（承担库存风险），**公式出价**（不需要人盯盘）。LP 就是做市商，只是不会主动改价。近两年 Solana 上兴起的“做市商自营 AMM”（prop AMM）又把“人报价”加了回来：池子的价格由做市商频繁推送，详见 [20.7 节](../07-aggregators-solana/)。
+
+</Box>
+
+## 自测
+
+**1.** 为什么在以太坊主网上做订单簿，做市商会很难受？至少说两点。
+
+<Reveal>
+
+一是每次挂单、撤单、改价都是一笔交易，要付 gas；做市商每秒要改价很多次，成本无法承受。二是要等出块（约 12 秒），行情变了来不及撤单，而且撤单交易可能被别人抢在前面，旧报价先被吃掉。此外，合约里撮合大量订单也很耗 gas。
+
+</Reveal>
+
+**2.** 一个 ETH/USDC 池子的合约里没有任何读取外部价格的代码。为什么它的价格通常和 Binance 上差不多？
+
+<Reveal>
+
+因为套利者会盯着两边：池子便宜就从池子买、到 Binance 卖；池子贵就反过来。每次套利都把池子里两种币的比例往市场价推，直到差价小于手续费和 gas、再做不赚钱为止。池子不知道价格，是套利者的交易把价格“告诉”了它。
+
+</Reveal>
+
+**3.** 你想交易一个今天刚发行、只在链上存在的新币。为什么几乎一定是在 AMM 上，而不是订单簿？
+
+<Reveal>
+
+AMM 不需要任何人批准，也不需要做市商：项目方或任何人放进“新币 + USDC”就建好了一个池子，放入的比例就是开盘价，之后谁都能按公式交易。订单簿需要有人持续挂买卖单，新币一开始没有做市商愿意来，CEX 还要走上币流程。
+
+</Reveal>
+
+<Box kind="summary">
+
+交易所要回答“谁卖给你、按什么价”：CEX 靠订单簿和每秒改价无数次的做市商；在以太坊主网上，挂单、撤单都要付 gas、等出块、会被抢跑，订单簿很难做，于是有了链下撮合、专用链（Hyperliquid、dYdX v4）和 AMM 三条路；AMM 用一池子两种币加一个公式报价，LP 出钱当被动做市商，池子本身不知道外部价格，靠套利者低买高卖把池价拉回市场价；它的最大优势是任何人都能给任何代币建池。
+
+</Box>
+
+## 来源与延伸阅读
+
+- Uniswap v2 白皮书：[app.uniswap.org/whitepaper.pdf](https://app.uniswap.org/whitepaper.pdf)
+- Uniswap 文档，“How Uniswap works”：[docs.uniswap.org/contracts/v2/concepts/protocol-overview/how-uniswap-works](https://docs.uniswap.org/contracts/v2/concepts/protocol-overview/how-uniswap-works)
+- Vitalik Buterin，“Improving front running resistance of x\*y=k market makers”（2018）：[ethresear.ch/t/improving-front-running-resistance-of-x-y-k-market-makers/1281](https://ethresear.ch/t/improving-front-running-resistance-of-x-y-k-market-makers/1281)
+- 本书 [15.3 节](../../../chains/15-hyperliquid/03-orderbook/)：链上订单簿怎样撮合

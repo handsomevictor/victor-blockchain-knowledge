@@ -1,0 +1,180 @@
+---
+title: 20.5　稳定币兑换：Curve 的 StableSwap 与其他曲线
+description: 两种美元稳定币应该 1 换 1。恒定乘积池用来换稳定币太浪费：在 100 万 + 100 万的池子里换 10 万，要少拿约 9.1%。恒定和 x + y = k 没有价格冲击，却能被一边换空。Curve 的 StableSwap 把两者插在一起：池子平衡时贴着恒定和的直线走，失衡时弯成双曲线；放大系数 A 决定“贴”得多紧，同一笔 10 万的兑换，A = 100 时只少拿约 0.05%。A → 0 退化成恒定乘积，A → ∞ 退化成恒定和。Balancer 的加权池把 50/50 推广成任意权重。本节附曲线对比组件，用牛顿法解 StableSwap 不变量。
+sidebar:
+  label: 20.5　StableSwap
+  order: 5
+---
+import Box from "~/components/Box.astro";
+import Reveal from "~/components/Reveal.astro";
+import Widget from "~/components/Widget.astro";
+import CurveCompare from "~/widgets/stableswap/CurveCompare.svelte";
+
+## 问题：1 换 1 的东西，为什么要付 9%
+
+USDC 和 USDT 都应该值 1 美元。设想一个恒定乘积池：100 万 USDC + 100 万 USDT，不收手续费。你用 10 万 USDC 换 USDT：
+
+$$
+\text{换到} = \frac{1{,}000{,}000 \times 100{,}000}{1{,}000{,}000 + 100{,}000} \approx 90{,}909 ,
+$$
+
+**少拿约 9.1%**。对两个几乎永远 1:1 的币来说，这完全不合理。原因在 20.4 节说过：$x \cdot y = k$ 把流动性铺满了 0 到无穷大的所有价格，而稳定币的价格几乎只在 0.99 到 1.01 之间。
+
+那用**恒定和** $x + y = k$ 呢？规则是“放进 1 个就拿走 1 个”，完全没有价格冲击。问题是：
+
+- 只要外面 USDT 稍微便宜一点，套利者就会用 USDT 把池子里的 USDC **全部换走**，池子只剩一种币；
+- 池子不会通过价格告诉任何人“USDC 快被换光了”。
+
+## StableSwap：两条曲线的混合
+
+Curve（2020 年上线）的 StableSwap 让曲线在池子**平衡时像恒定和**（价格几乎不动），**失衡时像恒定乘积**（价格陡变，永远换不光）。
+
+<Box kind="definition" title="StableSwap 不变量（两种币）">
+
+记两种币的数量为 $x$、$y$，$D$ 是“池子平衡时两种币的总量”，$A$ 是放大系数（amplification coefficient）。规则是：交易前后保持
+
+$$
+4A\,(x + y) + D = 4A\,D + \frac{D^3}{4\,x\,y} .
+$$
+
+这是白皮书 $A n^n \sum x_i + D = A D n^n + \dfrac{D^{n+1}}{n^n \prod x_i}$ 在 $n = 2$ 时的样子。
+
+</Box>
+
+公式看着吓人，读法很简单：左右两边各有一个“恒定和”部分（含 $x + y$ 和 $D$）和一个“恒定乘积”部分（含 $xy$）。$A$ 是恒定和那部分的**权重**：
+
+- **$A = 0$**：只剩 $D = \dfrac{D^3}{4xy}$，即 $x \cdot y = (D/2)^2$，**就是恒定乘积**；
+- **$A$ 很大**：恒定和那部分压倒一切，近似 $x + y = D$，**就是恒定和**；
+- **$A$ 适中**：池子接近平衡时 $xy \approx (D/2)^2$，乘积部分几乎不起作用，曲线贴着直线；池子越失衡，$xy$ 越小、$\dfrac{D^3}{4xy}$ 越大，乘积部分接管，把价格拉开。
+
+同一个 100 万 + 100 万的池子，用 10 万换：
+
+| 曲线 | 少拿 |
+|---|---|
+| 恒定乘积（A = 0） | 9.09% |
+| A = 1 | 3.24% |
+| A = 10 | 0.48% |
+| A = 100 | 0.050% |
+| A = 1000 | 0.005% |
+| 恒定和 | 0 |
+
+<Box kind="math" title="怎样从不变量算出能换多少：牛顿法">
+
+这个方程没法像 $x \cdot y = k$ 那样一眼解出，要分两步数值求解。
+
+**第一步，求 $D$。** 已知交易前的 $x$、$y$，$D$ 是方程 $f(D) = 4A D + \dfrac{D^3}{4xy} - 4A(x + y) - D = 0$ 的根。牛顿法：从一个猜测 $D_0 = x + y$ 出发，反复用
+
+$$
+\begin{aligned}
+D_{k+1} &= D_k - \frac{f(D_k)}{f'(D_k)}, \\
+f'(D) &= 4A + \frac{3D^2}{4xy} - 1 ,
+\end{aligned}
+$$
+
+即“在当前点画切线，取切线与横轴的交点作为下一个猜测”。$f$ 在根的右边单调上升而且向上弯，所以从 $x + y$（不小于根）出发，每一步都从右边逼近，几步到十几步就收敛到机器精度。
+
+**第二步，求新的 $y$。** 放进 $\Delta x$ 后，$x' = x + \Delta x$，$D$ 不变。把不变量两边乘以 $y$，整理成关于 $y$ 的一元二次方程
+
+$$
+4A\,y^2 + \left(4A\,x' + D - 4A\,D\right) y - \frac{D^3}{4x'} = 0 ,
+$$
+
+取正根（同样可以用牛顿法求，Curve 的合约就是这么做的）。你换到的就是 $y - y'$。
+
+本书的组件和测试同时用牛顿法和求根公式算，两者对拍一致；测试还检查了 $A \to 0$ 时与恒定乘积一致、$A$ 很大时趋于 1:1。
+
+</Box>
+
+注意：在 Curve 常见的 StableSwap 合约实现里，存的 `A` 参数和白皮书的 $A$ 差一个系数 $n^{n-1}$（两种币时合约值是白皮书值的 2 倍）。看到某个池子“A = 2000”，换算成白皮书口径是 1000。本节和组件一律用白皮书口径。
+
+## 动手：三条曲线对比
+
+<Widget title="曲线对比：恒定和、恒定乘积、StableSwap" desc="虚构的稳定币池，两种币合计 200 万枚，不收手续费。调放大系数 A、池子里币 X 的占比和兑换数量，看三条曲线下能换到多少。上图是“兑换规模 → 少拿的比例”，下图是三条曲线本身的形状。">
+  <CurveCompare client:visible />
+</Widget>
+
+试试：
+
+1. 默认 A = 100、池子平衡、换 10 万：StableSwap 只少拿约 0.05%，恒定乘积少拿 9.09%。
+2. 兑换数量改成 90 万（池子里 Y 的 90%）：A = 100 时少拿约 1.93%，A = 10 时约 9.90%。**换得越多，StableSwap 越像恒定乘积。**
+3. A 改成 0：StableSwap 那条线和恒定乘积完全重合。改成 1000：几乎贴着恒定和。
+4. 币 X 的占比改成 80%（池子失衡，X 太多）：A = 100 时 1 个 X 只能换约 0.986 个 Y。**失衡的稳定币池，价格就会偏离 1**，这正是某个稳定币被大量抛售、脱锚时 Curve 池里看到的景象。
+5. A 填负数、占比填 99、数量填字母，看提示。
+
+## A 越大越好吗
+
+不是。A 大，平衡附近更平；代价是一旦失衡，价格会**更突然**地掉下去（曲线在“直线段”和“双曲线段”之间拐得更急）。如果两种币其实会脱钩（比如其中一个稳定币出了问题），A 很大的池子会让 LP 在价格开始偏离前，以接近 1:1 的价格接下大量“坏币”。
+
+所以 A 是治理参数：**两种币越确定 1:1，A 越大**；相关但不完全挂钩的（比如 ETH 和质押 ETH）用小一些的 A。调 A 要逐步进行，避免一下子改变池子价格被套利。
+
+<Box kind="pitfall" title="StableSwap 不能防止脱锚">
+
+曲线只决定“在当前储备下怎么报价”。如果一个稳定币真的不值 1 美元了，套利者会把它源源不断地卖进池子、换走另一种币，直到池子严重失衡、价格反映出它的真实价值。LP 最后手里拿的多半是那个坏掉的币。曲线让平时的兑换便宜，不负责“保证 1:1”。
+
+</Box>
+
+## 其他曲线
+
+| 曲线 | 适合 | 代表 |
+|---|---|---|
+| 恒定乘积 | 任意币对 | Uniswap v2、Raydium CPMM |
+| 集中流动性 | 主流币对、LP 主动管理 | Uniswap v3/v4、Orca、Ekubo |
+| StableSwap | 稳定币、挂钩资产 | Curve |
+| 加权池 | 非 50/50 敞口 | Balancer |
+
+公式分别是：恒定乘积 $x \cdot y = k$；集中流动性在区间内 $x \cdot y = L^2$（加上虚拟储备）；StableSwap 把恒定和与恒定乘积按 $A$ 混合；加权池 $x^{w_1} y^{w_2} = k$。
+
+**Balancer 的加权池**把“50/50”推广成任意权重：例如 80% 某代币 + 20% ETH，规则是 $x^{0.8} \cdot y^{0.2} = k$。池价是 $\dfrac{y / w_2}{x / w_1}$。好处是 LP 可以“主要持有一种币”同时做市，无常损失也比 50/50 小：80/20 的池子在大头那种币的价格变成 4 倍时约 −10.8%（50/50 是 −20%）。2024-12 Balancer v3 上线；2025-11-03 Balancer v2 的“可组合稳定池”因舍入漏洞被盗，官方事后报告约 9,480 万美元（早期第三方估计 1.16–1.29 亿），这类事故在[第 29 章](../../29-security-lessons/)复盘。
+
+Curve 后来还推出了给**波动币**用的 CryptoSwap（如 USDT/WBTC/ETH 三币池），在池子里维护一个内部价格预言机，让“平的那一段”跟着价格移动。
+
+## Curve 的现状
+
+<Box kind="asof" date="2026-12" source="DeFiLlama 公开接口 /protocols 与 stablecoins.llama.fi（本书读取，2026-12-21）；Curve 文档；Balancer 官方事后报告（2025-11）；The Block（Balancer v3 上线，2024-12）">
+
+- Curve DEX 的 TVL 约 **8.65 亿美元**，其中约 8.3 亿在以太坊主网；在 DEX 里按 TVL 排第三，次于 Uniswap 和 PancakeSwap（[20.9 节](../09-landscape/)）。
+- Curve 自己的稳定币 crvUSD 流通量约 1.86 亿美元。
+- CRV 的排放流向哪些池子，由 veCRV 投票决定，Convex 约占一半以上的票（[19.6 节](../../19-tokens-tokenomics/06-ve-model/)）。稳定币发行方争着给自己的池子拉排放，就是因为“在 Curve 上有深池子”直接决定了大额兑换的滑点和锚定的稳固程度。
+- Balancer v2 与 v3 合计 TVL 约 1,440 万美元，远小于被盗前。
+
+</Box>
+
+## 自测
+
+**1.** 在 100 万 + 100 万的恒定乘积池里用 1 万换，少拿多少？为什么恒定乘积池不适合稳定币？
+
+<Reveal>
+
+换到 $1{,}000{,}000 \times 10{,}000 / 1{,}010{,}000 \approx 9{,}901$，少拿约 0.99%（约等于“放进去的占池子的 1%”）。稳定币价格几乎只在 1 附近，恒定乘积却把流动性平均铺在所有价格上，1 附近的深度太浅，大部分钱浪费在永远不会出现的价格上。
+
+</Reveal>
+
+**2.** StableSwap 的 A 分别趋于 0 和趋于无穷大时，曲线变成什么？为什么？
+
+<Reveal>
+
+$A \to 0$：方程里含 $A$ 的项消失，剩下 $D = D^3/(4xy)$，即 $xy = (D/2)^2$，恒定乘积。$A \to \infty$：两边都除以 $A$，剩下 $4(x + y) \approx 4D$，即 $x + y = D$，恒定和。A 就是“恒定和那部分”的权重。
+
+</Reveal>
+
+**3.** 某稳定币 Z 开始被大量抛售。一个 Z/USDC 的 Curve 池（A 很大）里会发生什么？LP 会怎样？
+
+<Reveal>
+
+抛售者把 Z 卖进池子换走 USDC。因为 A 很大，起初价格几乎还是 1:1，池子以接近 1 的价格接下大量 Z；等池子严重失衡，价格才陡然下跌。LP 最后持有的大部分是 Z，承担了它脱锚的损失。曲线让平时兑换便宜，但不能阻止脱锚。
+
+</Reveal>
+
+<Box kind="summary">
+
+恒定乘积池换稳定币太浪费（100 万 + 100 万的池子换 10 万要少拿 9.1%），恒定和没有价格冲击却会被一边换空；Curve 的 StableSwap 用不变量 4A(x+y) + D = 4AD + D³/(4xy) 把两者混合，池子平衡时贴着直线、失衡时弯成双曲线，A 是恒定和部分的权重（A → 0 为恒定乘积，A → ∞ 为恒定和，A = 100 时换 10 万只少拿约 0.05%），要用牛顿法数值求解；A 越大平时越平、失衡时拐得越急，曲线不能防止脱锚；Balancer 加权池把 50/50 推广到任意权重；截至 2026-12 Curve DEX 的 TVL 约 8.65 亿美元。
+
+</Box>
+
+## 来源与延伸阅读
+
+- Michael Egorov，“StableSwap: efficient mechanism for Stablecoin liquidity”（2019 白皮书）：[docs.curve.finance/pdf/whitepapers/whitepaper_stableswap.pdf](https://docs.curve.finance/pdf/whitepapers/whitepaper_stableswap.pdf)
+- Curve 文档，StableSwap 推导（含合约 A 与白皮书 A 的换算）：[docs.curve.finance/developer/resources/derivations](https://docs.curve.finance/developer/resources/derivations)
+- Balancer 白皮书（加权池）：[docs.balancer.fi/whitepaper.pdf](https://docs.balancer.fi/whitepaper.pdf)；加权池数学：[docs.balancer.fi 的 Weighted Math 页](https://docs.balancer.fi/concepts/explore-available-balancer-pools/weighted-pool/weighted-math.html)
+- Balancer，“Nov 3 Exploit Post-Mortem”：[medium.com/balancer-protocol/nov-3-exploit-post-mortem-51dcbeb6b020](https://medium.com/balancer-protocol/nov-3-exploit-post-mortem-51dcbeb6b020)
+- DeFiLlama，Curve DEX：[defillama.com/protocol/curve-dex](https://defillama.com/protocol/curve-dex)
