@@ -36,12 +36,12 @@
   --sl-text-body: 1.0625rem;   /* 17px */
   --sl-line-height: 1.85;
   --sl-line-height-headings: 1.4;
-  --sl-content-width: 46rem;
+  --sl-content-width: 50rem;
   --sl-text-h1: 2rem;
   --sl-text-h2: 1.5rem;
   --sl-text-h3: 1.22rem;
   --sl-text-h4: 1.08rem;
-  --sl-sidebar-width: 18rem;  /* Starlight 用它算右栏宽度 */
+  --sl-sidebar-width: 15rem;  /* Starlight 用它算右栏宽度 */
   --kb-sb-w: 19rem;           /* 左侧目录宽度（可拖动） */
   --sl-nav-height: 3.4rem;
 }

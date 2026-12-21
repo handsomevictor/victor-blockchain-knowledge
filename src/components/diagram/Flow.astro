@@ -1,0 +1,59 @@
+---
+// 流程图 / 系统结构图（构建时生成的 SVG，跟随深浅色）。
+// 用法：
+// <Flow width={720} height={220} caption="说明"
+//   nodes={[{ id: "a", x: 20, y: 80, label: "私钥", sub: "一个随机数", tone: "accent" }, ...]}
+//   edges={[{ from: "a", to: "b", label: "× G" }]} />
+// 坐标单位是 SVG 像素；节点默认 140×56。label 可用 \n 换行。
+// tone: default | accent（琥珀）| def（蓝）| warn（红）| muted（灰）| ghost（虚线框）
+import { edgePath, type Rect } from "./geometry";
+
+type Tone = "default" | "accent" | "def" | "warn" | "muted" | "ghost";
+type Node = { id: string; x: number; y: number; w?: number; h?: number; label: string; sub?: string; tone?: Tone };
+type Edge = { from: string; to: string; label?: string; dashed?: boolean; both?: boolean };
+interface Props { nodes: Node[]; edges?: Edge[]; width: number; height: number; caption?: string; title?: string }
+
+const { nodes, edges = [], width, height, caption, title } = Astro.props;
+const rect = (n: Node): Rect => ({ x: n.x, y: n.y, w: n.w ?? 140, h: n.h ?? 56 });
+const byId = new Map(nodes.map((n) => [n.id, n]));
+for (const e of edges) {
+  if (!byId.has(e.from) || !byId.has(e.to)) throw new Error(`<Flow> 连线引用了不存在的节点：${e.from} → ${e.to}`);
+}
+const uid = `f${Math.random().toString(36).slice(2, 8)}`;
+const lines = (s: string) => s.split("\n");
+---
+<figure class="kb-flow not-content">
+  <svg viewBox={`0 0 ${width} ${height}`} role="img" aria-label={title ?? caption ?? "流程图"} style={`max-width:${width}px`}>
+    <defs>
+      <marker id={`${uid}-arr`} viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M0,0 L10,5 L0,10 z" class="kb-flow-arrowhead" />
+      </marker>
+    </defs>
+    {edges.map((e) => {
+      const p = edgePath(rect(byId.get(e.from)!), rect(byId.get(e.to)!));
+      return (
+        <g class="kb-flow-edge">
+          <line x1={p.x1} y1={p.y1} x2={p.x2} y2={p.y2} stroke-dasharray={e.dashed ? "5 4" : undefined}
+            marker-end={`url(#${uid}-arr)`} marker-start={e.both ? `url(#${uid}-arr)` : undefined} />
+          {e.label && lines(e.label).map((t, i, arr) => (
+            <text x={p.mx} y={p.my + (i - (arr.length - 1) / 2) * 15} class="kb-flow-elabel">{t}</text>
+          ))}
+        </g>
+      );
+    })}
+    {nodes.map((n) => {
+      const r = rect(n);
+      const main = lines(n.label);
+      const total = main.length + (n.sub ? 1 : 0);
+      const top = r.y + r.h / 2 - ((total - 1) * 17) / 2;
+      return (
+        <g class={`kb-flow-node ${n.tone ?? "default"}`}>
+          <rect x={r.x} y={r.y} width={r.w} height={r.h} rx="7" />
+          {main.map((t, i) => <text x={r.x + r.w / 2} y={top + i * 17} class="kb-flow-label">{t}</text>)}
+          {n.sub && <text x={r.x + r.w / 2} y={top + main.length * 17} class="kb-flow-sub">{n.sub}</text>}
+        </g>
+      );
+    })}
+  </svg>
+  {caption && <figcaption>{caption}</figcaption>}
+</figure>

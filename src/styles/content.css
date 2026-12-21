@@ -156,3 +156,41 @@ details.kb-reveal {
 .kb-parts a { font-weight: 600; font-size: 1.15em; text-decoration: none; }
 .kb-parts .range { font-family: var(--sl-font-mono); color: var(--sl-color-gray-3); font-size: 0.85em; margin-left: 0.8em; }
 .kb-parts p { margin: 0.3em 0 0; color: var(--sl-color-gray-2); }
+
+/* ---------- 流程图 ---------- */
+.kb-flow { margin: 1.8em 0; text-align: center; }
+.kb-flow svg { width: 100%; height: auto; display: block; margin: 0 auto; overflow: visible; }
+.kb-flow figcaption { margin-top: 0.6em; font-size: 0.88em; color: var(--sl-color-gray-3); }
+.kb-flow-edge line { stroke: var(--sl-color-gray-3); stroke-width: 1.4; }
+.kb-flow-arrowhead { fill: var(--sl-color-gray-3); }
+.kb-flow-elabel {
+  font-size: 12px; fill: var(--sl-color-gray-2); text-anchor: middle; dominant-baseline: middle;
+  paint-order: stroke; stroke: var(--sl-color-black); stroke-width: 5px; stroke-linejoin: round;
+}
+.kb-flow-node rect { fill: var(--kb-surface); stroke: var(--sl-color-gray-4); stroke-width: 1.2; }
+.kb-flow-label { font-size: 14px; font-weight: 600; fill: var(--sl-color-white); text-anchor: middle; dominant-baseline: middle; }
+.kb-flow-sub { font-size: 11.5px; fill: var(--sl-color-gray-3); text-anchor: middle; dominant-baseline: middle; }
+.kb-flow-node.accent rect { stroke: var(--kb-chain); stroke-width: 1.6; fill: color-mix(in srgb, var(--kb-chain) 10%, var(--sl-color-black)); }
+.kb-flow-node.def rect { stroke: var(--kb-def); stroke-width: 1.6; fill: color-mix(in srgb, var(--kb-def) 10%, var(--sl-color-black)); }
+.kb-flow-node.warn rect { stroke: var(--kb-warn); stroke-width: 1.6; fill: color-mix(in srgb, var(--kb-warn) 10%, var(--sl-color-black)); }
+.kb-flow-node.muted rect { fill: transparent; stroke: var(--sl-color-gray-5); }
+.kb-flow-node.muted .kb-flow-label { fill: var(--sl-color-gray-3); font-weight: 500; }
+.kb-flow-node.ghost rect { fill: transparent; stroke-dasharray: 5 4; }
+
+/* ---------- 首页全景图 ---------- */
+.kb-map { margin: 1.5em 0 2.5em; border-top: 1px solid var(--sl-color-gray-5); }
+.kb-map-layer { display: grid; grid-template-columns: minmax(0, 15rem) minmax(0, 1fr); gap: 0.6rem 1.4rem; padding: 0.9rem 0; border-bottom: 1px solid var(--sl-color-gray-5); }
+@media (max-width: 45rem) { .kb-map-layer { grid-template-columns: 1fr; } }
+.kb-map-name { display: block; font-weight: 600; color: var(--kb-chain); }
+.kb-map-what { display: block; font-size: 0.86em; color: var(--sl-color-gray-3); line-height: 1.55; }
+.kb-map-chips { display: flex; flex-wrap: wrap; gap: 0.4rem 0.5rem; align-content: center; }
+.kb-chip {
+  display: inline-flex; align-items: baseline; gap: 0.4em; padding: 0.2em 0.65em; border-radius: 6px;
+  border: 1px dashed var(--sl-color-gray-5); color: var(--sl-color-gray-3); font-size: 0.9em; text-decoration: none;
+}
+.kb-chip .n { font-family: var(--sl-font-mono); font-size: 0.85em; color: var(--sl-color-gray-4); }
+.kb-chip:hover { border-color: var(--kb-chain); color: var(--sl-color-white); }
+.kb-chip.ready { border-style: solid; border-color: var(--sl-color-gray-4); color: var(--sl-color-white); background: var(--kb-surface); }
+.kb-chip.ready .n { color: var(--kb-chain); }
+.kb-map-note { margin-top: 0.9em; font-size: 0.88em; color: var(--sl-color-gray-3); }
+.kb-map-note a { color: var(--sl-color-text-accent); }

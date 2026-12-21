@@ -7,6 +7,7 @@ export type Chapter = {
   part: PartId;
   title: string;
   question: string; // 本章要回答的核心问题
+  ready?: boolean; // 通过验收后设为 true
 };
 
 export const parts: { id: PartId | "qa"; title: string; blurb: string }[] = [

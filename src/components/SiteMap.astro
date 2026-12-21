@@ -1,0 +1,33 @@
+---
+// 首页全景图：区块链世界的分层结构，每层对应的章节。上层建立在下层之上。
+import { chapters, chapterPath } from "~/data/chapters";
+const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
+const ch = (h: number) => chapters.find((c) => c.height === h)!;
+
+const layers: { name: string; what: string; heights: number[] }[] = [
+  { name: "应用", what: "你直接接触的东西：钱包、网页前端、各种 App", heights: [18, 27, 28] },
+  { name: "协议", what: "部署在链上的程序：交易所、借贷、永续、稳定币……", heights: [19, 20, 21, 22, 23, 24, 25, 26] },
+  { name: "扩展", what: "让链更快、更便宜、能互通、能读到外部数据", heights: [12, 13, 17] },
+  { name: "链", what: "一份所有人共同维护的账本 + 在上面运行程序的机器", heights: [7, 8, 10, 11, 14, 15, 16] },
+  { name: "共识", what: "互不信任的一群电脑，怎样对同一份账本达成一致", heights: [9] },
+  { name: "密码学", what: "数学工具：证明“这是我”、给数据做指纹", heights: [2, 3, 4, 5, 6] },
+];
+---
+<div class="kb-map not-content">
+  {layers.map((l) => (
+    <div class="kb-map-layer">
+      <div class="kb-map-head"><span class="kb-map-name">{l.name}</span><span class="kb-map-what">{l.what}</span></div>
+      <div class="kb-map-chips">
+        {l.heights.map((h) => {
+          const c = ch(h);
+          return (
+            <a class:list={["kb-chip", { ready: c.ready }]} href={`${base}${chapterPath(c)}/`} title={c.question}>
+              <span class="n">{String(h).padStart(2, "0")}</span>{c.title}
+            </a>
+          );
+        })}
+      </div>
+    </div>
+  ))}
+  <p class="kb-map-note">从下往上读：每一层都建立在下面那层之上。起点是第 1 章：<a href={`${base}${chapterPath(ch(1))}/`}>为什么需要区块链</a>。亮色的章节已经写完，灰色的还在写。</p>
+</div>
