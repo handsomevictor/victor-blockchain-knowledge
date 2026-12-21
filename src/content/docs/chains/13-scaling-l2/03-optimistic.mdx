@@ -22,15 +22,15 @@ import BisectGame from "~/widgets/bisect/BisectGame.svelte";
 ## 流程
 
 <Flow
-  width={460} height={560}
+  width={500} height={560}
   caption="乐观 Rollup 的一个状态根从提交到被认定。绝大多数时候没人挑战（左下的路），挑战期一过就生效；有人挑战时，进入二分法交互挑战，L1 判定谁对，输的一方押金被罚没。"
   nodes={[
-    { id: "p", x: 110, y: 0, w: 240, label: "提议者提交状态根", sub: "同时押上保证金", tone: "accent" },
-    { id: "w", x: 110, y: 104, w: 240, label: "挑战期开始", sub: "约 5–7 天（各项目不同）", tone: "def" },
+    { id: "p", x: 130, y: 0, w: 240, label: "提议者提交状态根", sub: "同时押上保证金", tone: "accent" },
+    { id: "w", x: 130, y: 104, w: 240, label: "挑战期开始", sub: "约 5–7 天（各项目不同）", tone: "def" },
     { id: "ok", x: 0, y: 220, w: 200, label: "无人挑战", sub: "期满即生效" },
-    { id: "ch", x: 260, y: 220, w: 200, label: "有人挑战", sub: "也押上保证金", tone: "warn" },
-    { id: "bi", x: 260, y: 330, w: 200, label: "二分法交互挑战", sub: "几十轮缩到一步" },
-    { id: "l1", x: 260, y: 440, w: 200, label: "L1 只执行这一步", sub: "输家押金被罚没", tone: "warn" },
+    { id: "ch", x: 300, y: 220, w: 200, label: "有人挑战", sub: "也押上保证金", tone: "warn" },
+    { id: "bi", x: 300, y: 330, w: 200, label: "二分法交互挑战", sub: "几十轮缩到一步" },
+    { id: "l1", x: 300, y: 440, w: 200, label: "L1 只执行这一步", sub: "输家押金被罚没", tone: "warn" },
     { id: "fin", x: 0, y: 440, w: 200, label: "状态根被认定", sub: "可以提款回 L1", tone: "accent" },
   ]}
   edges={[
@@ -140,7 +140,7 @@ $$
   ]}
 />
 
-例如 Across：中继者用自己的钱在目标链上先付给你，之后批量结算，结算结果有一段争议期（默认约 2 小时，可配置），没人质疑就从资金池给中继者还款。代价是你要多信任一个协议（它的合约、它的结算机制）。第三方桥的风险在[第 17 章](../../17-bridges-oracles/)细讲，13.8 节有官方桥与第三方桥的对比。
+例如 Across：中继者用自己的钱在目标链上先付给你，之后批量结算，结算结果有一段争议期（约 30 分钟，链上参数，2025-11 起；早期为 2 小时，可由 Across 多签调整），没人质疑就从资金池给中继者还款。代价是你要多信任一个协议（它的合约、它的结算机制）。第三方桥的风险在[第 17 章](../../17-bridges-oracles/)细讲，13.8 节有官方桥与第三方桥的对比。
 
 ## 现实中的乐观 Rollup
 
@@ -189,5 +189,6 @@ $2^{19} = 524{,}288 < 1{,}000{,}000 \le 2^{20} = 1{,}048{,}576$，所以 $\lceil
 - Arbitrum 文档，“A gentle introduction: BoLD”（挑战期、三层二分、最坏时长）：[docs.arbitrum.io/bold/bold-gentle-introduction](https://docs.arbitrum.io/bold/bold-gentle-introduction)
 - OP Stack 文档，故障证明说明与参数：[docs.optimism.io/stack/fault-proofs/explainer](https://docs.optimism.io/stack/fault-proofs/explainer)；Upgrade 19 通知（Kona）：[docs.optimism.io/notices/upgrade-19](https://docs.optimism.io/notices/upgrade-19)
 - Base 文档，升级总览（Azul、Beryl 与多重证明）：[docs.base.org/upgrades/overview](https://docs.base.org/upgrades/overview)；The Block，Base 离开 OP Stack（2026-02-18）：[theblock.co/post/390380](https://www.theblock.co/post/390380)
-- Across，“What happens when you bridge”（快速提款怎样运作）：[across.to/blog/what-happens-when-you-bridge](https://across.to/blog/what-happens-when-you-bridge)
+- Across，“What happens when you bridge”（快速提款怎样运作；2025-07-31 发布时写争议期“通常约 1 小时”，现行值以链上为准）：[across.to/blog/what-happens-when-you-bridge](https://across.to/blog/what-happens-when-you-bridge)
+- ETHBEAT，Across 协议页（挑战期等链上参数与权限）：[ethbeat.org/interop/protocols/across](https://ethbeat.org/interop/protocols/across)
 - ETHBEAT（原 L2BEAT）项目页：[Arbitrum One](https://ethbeat.org/scaling/projects/arbitrum)、[OP Mainnet](https://ethbeat.org/scaling/projects/op-mainnet)、[Base](https://ethbeat.org/scaling/projects/base)

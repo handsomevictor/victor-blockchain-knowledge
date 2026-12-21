@@ -1,0 +1,202 @@
+---
+title: 17.5　预言机：把现实世界的数据搬上链
+description: 预言机把链外数据（最常见的是价格）写到链上，供借贷、永续、稳定币合约使用。两种主要模式：推送式（Chainlink 数据源：一组节点各自取价、链下汇总成一份签名报告、链上取中位数；价格变动超过偏差阈值或到了心跳时间才更新，以太坊上 ETH/USD 是 0.5% 或 1 小时）；拉取式（Pyth：数据发布者签名报价，用户在交易时自己带上最新价格；2026-08 起由 5 个路由节点签名、链上要求 3/5）。另有链上的 TWAP：用 DEX 池子自己的历史价格求平均。截至 2026-12，Chainlink 保护的资金约占四成多。
+sidebar:
+  label: 17.5　预言机
+  order: 5
+---
+import Box from "~/components/Box.astro";
+import Reveal from "~/components/Reveal.astro";
+import Flow from "~/components/diagram/Flow.astro";
+
+## 预言机在搬什么
+
+**预言机**（oracle）是把链外数据写上链的服务。这个词听起来玄，其实就是“可信的数据快递员”。它搬的东西包括：
+
+- **价格**：ETH/USD、BTC/USD、股票、外汇、黄金……占了绝大部分用量。
+- **储备**：某个稳定币或包装币背后，托管账户里到底有多少钱（17.7 节）。
+- **随机数**：抽奖、游戏、NFT 盲盒需要的、谁都无法预测的数（17.7 节）。
+- **事件结果**：比赛谁赢、选举结果、某件事有没有发生（17.7 节，预测市场靠它结算）。
+
+为什么价格这么重要？因为 DeFi 里最重要的几类合约都要“知道一个东西值多少钱”：
+
+- **借贷**：你押 1 ETH 借 USDC，协议要知道 1 ETH 值多少，才能决定你能借多少、什么时候清算你（[第 22 章](../../../protocols/22-lending/)）。
+- **永续合约**：保证金、资金费、清算都看预言机价或标记价（[15.4 节](../../15-hyperliquid/04-funding/)、[第 21 章](../../../protocols/21-perpetuals/)）。
+- **稳定币**：抵押 ETH 铸 DAI 这类稳定币，也要知道抵押品的价值（[第 23 章](../../../protocols/23-stablecoins/)）。
+
+**预言机报错一次，就可能让一批人被错误清算，或者让协议借出远超抵押品的钱。**这是 17.6 节的主题。
+
+## 推送式：Chainlink 数据源
+
+Chainlink 的“数据源”（Data Feeds）是最老牌的模式：**预言机主动把价格推到链上，存在一个合约里，任何合约随时来读**。
+
+<Flow
+  width={500} height={470}
+  caption="推送式预言机（Chainlink 数据源）。每个节点各自从数据聚合商取价；节点在链下互相交换、汇总成一份报告，够多的节点签名后，由一个节点发一笔交易把它写上链；链上合约存下各节点报价的中位数。借贷协议随时读取这个数。"
+  nodes={[
+    { id: "ex", x: 140, y: 0, w: 220, label: "交易所、数据聚合商", tone: "muted" },
+    { id: "n1", x: 0, y: 110, w: 150, label: "节点 1", sub: "报价" },
+    { id: "n2", x: 175, y: 110, w: 150, label: "节点 2", sub: "报价" },
+    { id: "n3", x: 350, y: 110, w: 150, label: "节点 …", sub: "报价" },
+    { id: "ocr", x: 110, y: 230, w: 280, label: "链下汇总成一份报告", sub: "够多节点签名，一笔交易上链", tone: "accent" },
+    { id: "agg", x: 110, y: 340, w: 280, label: "链上价格合约", sub: "存中位数 + 更新时间", tone: "def" },
+  ]}
+  edges={[
+    { from: "ex", to: "n1" },
+    { from: "ex", to: "n2" },
+    { from: "ex", to: "n3" },
+    { from: "n1", to: "ocr" },
+    { from: "n2", to: "ocr" },
+    { from: "n3", to: "ocr" },
+    { from: "ocr", to: "agg", label: "偏差或心跳触发" },
+  ]}
+/>
+
+两个关键设计：
+
+- **取中位数**：少数节点报错或作恶，中位数纹丝不动（和 [15.4 节](../../15-hyperliquid/04-funding/)讲的加权中位数同一个道理）。
+- **偏差阈值 + 心跳**：每次上链都要付 gas，所以不是每秒都更新。规则是：**链下价格与链上价格的偏差超过某个百分比，或者距上次更新超过某段时间（心跳），就更新一次**，以先到者为准。
+
+<Box kind="asof" date="2026-12-21" source="Chainlink 文档“Off-Chain Reporting”“Data Feeds”；本书读取 Chainlink 官方数据源目录（reference-data-directory，2026-12-21）">
+
+以太坊主网上的 ETH/USD 与 BTC/USD 数据源：偏差阈值 **0.5%**、心跳 **3600 秒**（1 小时）。
+
+</Box>
+
+举个例子：链上记录的 ETH 价格是 3,000 美元。只要链下价格还在 2,985 到 3,015 之间（±0.5%），链上就不动；涨到 3,016，立刻更新；如果一小时都没怎么动，到点也更新一次。
+
+这意味着**链上的价格永远有一点“旧”**：最多差 0.5%，或者最多晚 1 小时。对借贷来说够用（抵押率留了足够的余量）；对需要实时价格的永续交易所就不够了。
+
+## 拉取式：Pyth 与低延迟数据流
+
+拉取式（pull）反过来：**价格不主动上链，而是由需要它的人在自己的交易里带上**。
+
+<Flow
+  width={500} height={470}
+  caption="拉取式预言机（以 Pyth 为例）。发布者（交易所、做市商）把报价交给 Pyth 的路由节点，路由节点算出聚合价格和置信区间并签名；用户在交易前从 Pyth 的接口取回最新的签名价格，和自己的操作打包在同一笔交易里；链上合约先验证签名，再用这个价格。"
+  nodes={[
+    { id: "pub", x: 140, y: 0, w: 220, label: "发布者", sub: "交易所、做市商", tone: "muted" },
+    { id: "rt", x: 110, y: 110, w: 280, label: "路由节点汇总并签名", sub: "价格 + 置信区间", tone: "accent" },
+    { id: "api", x: 140, y: 220, w: 220, label: "价格接口", sub: "随取随用" },
+    { id: "user", x: 110, y: 330, w: 280, label: "你的交易：带上最新价格", sub: "+ 你要做的操作", tone: "def" },
+    { id: "chk", x: 140, y: 420, w: 220, label: "链上合约验签后使用", h: 46 },
+  ]}
+  edges={[
+    { from: "pub", to: "rt" },
+    { from: "rt", to: "api" },
+    { from: "api", to: "user", label: "取回" },
+    { from: "user", to: "chk" },
+  ]}
+/>
+
+- **好处**：价格可以非常新（几百毫秒甚至更快）；不用的时候不花 gas，所以一个预言机能覆盖成千上万个品种、上百条链。
+- **代价**：用的人要自己付更新的 gas；合约必须检查“这个价格够不够新”，否则有人会故意带一个旧价格进来。自己写合约时怎样检查价格的新鲜度，见[第 28 章](../../../protocols/28-build-a-dapp/)。
+- **置信区间**：Pyth 除了价格，还给一个“±多少”的区间，反映各发布者报价的分散程度。市场剧烈波动、报价分歧大时区间变宽，协议可以据此更保守，相当于统计里的“误差范围”。
+
+<Box kind="asof" date="2026-12" source="Pyth 文档“How Pyth Pro works”与官网价格源页（数据注明截至 2026-09）；Business Wire（Pyth Pro 发布，2025-09-24）；Chainlink 文档 Data Streams（2026-09-16 更新）">
+
+- **Pyth Core**（面向 DeFi 的拉取式预言机）：2026-08-26 完成升级，**原来的应用链 Pythnet 已关停**。现在 Pyth Core 直接用 Pyth Pro 的数据管道：**发布者 → Douro Labs 运营的中继 → 5 个独立运营的路由节点**；每个路由节点各自算出中位数、置信区间，把结果放进一棵 Merkle 树、对根签名；链上合约要求 **5 个里 3 个**签名（取代原来的 Wormhole 守护者 13/19）。取价接口现在需要 API 密钥。
+- 官网称有 138 个以上发布者、3,600 多个价格源。
+- **Pyth Pro**（原名 Lazer，2025-09-24 推出）：面向机构的付费订阅，延迟更低（最快 1 毫秒一档）。
+- **Chainlink Data Streams**：Chainlink 的拉取式低延迟产品，链下签名报告、链上验证，GMX 等永续交易所在用。
+
+</Box>
+
+| | 推送式 | 拉取式 |
+|---|---|---|
+| 价格什么时候上链 | 偏差或心跳触发，预言机付 gas | 用的人在自己交易里带上，用户付 gas |
+| 新鲜度 | 可能差 0.5%、晚 1 小时 | 毫秒到秒级 |
+| 适合 | 借贷、稳定币 | 永续、期权、高频场景 |
+| 合约要注意 | 检查“最后更新时间” | 检查“价格时间戳”与置信区间 |
+
+## 谁在提供预言机
+
+<Box kind="asof" date="2026-12-21" source="本书估算：DeFiLlama 公开接口 api.llama.fi/protocols（2026-12-21 19:38 UTC 读取），按 DeFiLlama 的“保护资金”（TVS）口径，把每个协议的全部锁仓计入它列出的每个预言机，排除中心化交易所和“风险策展人”类重复项；DeFiLlama 预言机页 defillama.com/oracles 为实时入口。Switchboard 停运见 crypto.news（2026-09-25）">
+
+| 预言机 | 保护的资金（约） | 主要用户 |
+|---|---|---|
+| Chainlink | 250 亿美元 | Aave 等以太坊借贷、数百个协议 |
+| Chronicle | 74 亿 | Sky（原 MakerDAO）、Spark |
+| RedStone | 65 亿 | Ethena、Morpho、Spark 等 |
+| WINkLink | 35 亿 | TRON 上的 JustLend、USDD |
+| Pyth | 35 亿 | Solana 上的 Jupiter Lend、Kamino 等 |
+
+- 一个协议常同时用好几个预言机，会被重复计入，所以各家合计大于 DeFi 总锁仓；份额只能看大致排序。按这个口径，Chainlink 约占四成多。
+- **Chronicle** 源自 MakerDAO，用 Schnorr 聚合签名（[6.5 节](../../../foundations/06-signatures/05-schnorr-taproot/)）让链上只验证一个签名，省 gas。**RedStone** 同时提供推送和拉取两种方式。
+- **Switchboard**（曾是 Solana 上的主要预言机之一）2026-09 宣布停运，建议用户迁到 Pyth 或 RedStone。
+
+</Box>
+
+## 链上 TWAP：用池子自己的历史
+
+还有一种不需要任何外部节点的“预言机”：直接读 DEX 池子的价格。
+
+但**池子当下的价格**（现货价）极易被操纵：一笔大单就能把它推走（17.6 节）。所以 Uniswap 提供的是**时间加权平均价**（TWAP，Time-Weighted Average Price）：把过去一段时间里每一刻的价格按持续时间加权求平均。
+
+做法很巧妙：池子维护一个**累计价格** $C(t)$，每过一秒就加上当时的价格。想要 $t_1$ 到 $t_2$ 的平均价，只要读两次累计值相减：
+
+$$
+\text{TWAP} = \frac{C(t_2) - C(t_1)}{t_2 - t_1}
+$$
+
+它在说：这段时间里“价格 × 时间”的总和，除以时间长度。例如 10 分钟（600 秒）里，前 540 秒价格是 10、后 60 秒被砸到 20：
+
+$$
+\text{TWAP} = \frac{540 \times 10 + 60 \times 20}{600} = 11
+$$
+
+短暂的砸盘只让平均价动了一点点。
+
+<Box kind="definition" title="三代 Uniswap 的 TWAP">
+
+- **v2**：累计的是价格本身，得到算术平均。价格在每个区块**第一笔交易之前**记录，所以同一笔交易里先砸再还原，不会留下痕迹。
+- **v3**：累计的是价格的对数（tick），得到几何平均，对极端值更不敏感。
+- **v4**：不再内置预言机，需要的池子自己加“钩子”实现。
+
+</Box>
+
+TWAP 的代价是**滞后**：真实价格突然大跌时，TWAP 要过一阵才跟上，借贷协议可能来不及清算。所以多数大型借贷协议用 Chainlink 这类外部预言机，把 TWAP 当作辅助或备用。
+
+## 预言机更新本身也是 MEV
+
+[12.1 节](../../12-mev-pbs/01-ordering-power/)的排序游戏里，“预言机报价更新”后面紧跟着一笔清算：价格一更新，某些仓位就可以被清算，谁排在更新后面第一个，谁就拿到清算奖励。这部分价值原本流向搜索者和建块者。Chainlink 的 SVR 服务把价格更新通过私有通道拍卖“紧跟其后清算”的权利，把一部分清算收益还给借贷协议（Aave 2025 年起在以太坊上使用）。
+
+## 自测
+
+**1.** 某借贷协议用推送式预言机，偏差阈值 0.5%、心跳 1 小时。链上 ETH 价格是 3,000 美元，过去 40 分钟链下价格在 2,990 到 3,012 之间来回。链上价格会更新吗？如果第 41 分钟跌到 2,980 呢？
+
+<Reveal>
+
+前 40 分钟不会更新：3,000 的 ±0.5% 是 2,985 到 3,015，链下价格一直在这个范围内，也没到 1 小时心跳。第 41 分钟跌到 2,980，偏差 $20/3{,}000 \approx 0.67\% > 0.5\%$，会触发一次更新。
+
+</Reveal>
+
+**2.** 拉取式预言机里，如果合约不检查价格的时间戳，攻击者可以怎样利用？
+
+<Reveal>
+
+攻击者可以挑一个对自己有利的**旧**价格（几分钟甚至几小时前的签名价格，签名依然有效）带进交易。比如 ETH 刚暴跌，他带上暴跌前的高价，用 ETH 作抵押多借钱。所以合约必须要求“价格时间戳距现在不超过几秒”，并检查置信区间。
+
+</Reveal>
+
+**3.** 一个池子 10 个区块（每块 12 秒）的价格依次是 10、10、10、10、10、10、10、10、30、10。算这 10 个区块的 TWAP。如果攻击者在同一笔交易里砸价再还原（价格没能保持到下一个区块开头），TWAP 会怎样？
+
+<Reveal>
+
+TWAP $= (9 \times 10 + 30)/10 = 12$（每块时长相同，可以直接平均）。如果砸价和还原发生在同一笔交易里，区块开头记录的价格仍是 10，累计值完全不受影响，TWAP 还是 10。这就是 TWAP 能防闪电贷的原因（17.6 节）。
+
+</Reveal>
+
+<Box kind="summary">
+
+预言机把链外数据（主要是价格，也有储备、随机数、事件结果）写上链，借贷、永续、稳定币都靠它；推送式（Chainlink 数据源）由节点链下汇总、链上存中位数，偏差超过阈值或到了心跳才更新（以太坊 ETH/USD 是 0.5% 或 1 小时），所以链上价格总有一点旧；拉取式（Pyth，2026-08 起 5 个路由节点 3/5 签名）由用户在交易里带上最新签名价格，新鲜但要检查时间戳与置信区间；链上 TWAP 用累计价格之差除以时间，防短时操纵但会滞后；截至 2026-12，Chainlink 保护的资金约占四成多，其次是 Chronicle、RedStone、Pyth 等。
+
+</Box>
+
+## 来源与延伸阅读
+
+- Chainlink 文档，“Off-Chain Reporting”（链下汇总）：[docs.chain.link/architecture-overview/off-chain-reporting](https://docs.chain.link/architecture-overview/off-chain-reporting)；数据源列表：[data.chain.link](https://data.chain.link/)
+- Pyth 文档，“How Pyth Pro works”（含 2026-08-26 起 Pyth Core 的新架构）：[docs.pyth.network/pro/how-lazer-works](https://docs.pyth.network/pro/how-lazer-works)
+- Uniswap 文档，v2 预言机与 v3 预言机：[developers.uniswap.org/contracts/v2/concepts/core-concepts/oracles](https://developers.uniswap.org/contracts/v2/concepts/core-concepts/oracles)、[developers.uniswap.org/concepts/protocol/oracle](https://developers.uniswap.org/concepts/protocol/oracle)
+- DeFiLlama，预言机保护资金排行：[defillama.com/oracles](https://defillama.com/oracles)
+- Chainlink 文档，SVR（清算价值回收）：[docs.chain.link/data-feeds/svr-feeds](https://docs.chain.link/data-feeds/svr-feeds)

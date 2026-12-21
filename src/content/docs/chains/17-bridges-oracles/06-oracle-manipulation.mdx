@@ -1,0 +1,158 @@
+---
+title: 17.6　预言机操纵与防御
+description: 如果借贷协议直接读一个薄池子的现货价，攻击者可以用闪电贷借来一大笔钱，在同一笔交易里把价格砸高、按虚高的价格押上抵押品借光协议的钱、再把价格还原、还掉闪电贷，留下一屁股坏账。bZx（2020）、Cream（2021）、Mango Markets（2022）都是这个套路的变种。防御办法：用多个独立来源取中位数、用 TWAP 让价格必须“撑”过多个区块、给单次价格变动设上限和熔断、只接受流动性足够深的抵押品并限制额度。本节附预言机操纵模拟，可以比较三种预言机下攻击者能赚多少。
+sidebar:
+  label: 17.6　预言机操纵
+  order: 6
+---
+import Box from "~/components/Box.astro";
+import Reveal from "~/components/Reveal.astro";
+import Flow from "~/components/diagram/Flow.astro";
+import Widget from "~/components/Widget.astro";
+import OracleManip from "~/widgets/oraclemanip/OracleManip.svelte";
+
+## 先认识闪电贷
+
+**闪电贷**（flash loan）是一种不要抵押品的借款，条件只有一个：**在同一笔交易结束前连本带息还回来**，否则整笔交易作废，就像什么都没发生过。
+
+这之所以可能，是因为以太坊上一笔交易里的所有操作是**原子的**（[10.5 节](../../10-ethereum/05-transaction-lifecycle/)）：要么全部成功，要么全部撤销。借贷池不担心你不还：你不还，借出这件事也一起被撤销了。Aave V3 部署时的默认手续费是借款额的 0.05%（可由治理调整）。
+
+闪电贷本身是中性的工具：套利、换抵押品、清算都用得上。但它也让**任何人在一笔交易里临时变成亿万富翁**。如果某个协议的安全假设是“没人有那么多钱去砸盘”，这个假设就不成立了。
+
+## 攻击的套路
+
+<Flow
+  width={500} height={680}
+  caption="用闪电贷操纵现货价预言机。全部发生在同一笔交易里：借钱、砸价、按虚高价格借款、还原价格、还钱。最后攻击者留下借来的 USDC，借贷协议留下一堆按真实价格算远远不值钱的抵押品，差额就是坏账。"
+  nodes={[
+    { id: "a", x: 110, y: 0, w: 280, label: "① 闪电贷借入大量 USDC", tone: "warn" },
+    { id: "b", x: 110, y: 100, w: 280, label: "② 在薄池子里买入 XYZ", sub: "池子现货价被推高好几倍" },
+    { id: "c", x: 110, y: 200, w: 280, label: "③ 借贷协议读到虚高价格", sub: "预言机 = 池子现货价", tone: "accent" },
+    { id: "d", x: 110, y: 300, w: 280, label: "④ 押上 XYZ，借光协议的钱", sub: "押上事先备好的 XYZ", tone: "warn" },
+    { id: "e", x: 110, y: 400, w: 280, label: "⑤ 把 XYZ 卖回池子", sub: "价格回落，只亏手续费和滑点" },
+    { id: "f", x: 110, y: 500, w: 280, label: "⑥ 还掉闪电贷", sub: "同一笔交易结束" },
+    { id: "g", x: 110, y: 600, w: 280, label: "协议留下坏账", sub: "借出的钱 > 抵押品真实价值", tone: "muted" },
+  ]}
+  edges={[
+    { from: "a", to: "b" },
+    { from: "b", to: "c" },
+    { from: "c", to: "d" },
+    { from: "d", to: "e" },
+    { from: "e", to: "f" },
+    { from: "f", to: "g" },
+  ]}
+/>
+
+用组件的默认数字算一遍（虚构的池子：100 万 USDC + 10 万 XYZ，公允价 10；借贷协议有 500 万 USDC 可借，按预言机价的 75% 放贷）。先说清两个假设：**攻击者事先按公允价持有（或在别处买好）一批 XYZ 当抵押品；砸盘买到的 XYZ 最后原样卖回**，不拿去抵押。
+
+1. 闪电贷借 50 万 USDC，全部买入 XYZ。恒定乘积池（[第 20 章](../../../protocols/20-dex/)）里，现货价从 10 被推到约 **22.48**。
+2. 预言机读到 22.48，以为 XYZ 涨了约 2.25 倍。攻击者只需押上（自备的）按公允价约 **297 万** 美元的 XYZ（协议以为值 $297 \times 2.25 \approx 667$ 万），按 75% 就能借走全部 **500 万** USDC。
+3. 把买到的 XYZ 卖回池子，还闪电贷。来回两次 0.3% 的手续费加闪电贷费，成本只有约 **2,251 美元**。
+4. 攻击者拿着 500 万 USDC 走人，抵押品不要了。协议手里的抵押品按真实价格只值约 297 万，**坏账约 203 万**，最终由存款人承担。
+
+攻击者的**净赚 = 借走的钱 − 抵押品的公允价值 − 成本** $\approx 500 - 297 - 0.23 \approx 203$ 万（就是坏账减去约 2,251 美元的成本）。本节和组件里的“净赚”“净利”都按这个口径算。
+
+为什么来回成本这么低？恒定乘积池里，先买入、再把买到的币原样卖回，除了手续费不亏钱：价格怎么上去的就怎么下来。**砸盘的“滑点”只在你单向持有时才是真成本。**
+
+<Widget title="预言机操纵模拟" desc="池子、借贷协议、攻击者全部是虚构的。改池子深度、预言机类型和砸盘金额，看攻击者能多借多少、协议坏账多少、攻击成本多少；“让攻击者选最优的砸法”会搜索净利最大的砸盘金额（TWAP 时还会选撑几个区块）。">
+  <OracleManip client:visible />
+</Widget>
+
+试试这几件事：
+
+1. **现货价 + 100 万的池子**，点“让攻击者选最优的砸法”：净赚约 497 万，几乎借光了协议。把池子换成 10 亿，攻击者最优的选择是不动手：要把价格推高到足以借出超额的钱，光手续费就超过能借到的总额。**池子要比协议能借出的钱深两三个数量级才安全。**
+2. **TWAP 平均价（30 个区块）**：只用闪电贷（撑住 0 个区块）时预言机纹丝不动。想让平均价动，攻击者得用真钱把高价撑过好几个区块，而每个区块之间套利者都会把价格打回去，每撑一个区块都要承担一次“高价买入、回落后只值公允价”的损失。100 万的池子上已经无利可图；10 万的池子仍可能被攻击：**TWAP 只是把成本抬高，薄池子照样不安全**。
+3. **三个来源取中位数**：只操纵 1 个来源，中位数不动；操纵 2 个（假设另一个也是同样深度的池子），中位数就跟着跑，成本只翻一倍。**中位数的安全性取决于来源之间是否真正独立、各自是否够深。**
+4. **降低“协议最多能借出”**：把 500 万改成 10 万，即使是现货价，攻击者最多也只能拿走不到 10 万。这就是借贷协议给每种抵押品设**额度上限**的原因。
+
+<Box kind="math" title="为什么攻击者会押“刚好够”的抵押品">
+
+设预言机价是公允价的 $r$ 倍，抵押率上限是 $\text{LTV}$。押上公允价值为 $V$ 的抵押品，协议以为它值 $rV$，最多借出 $\text{LTV} \cdot rV$。
+
+- 如果 $\text{LTV} \cdot r \le 1$（例如 75% × 1.2 = 0.9），借到的不超过抵押品本身的价值，不还款反而亏，攻击无利可图。
+- 如果 $\text{LTV} \cdot r > 1$，每押 1 美元能借出超过 1 美元，押得越多赚得越多，直到借光协议可借的总额 $L$。这时 $V = L / (\text{LTV} \cdot r)$，坏账 $= L - V$。
+
+默认例子：$r \approx 2.248$，$\text{LTV} \cdot r \approx 1.686$，$V = 500\text{万}/1.686 \approx 297\text{万}$，坏账 $\approx 203\text{万}$。
+
+</Box>
+
+## 真实案例（简述）
+
+<Box kind="asof" date="2026-12" source="The Block、Quantstamp（bZx，2020-02）；Cream Finance 事后报告（2021-10）；CFTC 新闻稿 8647-23 与 SEC 新闻稿 2023-13、美国纽约南区法院 2025-05-23 判决、DL News（2026-01-07，检方上诉）；BlockSec、Rekt、QuillAudits（YieldBlox，2026-02）；The Block（Moonwell，2026-02）；Cointelegraph、Galaxy Research（Trade.xyz，2026-07）">
+
+| 事件 | 怎么做的 | 损失 |
+|---|---|---|
+| bZx 2020-02 | 第二次攻击用闪电贷在 Kyber、Uniswap 上推高 sUSD 价格，而 bZx 正以这些 DEX 的价格作预言机，于是高估抵押品借出 ETH | 约 63 万美元（第一次约 35 万，主要是另一个保证金检查漏洞） |
+| Cream 2021-10 | 预言机按“每份额净值”给 yUSD 定价，攻击者直接往金库里转资产，把净值翻倍，抵押品随之被高估 | 约 1.3 亿美元 |
+| Mango Markets 2022-10 | 在几家成交稀少的现货市场大量买入 MNGO，Mango 的预言机价格被拉高许多倍，再以虚高的持仓作抵押借空了协议 | 约 1.1 亿美元，事后归还约 6,700 万 |
+| YieldBlox 2026-02（Stellar 链） | 一个每小时成交不到 1 美元（据 Rekt）的市场里，一笔交易就把价格从约 1 美元推到约 107 美元，预言机照单采用 | 约 1,000 万美元 |
+| Trade.xyz 2026-07（Hyperliquid HIP-3） | 外部数据源转发了韩国盘前的一笔异常成交，SK 海力士永续合约的标记价瞬间跌 18.7%，约 5,700 万–8,000 万美元多单被清算 | 部署方一次性赔付 |
+
+</Box>
+
+- Mango 的攻击者 Avraham Eisenberg 2024-04 被陪审团定罪，2025-05 法官以审判地点不当和证据不足撤销了欺诈与操纵定罪，检方 2025-07 提起上诉、2025-12 提交上诉状（截至 2026-12 未见结果）。他公开称这是“高利润的交易策略”，这件事至今是“代码允许的就合法吗”的经典争论。
+- 预言机出错不一定是被操纵：2026-02 Moonwell 一次治理改参数，让 cbETH 的预言机只乘了 cbETH/ETH 的兑换率、忘了再乘 ETH/USD，cbETH 被定价为约 1.12 美元，留下约 178 万美元坏账。**配置错误**和操纵一样致命。
+
+这些案件的逐步复盘见 [第 29 章](../../../protocols/29-security-lessons/)。
+
+## 防御手段
+
+| 手段 | 防住了什么 | 局限 |
+|---|---|---|
+| **多源中位数**：多个独立交易所、节点取中位数 | 单一来源被操纵或出错 | 来源要真正独立且各自够深 |
+| **TWAP**：用一段时间的平均价 | 闪电贷（同一笔交易内的操纵） | 滞后；薄池子仍可多区块操纵 |
+| **偏差上限与熔断**：单次变动超过 X% 就暂停或改用备用价 | 突然的极端价格 | 真实暴跌时可能误伤 |
+| **流动性门槛与额度上限**：只收深度足够的抵押品，每种设上限 | 把“能偷的最大金额”压小 | 限制了业务规模 |
+| **延迟与新鲜度检查**：价格要“够新”，大额操作延迟生效 | 旧价格、瞬时价格 | 增加用户等待 |
+
+[15.4 节](../../15-hyperliquid/04-funding/)的 Hyperliquid 预言机是一个把多种手段叠在一起的例子：每个验证者先对 9 家交易所的现货价取**加权中位数**（币安权重 3），再对所有验证者的报价**按质押取中位数**；标记价还要和自己订单簿的价格、外部永续价格再取一次中位数。要挪动它，得同时操纵币安这样的大交易所，或者控制足够多的验证者质押。
+
+<Box kind="pitfall" title="“我们用了 Chainlink”不等于“不会被操纵”">
+
+Chainlink 这类预言机的价格来自大交易所的成交，操纵 BTC、ETH 的成本极高。但对于**小币种**，预言机上游的“市场价”可能本身就来自几个很薄的市场，Mango 和 YieldBlox 都是这种情况。**预言机只是把市场价搬上链，市场本身被操纵了，它会如实搬运。**所以协议给小币种设低抵押率、低额度，才是最后一道防线。
+
+</Box>
+
+## 自测
+
+**1.** 为什么闪电贷对“读取池子现货价”的协议是致命的，而对“读取 30 个区块 TWAP”的协议基本无效？
+
+<Reveal>
+
+闪电贷必须在同一笔交易内还清，所以被砸的价格只存在于这笔交易内部。现货价预言机在交易内部被读取，读到的正是砸过的价格。TWAP 的价格在每个区块第一笔交易之前记录，同一笔交易里砸了又还原，区块开头的价格没有变，累计价格不受影响。想影响 TWAP，必须让高价跨过区块边界，这就要用真钱撑着，并承受套利者的反向交易。
+
+</Reveal>
+
+**2.** 某协议 LTV 为 80%。攻击者把预言机价格推到公允价的 1.2 倍，能不能获利？推到 1.5 倍呢？（不考虑攻击成本）
+
+<Reveal>
+
+1.2 倍：$0.8 \times 1.2 = 0.96 \le 1$，押 1 美元抵押品只能借 0.96 美元，不还款反而亏，无利可图。1.5 倍：$0.8 \times 1.5 = 1.2 > 1$，押 1 美元能借 1.2 美元，押得越多赚得越多，直到借光协议的额度。所以操纵幅度至少要超过 $1/\text{LTV}$（这里是 1.25 倍）才有意义。
+
+</Reveal>
+
+**3.** 一个借贷协议想上线一个新币作抵押品，它只在一个 50 万美元深的池子里有交易。你会建议哪些防御措施？
+
+<Reveal>
+
+最重要的是限制规模：这个币的抵押品额度上限要远小于池子深度（比如几万美元），抵押率设得很低。其次不用池子的现货价，改用 TWAP（窗口足够长）或多个来源的中位数；设单次价格变动上限，超过就暂停该币的借款。如果找不到足够深、足够独立的价格来源，最稳妥的建议是先不上线。
+
+</Reveal>
+
+<Box kind="summary">
+
+闪电贷让任何人能在一笔交易里借到巨款，只要协议读的是薄池子的现货价，攻击者就能砸价、按虚高价格押上抵押品借光协议、还原价格、还掉闪电贷，成本只是手续费，协议留下坏账（bZx、Cream、Mango、YieldBlox 都是变种）；当预言机价格超过公允价的 1/LTV 倍时攻击才有利可图；防御靠多源中位数（来源要独立且够深）、TWAP（闪电贷无效，但薄池子仍可多区块操纵）、偏差上限与熔断、流动性门槛与额度上限、新鲜度检查；预言机只会如实搬运市场价，小币种的市场本身被操纵时，额度上限是最后一道防线。
+
+</Box>
+
+## 来源与延伸阅读
+
+- Aave 文档，“Flash Loans”：[aave.com/docs/aave-v3/guides/flash-loans](https://aave.com/docs/aave-v3/guides/flash-loans)
+- Quantstamp，“10 Quick and Dirty Facts About the bZx Hacks”：[quantstamp.com/blog/10-quick-and-dirty-facts-about-the-bzx-hacks](https://quantstamp.com/blog/10-quick-and-dirty-facts-about-the-bzx-hacks)
+- CFTC，Mango Markets 操纵案新闻稿（2023-01）：[cftc.gov/PressRoom/PressReleases/8647-23](https://www.cftc.gov/PressRoom/PressReleases/8647-23)
+- Cream Finance，2021-10-27 事后报告：[medium.com/cream-finance/post-mortem-exploit-oct-27-507b12bb6f8e](https://medium.com/cream-finance/post-mortem-exploit-oct-27-507b12bb6f8e)
+- BlockSec，YieldBlox 事件分析（2026-02）：[blocksec.com/blog/yieldblox-dao-incident-on-stellar-oracle-misconfiguration-enabled-a-10m-drain](https://blocksec.com/blog/yieldblox-dao-incident-on-stellar-oracle-misconfiguration-enabled-a-10m-drain)
+- Rekt，“YieldBlox - Rekt”（市场每小时成交不到 1 美元）：[rekt.news/yieldblox-rekt](https://rekt.news/yieldblox-rekt)
+- QuillAudits，YieldBlox 事件分析：[quillaudits.com/blog/hack-analysis/yeildblox-10m-hack-explained](https://www.quillaudits.com/blog/hack-analysis/yeildblox-10m-hack-explained)
+- Galaxy Research，Trade.xyz 预言机与清算（2026-07-31）：[galaxy.com/insights/research/hyperliquid-tradexyz-oracle-liquidations](https://www.galaxy.com/insights/research/hyperliquid-tradexyz-oracle-liquidations)
+- Hyperliquid 文档，预言机：[hyperliquid.gitbook.io/hyperliquid-docs/hypercore/oracle](https://hyperliquid.gitbook.io/hyperliquid-docs/hypercore/oracle)

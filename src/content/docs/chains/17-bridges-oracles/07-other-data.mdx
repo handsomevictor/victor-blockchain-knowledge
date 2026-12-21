@@ -1,0 +1,156 @@
+---
+title: 17.7　其他链外信息：随机数、储备证明、事件结果
+description: 除了价格，链还需要三类外部信息。随机数：链上一切都是确定的，矿工或提议者还能挑结果，所以要用可验证随机函数（Chainlink VRF：附带一个链上可验证的证明）或以太坊的 RANDAO（每个提议者贡献一份，最后一人能选择不出块）。储备证明：把托管账户的余额定期报到链上，能发现“储备不够”，证明不了“储备没被挪用”。事件结果：UMA 乐观预言机先让人提出答案、押保证金，2 小时内没人质疑就生效，有争议交给 UMA 持币人投票；Polymarket 的事件市场用它结算，加密货币涨跌市场改用 Chainlink。跨链读取另一条链的状态，可以用存储证明和 ZK 协处理器。
+sidebar:
+  label: 17.7　其他链外信息
+  order: 7
+---
+import Box from "~/components/Box.astro";
+import Reveal from "~/components/Reveal.astro";
+import Flow from "~/components/diagram/Flow.astro";
+
+## 随机数：链上最难造的东西
+
+抽奖、游戏掉落、NFT 盲盒、选出下一个出块者……都要一个**谁也无法预测、谁也无法操纵**的随机数。可链上的一切计算都是确定的：同样的输入，每个节点算出同样的结果（17.1 节）。
+
+最容易想到的办法是用“最新区块的哈希”当随机数，但它有两个问题：
+
+- 合约读到的区块哈希在交易执行时就已知，攻击者可以先算好结果，只在对自己有利时才发交易。
+- 出块者（矿工、提议者）可以**选择不出块或换一批交易**，从而挑选对自己有利的哈希。
+
+### 以太坊的 RANDAO
+
+[11.2 节](../../11-ethereum-pos/02-slots-epochs/)提到，以太坊用 RANDAO 随机数抽选提议者。每个提议者出块时都要公开一个值（对当前 epoch 编号的签名，自己无法随意改），把它混进一个全局的随机数里。一个 epoch 的 32 个提议者都混入之后，任何单独一个人都无法预知结果。
+
+弱点是**最后一个人**：最后一个提议者在出块前已经能算出“我出块”和“我不出块”两种结果，可以选对自己更有利的那个（代价是放弃这个块的奖励）。所以 RANDAO 适合“偏一点也无妨”的场景，不适合押注金额很大的抽奖。
+
+### 可验证随机函数（VRF）
+
+**可验证随机函数**（VRF，Verifiable Random Function）的思路是：预言机节点用自己的私钥，对“请求方给的种子”算出一个随机数，**同时附带一个证明**，任何人都可以用节点的公钥在链上验证“这个随机数确实是这个种子的唯一正确结果”。
+
+- 节点不能挑结果：对同一个种子，正确的输出只有一个，证明不对链上就拒收。
+- 请求方也挑不了：种子里混入了请求发出时还无法预知的区块数据。
+- 节点唯一能做的坏事是**不回应**，这会被看到，并可以换节点重试。
+
+<Box kind="asof" date="2026-12" source="Chainlink 文档“Chainlink VRF”（v2.5；v1、v2 于 2024-11-29 弃用，v1 于 2026-11-18、v2 于 2026-11-30 关停）；Pyth 文档“Entropy”">
+
+- **Chainlink VRF** 当前版本是 v2.5，旧的 v1、v2 于 2024-11-29 弃用、2026-11 关停。
+- **Pyth Entropy** 用“承诺-揭示”的方式（双方各自先承诺一个秘密值的哈希，再揭示）生成随机数，当前是 v2。
+
+</Box>
+
+## 储备证明：钱真的在吗
+
+17.2 节的托管型包装币（如 WBTC）、法币稳定币、交易所，都声称“每一枚代币背后都有 1:1 的资产”。**储备证明**（PoR，Proof of Reserve）把“托管账户里有多少资产”定期报到链上，让合约和用户能检查。
+
+<Flow
+  width={500} height={420}
+  caption="储备证明的结构。储备数据有两种来源：链上可查的钱包余额（如比特币地址）可以由预言机直接读；链下的银行存款、国债只能依赖托管方或审计机构提供的接口。发行合约可以在每次铸币前检查“铸完后供应量会不会超过储备”。"
+  nodes={[
+    { id: "on", x: 0, y: 0, w: 230, label: "链上储备", sub: "比特币等地址的余额", tone: "def" },
+    { id: "off", x: 270, y: 0, w: 230, label: "链下储备", sub: "托管方、审计方报告", tone: "muted" },
+    { id: "or", x: 110, y: 120, w: 280, label: "预言机节点汇报储备", sub: "定期 / 偏差触发", tone: "accent" },
+    { id: "feed", x: 110, y: 240, w: 280, label: "链上储备数据", sub: "任何人可读" },
+    { id: "mint", x: 110, y: 360, w: 280, label: "铸币前检查", sub: "供应量 ≤ 储备，否则拒绝", h: 50 },
+  ]}
+  edges={[
+    { from: "on", to: "or" },
+    { from: "off", to: "or" },
+    { from: "or", to: "feed" },
+    { from: "feed", to: "mint" },
+  ]}
+/>
+
+储备证明**能**做到的：如果储备少于流通量，链上立刻看得见；发行合约可以拒绝超发（2023 年 TrueUSD 就接入了“铸币前检查储备”）。
+
+储备证明**做不到**的：
+
+- 链下数据的准确性：数据由托管方或审计方自己报，预言机只是转述。Chainlink 文档明确提醒，自报数据它不负责核实。
+- 资产有没有被挪用、有没有被抵押给别人、托管方有没有对应的负债：**只看资产，不看负债**。TrueUSD 后来的教训正是这样：约 4.56 亿美元的储备被困在流动性差的投资里（First Digital 与 Aria 的纠纷；“资金被挪作他用”是当事一方的指控，仍有争议），2025 年才由第三方出资补上缺口（据报道）。
+
+## 事件结果：乐观预言机
+
+“某场比赛谁赢了”“某国某日之前会不会宣布某政策”，这类问题没有交易所可以查价，往往还需要人的判断。**UMA 的乐观预言机**（Optimistic Oracle）用 17.1 节的第②类思路：**先相信，允许质疑**。
+
+<Flow
+  width={500} height={560}
+  caption="UMA 乐观预言机的流程（以 Polymarket 为例）。绝大多数问题在第 ② 步就结束：提出答案、2 小时没人质疑，即生效。只有被质疑的问题才升级到 UMA 持币人投票，输的一方失去保证金。"
+  nodes={[
+    { id: "q", x: 110, y: 0, w: 280, label: "问题到期", sub: "例：某球队赢了吗？", tone: "muted" },
+    { id: "p", x: 110, y: 100, w: 280, label: "① 提议者提出答案", sub: "押保证金", tone: "def" },
+    { id: "w", x: 110, y: 200, w: 280, label: "② 挑战期（约 2 小时）", sub: "任何人可押同额保证金质疑", tone: "accent" },
+    { id: "ok", x: 0, y: 320, w: 220, label: "没人质疑", sub: "答案生效，结算" },
+    { id: "d", x: 280, y: 320, w: 220, label: "有人质疑", sub: "重新提议或升级", tone: "warn" },
+    { id: "v", x: 280, y: 440, w: 220, label: "UMA 持币人投票", sub: "约 48 小时", tone: "warn" },
+    { id: "r", x: 0, y: 440, w: 220, label: "按投票结果结算", sub: "输方保证金被没收" },
+  ]}
+  edges={[
+    { from: "q", to: "p" },
+    { from: "p", to: "w" },
+    { from: "w", to: "ok" },
+    { from: "w", to: "d" },
+    { from: "d", to: "v" },
+    { from: "v", to: "r" },
+  ]}
+/>
+
+为什么这能行？因为**说谎要押钱，而揭穿谎言能赚钱**：提议者提出错误答案，任何人都可以质疑；投票裁定后，质疑者拿回自己的保证金，还能分走提议者的一部分。只要有一个诚实的人在盯着，错误答案就过不去。
+
+<Box kind="asof" date="2026-12" source="Polymarket 文档“Resolution”与“pUSD”；UMA 文档“How does UMA's Oracle work”；UMA 博客“Managed proposers”与文档“Default proposer whitelist”；The Block（MOOV2，2025-08；Polymarket 采用 Chainlink，2025-09-12；乌克兰矿产协议争议，2025-03）">
+
+- **Polymarket 的流程**：提议保证金通常是 **750 pUSD**（Polymarket 2026-04 推出的、由 USDC 支撑的结算代币），挑战期 **2 小时**。第一次被质疑会重新提议；再被质疑则进入讨论期，然后由 UMA 持币人投票约 48 小时（先密封提交 24 小时、再揭示 24 小时，需至少 65% 的票支持同一结果）。无争议约 2 小时结算，有争议总共约 4–6 天。
+- **2025-08 起**，Polymarket 的问题只有白名单上的“受管理提议者”能提出答案（推出时要求过去 3 个月 20 次以上、准确率 >95%；截至 2026-12 的现行标准是过去 6 个月 5 次以上、准确率 >95%），任何人仍可质疑。
+- **加密货币涨跌市场**改用 Chainlink 结算：开始和结束时的价格取自 Chainlink 的数据，不经提议与质疑。
+
+</Box>
+
+乐观预言机的软肋在“最后的裁判”：**投票权按 UMA 代币分配**。2025-03 一个关于“乌克兰矿产协议”的约 700 万美元市场，一个大户用约 500 万枚 UMA（约四分之一的投票权）把结果投成了“是”，引发巨大争议，Polymarket 称其“前所未有”但不予退款。当争议市场的金额大到超过“买够投票权”的成本时，这个机制就有被收买的风险。预测市场的结算细节放在 [第 25 章](../../../protocols/25-prediction-markets/)。
+
+## 读另一条链：存储证明与 ZK 协处理器
+
+还有一类外部信息：**另一条链（或本链过去某个时刻）的状态**。比如“这个地址在以太坊上一年前持有多少某代币”，L2 上的合约想知道。
+
+- **存储证明**（storage proof）：拿到对方链一个可信的区块头（经轻客户端或桥），再用 Merkle 证明（[3.6 节](../../../foundations/03-hashes-merkle/06-merkle-tree/)）证明“某个存储位置在那个区块里的值是 x”。这是 17.1 节第③类的“读”版本。
+- **ZK 协处理器**（ZK coprocessor）：在链下把“读很多历史数据 + 计算”做完，只把结果和一个零知识证明交给合约（第④类）。这一赛道在 2025–2026 年变化很快：Axiom 停止了原来的协处理器产品、转做通用 ZK 虚拟机，Brevis 转向证明网络。
+
+## 自测
+
+**1.** 一个抽奖合约用“开奖那个区块的哈希”决定中奖者，奖金 100 ETH。为什么不安全？换成 Chainlink VRF 后，节点还能作弊吗？
+
+<Reveal>
+
+区块哈希由出块者决定：如果奖金远大于一个区块的奖励，出块者（或贿赂它的人）可以在结果不利时放弃出块或重排交易，挑选对自己有利的哈希；参与者也能在同一区块内先算出结果再决定是否参与。换成 VRF 后，对同一个种子正确的随机数只有一个，并且附带链上可验证的证明，节点算不出别的“合法”结果；它唯一能做的是不回应，这会被发现，可以换节点重试。
+
+</Reveal>
+
+**2.** 某稳定币接入了储备证明，链上显示储备 10 亿美元、流通 9.8 亿。能不能据此断定它是安全的？还要问什么？
+
+<Reveal>
+
+不能。储备证明只说明“报上来的资产数字大于流通量”。还要问：数据由谁提供（托管方自报还是独立审计）、资产放在哪里、有没有被挪用或抵押给别人、托管方有没有其他负债、资产能否随时变现。TrueUSD 的教训就是：储备证明正常，并不能发现储备已被困在难以变现的投资里。
+
+</Reveal>
+
+**3.** UMA 乐观预言机靠“至少一个诚实的人会质疑”来保证正确。这个假设在什么情况下会失效？
+
+<Reveal>
+
+两种情况：一是没人盯或来不及质疑（挑战期太短、问题冷门、质疑的保证金太高或交易被拥堵、审查）；二是最终裁判被收买，争议升级到 UMA 持币人投票后，如果有人能以低于市场赌注的成本买到足够的投票权（2025-03 的乌克兰矿产协议市场就有这种争议），诚实的质疑也会被投票否决。
+
+</Reveal>
+
+<Box kind="summary">
+
+链上一切都是确定的，随机数要么靠 RANDAO（每人贡献一份，但最后一人能选择不出块），要么靠 VRF（结果唯一、附链上可验证证明，节点只能拒绝服务）；储备证明把托管余额报上链，能发现储备不足、能在铸币前拦截超发，但证明不了资产没被挪用或另有负债；UMA 乐观预言机让人押保证金提出答案，2 小时无人质疑即生效，有争议交持币人投票，Polymarket 的事件市场用它结算（加密涨跌市场改用 Chainlink），软肋是投票权可被收买；存储证明和 ZK 协处理器让合约读取别的链或历史状态。
+
+</Box>
+
+## 来源与延伸阅读
+
+- Chainlink 文档，“Chainlink VRF”：[docs.chain.link/vrf](https://docs.chain.link/vrf)
+- ethereum.org，“Block proposal”（RANDAO 与提议者选择）：[ethereum.org/developers/docs/consensus-mechanisms/pos/block-proposal](https://ethereum.org/developers/docs/consensus-mechanisms/pos/block-proposal/)
+- Chainlink 文档，“Proof of Reserve”：[docs.chain.link/data-feeds/proof-of-reserve](https://docs.chain.link/data-feeds/proof-of-reserve)
+- UMA 文档，“How does UMA's Oracle work”：[docs.uma.xyz/protocol-overview/how-does-umas-oracle-work](https://docs.uma.xyz/protocol-overview/how-does-umas-oracle-work)
+- UMA 文档，“Default proposer whitelist”（白名单现行标准）：[docs.uma.xyz/using-uma/default-proposer-whitelist](https://docs.uma.xyz/using-uma/default-proposer-whitelist)
+- Polymarket 文档，“Resolution”：[docs.polymarket.com/concepts/resolution](https://docs.polymarket.com/concepts/resolution)
+- The Block，乌克兰矿产协议市场的结算争议（2025-03）：[theblock.co/post/348171](https://www.theblock.co/post/348171)

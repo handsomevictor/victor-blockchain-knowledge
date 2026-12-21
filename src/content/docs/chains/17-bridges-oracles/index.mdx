@@ -5,8 +5,79 @@ sidebar:
   order: 0
 ---
 import BlockHeader from "~/components/BlockHeader.astro";
-import { Aside } from "@astrojs/starlight/components";
+import Flow from "~/components/diagram/Flow.astro";
+import Box from "~/components/Box.astro";
 
 <BlockHeader height={17} />
 
-<Aside type="note" title="写作中">本章正在编写，敬请期待。</Aside>
+你大概用过很多跨链工具：官方桥、Stargate、Across、Relay、Wormhole 的 Portal、CCTP……点一下，几秒到几分钟后钱就出现在另一条链上。可钱真的“过去”了吗？谁在保证它不会凭空多出来？为什么历史上最大的被盗案里有一半是桥？
+
+借贷协议也有同样的问题：它怎么知道 ETH 现在值多少美元？如果有人能让它“看错”价格，会发生什么？
+
+这一章回答一个问题：**链与链之间、链与现实世界之间，怎样传递可信的信息？** 跨链桥和预言机（oracle）其实是同一件事的两种形态：都要把“外面发生的事”告诉一条链，而链自己看不见外面。区别只在于“外面”是另一条链，还是现实世界。
+
+## 本章地图
+
+<Flow
+  width={500} height={900}
+  caption="17.1 先建立统一的框架：消息从外面进来，谁来证明它是真的。左边一列讲链与链（资产怎么过去、消息协议、桥为什么被盗），右边一列讲链与现实世界（预言机、操纵与防御、随机数和事件结果）。17.8 把两边合成一张用户检查清单。"
+  nodes={[
+    { id: "s1", x: 130, y: 0, w: 240, label: "17.1 链看不见外面", sub: "四种验证方式、信任光谱", tone: "accent" },
+    { id: "s2", x: 0, y: 130, w: 230, label: "17.2 资产怎么过去", sub: "锁定、销毁、池子、意图", tone: "def" },
+    { id: "s5", x: 270, y: 130, w: 230, label: "17.5 预言机", sub: "推送式、拉取式、TWAP", tone: "def" },
+    { id: "s3", x: 0, y: 260, w: 230, label: "17.3 消息协议", sub: "LayerZero、Wormhole、CCIP" },
+    { id: "s6", x: 270, y: 260, w: 230, label: "17.6 预言机操纵", sub: "闪电贷砸价与防御" },
+    { id: "s4", x: 0, y: 390, w: 230, label: "17.4 桥为什么老被盗", sub: "钥匙、验证漏洞、统计", tone: "warn" },
+    { id: "s7", x: 270, y: 390, w: 230, label: "17.7 其他链外信息", sub: "随机数、储备证明、事件" },
+    { id: "s8", x: 130, y: 530, w: 240, label: "17.8 用户检查清单", sub: "怎么选桥、看什么风险", tone: "accent" },
+    { id: "n22", x: 0, y: 680, w: 230, label: "第 20–23 章", sub: "DEX、永续、借贷、稳定币", tone: "ghost" },
+    { id: "n25", x: 270, y: 680, w: 230, label: "第 25 章 预测市场", sub: "事件怎样结算", tone: "ghost" },
+    { id: "n29", x: 130, y: 810, w: 240, label: "第 29 章 安全教训", sub: "被盗大案逐个复盘", tone: "ghost" },
+  ]}
+  edges={[
+    { from: "s1", to: "s2" },
+    { from: "s1", to: "s5" },
+    { from: "s2", to: "s3" },
+    { from: "s5", to: "s6" },
+    { from: "s3", to: "s4" },
+    { from: "s6", to: "s7" },
+    { from: "s4", to: "s8" },
+    { from: "s7", to: "s8" },
+    { from: "s8", to: "n22", dashed: true },
+    { from: "s8", to: "n25", dashed: true },
+    { from: "n22", to: "n29", dashed: true },
+    { from: "n25", to: "n29", dashed: true },
+  ]}
+/>
+
+## 本章各节
+
+1. [根本问题：链看不见外面](01-the-problem/)：链只知道自己的状态；外面的消息进来时，谁来证明它是真的？外部验证（多签、守护者）、乐观验证（有人举报）、轻客户端验证、ZK 证明，按信任从高到低排成一条光谱
+2. [资产怎么“过去”：四种跨链方式](02-asset-transfer/)：锁定-铸造（包装币）、销毁-铸造（CCTP、OFT、NTT）、流动性池（Stargate）、意图与求解者（Across、deBridge、Relay）；每种出事时谁亏钱（含组件 **跨链方式模拟器**）
+3. [消息协议：跨链的“邮局”](03-messaging/)：LayerZero 的可配置验证者、Wormhole 的 19 个守护者、Chainlink CCIP、Axelar、Hyperlane、IBC；跨链调用合约能做什么；一张信任假设对比表
+4. [桥为什么老被盗](04-bridge-hacks/)：大额资产集中 + 复杂验证 + 钥匙管理；Ronin、Harmony、Wormhole、Nomad、BNB、Kelp 等案例的机制；被盗统计；包装币脱锚（含组件 **多签门槛安全计算器**）
+5. [预言机：把现实世界的数据搬上链](05-oracles/)：推送式（Chainlink 的偏差阈值 + 心跳）、拉取式（Pyth）、低延迟数据流、链上 TWAP；谁占多大份额；预言机在借贷和永续里的位置
+6. [预言机操纵与防御](06-oracle-manipulation/)：闪电贷在薄池子里砸价 → 借贷协议按错的价格放贷；bZx、Mango 等案例；中位数、TWAP、上限、流动性门槛（含组件 **预言机操纵模拟**）
+7. [其他链外信息：随机数、储备证明、事件结果](07-other-data/)：VRF 与 RANDAO、储备证明能证明什么不能证明什么、UMA 乐观预言机怎样给 Polymarket 结算、跨链读取
+8. [用户视角：跨链前的检查清单](08-user-checklist/)：官方桥还是第三方、原生币还是包装币、意图桥的速度与成本；看谁在验证、能不能被随时升级；ETHBEAT 的跨链风险页怎么读
+
+<Box kind="intuition" title="这一章和前后章节的关系">
+
+Merkle 证明在 [3.6 节](../../foundations/03-hashes-merkle/06-merkle-tree/)；多签与门限签名在 [6.5 节](../../foundations/06-signatures/05-schnorr-taproot/)；“超过 2/3 签名即最终”在 [9.4 节](../../foundations/09-consensus-theory/04-quorum/)；L2 官方桥、提款要等 7 天、第三方桥垫资在 [13.3 节](../13-scaling-l2/03-optimistic/)和 [13.8 节](../13-scaling-l2/08-user-view/)；Hyperliquid 的预言机加权中位数在 [15.4 节](../15-hyperliquid/04-funding/)；IBC、Liquid 联盟、BNB 跨链桥被盗在 [第 16 章](../16-other-chains/)。本章引用这些结论，不再重讲。
+
+往后：DEX 的价格怎么来在 [第 20 章](../../protocols/20-dex/)；预言机价格怎样决定清算在 [第 21 章 永续](../../protocols/21-perpetuals/)和 [第 22 章 借贷](../../protocols/22-lending/)；USDC 与 CCTP 在 [第 23 章 稳定币](../../protocols/23-stablecoins/)；预测市场的结算在 [第 25 章](../../protocols/25-prediction-markets/)；桥被盗与预言机操纵的逐案复盘在 [第 29 章](../../protocols/29-security-lessons/)。
+
+</Box>
+
+<Box kind="asof" date="2026-12" source="见各节时效框与来源">
+
+跨链这一块 2026 年变化很大：Chainlink CCIP 2026-09 换成 2.0 架构，Pyth 2026-08 关掉了自己的应用链 Pythnet，Switchboard 2026-09 停止运营，Circle 2026-12 停用 CCTP V1，L2BEAT 2026-11 改名 ETHBEAT、原来的“Bridges”栏目被新的 Interop 栏目取代；2026-04 Kelp DAO 因“只有一个验证者”的配置被盗约 2.9 亿美元。本章一律以 2026-12-21 前后的数据为准。
+
+</Box>
+
+## 前置知识
+
+- [第 3.6 节](../../foundations/03-hashes-merkle/06-merkle-tree/)：Merkle 树与 Merkle 证明。
+- [第 9.4 节](../../foundations/09-consensus-theory/04-quorum/)：法定人数与“超过 2/3”。
+- [第 13.8 节](../13-scaling-l2/08-user-view/)：L2 的存入、提款与官方桥。
+- [第 12.1 节](../12-mev-pbs/01-ordering-power/)：预言机报价更新与“尾随”清算。

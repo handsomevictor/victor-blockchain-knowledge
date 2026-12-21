@@ -1,0 +1,220 @@
+---
+title: 17.2　资产怎么“过去”：四种跨链方式
+description: 币从来不会真的从一条链“飞”到另一条链：跨链永远是一边减少、一边增加，中间靠一条被证明过的消息连起来。按“哪边减、哪边加”分四种：锁定-铸造（A 链锁住真币，B 链铸出包装币，如 WBTC、各种 bridged 资产）、销毁-铸造（发行方在两边都能原生发行，如 Circle 的 CCTP、LayerZero 的 OFT、Wormhole 的 NTT）、流动性池（两边各一个池子，如 Stargate）、意图与求解者（求解者先用自己的钱在 B 链付给你、事后再结算，如 Across、deBridge、Relay）。每种方式出事时，亏钱的人不一样。
+sidebar:
+  label: 17.2　资产怎么过去
+  order: 2
+---
+import Box from "~/components/Box.astro";
+import Reveal from "~/components/Reveal.astro";
+import Flow from "~/components/diagram/Flow.astro";
+import Widget from "~/components/Widget.astro";
+import BridgeSim from "~/widgets/bridgesim/BridgeSim.svelte";
+
+## 币不会飞
+
+你在桥的页面上把 100 USDC 从 Arbitrum“转”到 Solana。Arbitrum 上的那 100 USDC 并没有离开 Arbitrum，Solana 也不可能凭空收到 Arbitrum 的币：两条链是两本互不相干的账本。
+
+真正发生的是：**A 链的账本上，你的 100 被“拿走”（锁住、销毁或交给别人）；B 链的账本上，你多了 100（铸出来或别人付给你）**。中间靠一条消息连起来：“A 链上确实拿走了 100”，而这条消息凭什么可信，就是 17.1 节的四种验证方式。
+
+按“A 链怎么减、B 链怎么加”，跨链方式分四种。
+
+## ① 锁定-铸造：包装币
+
+<Flow
+  width={500} height={330}
+  caption="锁定-铸造。A 链的桥合约锁住真币；验证者确认后，B 链的桥合约铸出等量的“包装币”。反方向：在 B 链销毁包装币，A 链桥合约放出真币。真币始终在 A 链的桥合约里。"
+  nodes={[
+    { id: "u", x: 0, y: 0, w: 220, label: "你在 A 链的 X", tone: "def" },
+    { id: "lock", x: 0, y: 130, w: 220, label: "A 链桥合约", sub: "锁住真币", tone: "warn" },
+    { id: "v", x: 280, y: 130, w: 220, label: "验证者", sub: "确认“确实锁了”", tone: "accent" },
+    { id: "mint", x: 280, y: 260, w: 220, label: "B 链桥合约", sub: "铸出包装币 wX" },
+    { id: "w", x: 0, y: 260, w: 220, label: "你在 B 链的 wX", sub: "一张提货单", tone: "def" },
+  ]}
+  edges={[
+    { from: "u", to: "lock", label: "存入" },
+    { from: "lock", to: "v", label: "消息" },
+    { from: "v", to: "mint", label: "签名" },
+    { from: "mint", to: "w", label: "铸造" },
+  ]}
+/>
+
+你在 B 链拿到的 **包装币**（wrapped token）本质上是一张**提货单**：“凭此单可以到 A 链桥合约取回 1 枚 X”。它值不值钱，完全取决于桥合约里的真币还在不在。
+
+- 例子：以太坊上的 **WBTC**（真比特币由托管方保管，以太坊上铸出 WBTC）；L2 官方桥带过去的 “USDC.e”（[13.8 节](../../13-scaling-l2/08-user-view/)）；Wormhole 的老代币桥（原 Token Bridge，Portal 前端背后的那座桥，现在文档叫 WTT）铸出的各种 “Wormhole 版” 代币。
+- **风险**：桥合约里堆着所有人锁进去的真币，是一个巨大的“蜜罐”。一旦验证者被攻破、伪造出“锁了”的消息，B 链就会铸出没有支撑的包装币，攻击者再拿它去 A 链把真币赎走。**损失落在所有包装币持有人身上**：包装币会脱锚（17.4 节）。
+- **碎片化**：同一个 X 经过三座不同的桥，会在 B 链上变成三种互不通用的包装币。它们名字相近，背后的风险却完全不同。
+
+<Box kind="asof" date="2026-12" source="Blockworks（BitGo WBTC 托管变更，2024-08）；The Block（WBTC 宣布迁移到 CCIP，2026-08-04）；本书读取以太坊公共节点上 WBTC 与 cbBTC 合约的 totalSupply（2026-12-21）">
+
+- **WBTC**：2024-08 起由 BitGo 与 BiT Global（与孙宇晨相关）联合托管，曾引发争议；Coinbase 随后以“不符合上市标准”为由下架了 WBTC。WBTC 已宣布把跨链转移迁移到 Chainlink CCIP（2026-08-04），截至 2026-12 未见完成公告。以太坊上约 **11.7 万枚**。
+- **cbBTC**（Coinbase 托管发行）：以太坊约 5.6 万枚、Base 约 5.0 万枚。
+
+两者都是“托管型”包装币：你信任的是托管人，而不是任何链上的验证。
+
+</Box>
+
+## ② 销毁-铸造：两边都是原生币
+
+如果代币的发行方本来就能在每条链上铸币，就不需要锁仓：**A 链销毁，B 链重新铸造**。
+
+<Flow
+  width={500} height={330}
+  caption="销毁-铸造（以 Circle 的 CCTP 为例）。你在 A 链把 USDC 交给 Circle 的合约销毁；Circle 的证明服务看到后签发证明；任何人把证明提交到 B 链，B 链合约给你铸出原生 USDC。没有锁仓，也就没有包装币。"
+  nodes={[
+    { id: "u", x: 0, y: 0, w: 220, label: "你在 A 链的 USDC", tone: "def" },
+    { id: "burn", x: 0, y: 130, w: 220, label: "A 链发行方合约", sub: "销毁", tone: "warn" },
+    { id: "att", x: 280, y: 130, w: 220, label: "发行方证明服务", sub: "签发“确已销毁”", tone: "accent" },
+    { id: "mint", x: 280, y: 260, w: 220, label: "B 链发行方合约", sub: "验证证明、铸造" },
+    { id: "w", x: 0, y: 260, w: 220, label: "你在 B 链的 USDC", sub: "原生发行", tone: "def" },
+  ]}
+  edges={[
+    { from: "u", to: "burn", label: "销毁" },
+    { from: "burn", to: "att", label: "事件" },
+    { from: "att", to: "mint", label: "证明" },
+    { from: "mint", to: "w", label: "铸造" },
+  ]}
+/>
+
+- **CCTP**（Cross-Chain Transfer Protocol，Circle 的跨链转账协议）：USDC 的官方跨链方式。你拿到的是 B 链上的原生 USDC，和 Circle 直接发行的一模一样。
+- **OFT**（LayerZero 的“全链同质化代币”标准）和 **NTT**（Wormhole 的“原生代币转移”框架）：让任何代币发行方把自己的币部署到多条链上，用消息协议传递“这边销毁了多少”。也可以选“一条主链锁定、其他链销毁-铸造”的混合模式。
+- **风险**：不再有一个装满真币的蜜罐，但**铸币权**变成了要害。如果证明被伪造，B 链会铸出和真币一模一样的币：整个币种被超发，所有链上的持有人一起被稀释（或者发行方自掏腰包补上）。对 CCTP 来说，你信任的是 Circle 本身，而你持有 USDC 时本来就在信任它（它可以冻结地址，[第 23 章](../../../protocols/23-stablecoins/)）。
+
+<Box kind="asof" date="2026-12" source="Circle 新闻稿（CCTP V2 发布，2025-03-11）；Circle 开发者文档“Fast Transfer Allowance”“Supported chains and domains”“Migration from V1 to V2”；ETHBEAT CCTP v2 页面">
+
+- **CCTP V2**（2025-03-11 发布）有两档：**标准转账**等源链“硬最终性”后才签发证明（以太坊上约十几分钟）；**快速转账**在源链“软确认”后几秒就签发，由 Circle 先用一笔全局“快速转账额度”垫着风险，另收一点费用。
+- 官方列出 31 条链 + Noble，共 32 个“域”（domain）。**CCTP V1 已于 2026-12-01 在除 Noble 外的所有链上停用**。
+- ETHBEAT 指出：签发证明的门槛是 2/2，两把都由 Circle 控制；V2 合约可以被无延迟升级。
+
+</Box>
+
+## ③ 流动性池：两边各放一池钱
+
+不锁、不铸：**A 链和 B 链各有一个装着原生币的池子**。你把钱存进 A 池，消息传到 B 链，B 池付给你。
+
+<Flow
+  width={500} height={320}
+  caption="流动性池模式。钱存进 A 池，B 池付出等量（减手续费）。两个池子的钱都来自流动性提供者（LP），他们赚手续费。注意中间仍然要靠一条消息，所以仍然依赖某种验证方式。"
+  nodes={[
+    { id: "u", x: 0, y: 0, w: 220, label: "你在 A 链的 X", tone: "def" },
+    { id: "pa", x: 0, y: 130, w: 220, label: "A 池（LP 的钱）", sub: "收进你的钱" },
+    { id: "msg", x: 280, y: 130, w: 220, label: "消息协议", sub: "“A 池收到了”", tone: "accent" },
+    { id: "pb", x: 280, y: 250, w: 220, label: "B 池（LP 的钱）", sub: "付出原生币" },
+    { id: "w", x: 0, y: 250, w: 220, label: "你在 B 链的 X", sub: "原生币", tone: "def" },
+  ]}
+  edges={[
+    { from: "u", to: "pa", label: "存入" },
+    { from: "pa", to: "msg" },
+    { from: "msg", to: "pb" },
+    { from: "pb", to: "w", label: "付款" },
+  ]}
+/>
+
+- 例子：**Stargate**。2025-08 LayerZero 以约 1.1–1.2 亿美元（ZRO 支付，各家报道的数字不一）收购了它，STG 换 ZRO 的窗口 2026-12-15 关闭；现在的 V2 把各链的池子统一调配，并提供“拼车”（批量、便宜）和“出租车”（单笔、即时）两种投递方式。
+- **好处**：你拿到的是 B 链的原生币，没有包装币脱锚的问题。
+- **风险**：消息被伪造时，B 池会照单付钱，**亏的是 LP**。另外池子会被单向流动抽干（大家都往同一个方向跨），这时要么等，要么付更高的费用，协议用费率鼓励反向流动来“再平衡”。
+
+## ④ 意图与求解者：先垫付，后结算
+
+前三种都是“协议替你搬钱”。意图（intent）模式换了思路：**你只说出想要的结果**（“在 B 链给我 99.9 USDC”），由专业的**求解者**（solver，也叫中继者、做市商）用**自己的钱**在 B 链先付给你，再去 A 链领回你存的钱。这就是 [13.3 节](../../13-scaling-l2/03-optimistic/)说的“第三方桥垫资”。
+
+<Flow
+  width={500} height={420}
+  caption="意图模式。① 你把钱存进 A 链的托管合约并写明要求；② 求解者在 B 链用自己的钱付给你（几秒）；③ 结算层核实“确实付了”（几分钟到几小时）；④ 托管合约把钱付给求解者。你只在 ①② 之间承担风险。"
+  nodes={[
+    { id: "u", x: 0, y: 0, w: 220, label: "你", sub: "“B 链给我 99.9”", tone: "def" },
+    { id: "esc", x: 0, y: 120, w: 220, label: "A 链托管合约", sub: "① 存入、限时" },
+    { id: "sol", x: 280, y: 0, w: 220, label: "求解者", sub: "有现成库存", tone: "accent" },
+    { id: "out", x: 280, y: 120, w: 220, label: "你在 B 链收到", sub: "② 几秒到账", tone: "def" },
+    { id: "set", x: 140, y: 250, w: 220, label: "结算层", sub: "③ 核实已付款" },
+    { id: "pay", x: 140, y: 360, w: 220, label: "托管合约还款", sub: "④ 付给求解者" },
+  ]}
+  edges={[
+    { from: "u", to: "esc" },
+    { from: "sol", to: "out", label: "垫付" },
+    { from: "out", to: "set" },
+    { from: "esc", to: "set" },
+    { from: "set", to: "pay" },
+  ]}
+/>
+
+各家“结算层”不同，你信任的东西也不同：
+
+<Box kind="asof" date="2026-12" source="ETHBEAT Interop 各协议页（Across、deBridge、Relay，2026-12-21 读取）；本书读取以太坊公共节点上 Across HubPool 合约的 liveness 与 bondAmount（2026-12-21）；Relay 文档“How it works”；EIP-7683">
+
+- **Across**：中继者垫付；之后由白名单提议者把一批“谁垫了多少”汇总提交到以太坊上的 HubPool，押保证金，**挑战期内没人反对就按此还款**；有争议才交给 UMA 投票（乐观验证）。挑战期：本书链上读到 **1,800 秒（30 分钟）**，2025-11-03 起生效；此前依次是 2 小时 → 1.5 小时 → 1 小时，由 Across 多签可调。2026-08 升级到 V5。ETHBEAT 提示：托管资金的合约（SpokePool）可以被 Across 的 3/5 多签**无延迟升级**（另有一条经乐观治理、2 天挑战期的升级路径）；V5 新增的 Gateway 合约也可被另一个 3/5 多签无延迟升级，它一旦被攻破，用户和中继者给它的长期授权都有风险。
+- **deBridge DLN**：求解者（taker）在 B 链付款，然后通过 deBridge 的消息网络（以太坊上需 12 个验证者中 8 个签名）解锁 A 链托管的钱。
+- **Relay**：求解者在 B 链付款，Relay 自己的系统确认后给求解者记账。ETHBEAT 指出，合约层面**一个“分配者”签名就能转走托管资金**，托管合约的所有者是一个普通外部账户，可以随时更换分配者：你实际信任的是 Relay 这家运营方。
+- 标准化：跨链意图的接口标准 ERC-7683 仍是草案。
+
+</Box>
+
+意图模式的好处是**快**（几秒）且对你来说风险窗口很短：如果没人接单，过了期限钱退回给你。慢吞吞的结算风险由求解者承担，他们用资本和判断换手续费。代价是：你的钱在托管合约里的那几秒到几分钟，你信任托管合约和它的管理员。
+
+## 亲手试一试
+
+<Widget title="跨链方式模拟器" desc="选一种跨链方式和一个场景，一步步看两条链上每一方的余额怎么变；最后一步告诉你出事时谁亏钱。“已有规模”在不同模式下含义不同（见输入框标签）。">
+  <BridgeSim client:visible />
+</Widget>
+
+试试这几个：
+
+1. **锁定-铸造 → 签名者被攻破**：伪造 500 之后，B 链上多出 500 枚没有支撑的包装币；攻击者把它们赎回成真币后，诚实持有人的 1,100 枚包装币只剩 600 枚真币支撑，每枚约值 0.545。把伪造金额改成 5000，桥被彻底掏空，但“无支撑的凭证”仍然正好是 5000。
+2. **销毁-铸造 → 证明密钥被盗**：没有包装币可以脱锚，但两条链的总供应量从 2,100 变成 2,600，而发行方的储备还是 2,100。
+3. **流动性池 → 伪造消息**：你手里的币不受影响，B 池的 LP 承担全部损失。
+4. **意图 → 垫付后结算失败**：你已经到账，亏的是求解者。
+
+## 四种方式对比
+
+| 方式 | 你在 B 链拿到的 | 出事时谁亏 | 速度 |
+|---|---|---|---|
+| 锁定-铸造 | 包装币（提货单） | 所有包装币持有人 | 看验证方式，分钟到一周 |
+| 销毁-铸造 | 原生币 | 发行方或该币全体持有人 | 秒到几十分钟 |
+| 流动性池 | 原生币 | 流动性提供者 | 分钟级 |
+| 意图 / 求解者 | 原生币 | 主要是求解者 | 秒级 |
+
+<Box kind="pitfall" title="意图桥和流动性池也离不开“消息”">
+
+很多人以为“只有锁定-铸造的桥才怕验证者被攻破”。其实流动性池要靠消息告诉 B 池“A 池收到了钱”，意图模式要靠结算层告诉托管合约“求解者付过了”。它们只是把“出事时谁亏”从你身上挪到了 LP 或求解者身上，验证这一环一样要看清楚。
+
+</Box>
+
+## 自测
+
+**1.** 你在 B 链持有 1,000 枚某桥的包装 ETH。这座桥的 A 链合约锁着 5 万 ETH，对应 B 链上流通的 5 万枚包装币。攻击者伪造消息铸出 2 万枚，并赎走了 2 万枚真 ETH。如果损失按比例分摊，你的 1,000 枚还值多少 ETH？
+
+<Reveal>
+
+诚实的包装币仍是 5 万枚，背后的真 ETH 只剩 $50{,}000 - 20{,}000 = 30{,}000$，每枚值 $30{,}000 / 50{,}000 = 0.6$ ETH，你的 1,000 枚约值 600 ETH。现实中更糟：通常是“先赎先得”，先跑的人拿全额，最后的人可能一分拿不回。
+
+</Reveal>
+
+**2.** 同样从以太坊跨 USDC 到 Base，走 CCTP 和走某个锁定-铸造桥，你拿到的东西有什么不同？各自在信任谁？
+
+<Reveal>
+
+CCTP：以太坊上的 USDC 被销毁，Base 上由 Circle 的合约铸出原生 USDC，和 Circle 直接发行的一样；你信任的是 Circle（证明服务、合约升级权），而持有 USDC 本来就在信任它。锁定-铸造桥：你拿到的是该桥铸的包装 USDC，它的价值取决于以太坊上那座桥合约里的 USDC 还在不在；你在信任 Circle 之外，又多信任了这座桥的验证者和管理员。
+
+</Reveal>
+
+**3.** 为什么意图模式能做到“几秒到账”，而以太坊官方桥从 L2 提回 L1 要等约一周？两者的风险由谁承担？
+
+<Reveal>
+
+官方桥要等 L1 确认 L2 的状态根不会被推翻（挑战期），这个等待由你承担。意图模式里，求解者看到你在 A 链存了钱（自己判断这笔存款可靠），就立即在 B 链用自己的钱付给你；慢的结算（核实、挑战期）在事后进行，等待和结算出错的风险由求解者承担，你为此付一点手续费。
+
+</Reveal>
+
+<Box kind="summary">
+
+跨链从来不是币在飞，而是一边减少、一边增加，中间靠一条被证明过的消息：锁定-铸造在 A 链锁真币、B 链铸包装币（提货单，出事时所有持有人一起亏，例：WBTC、bridged 代币）；销毁-铸造让发行方两边原生发行（CCTP、OFT、NTT，出事时整个币种被超发）；流动性池两边各放一池钱（Stargate，出事时 LP 亏）；意图模式由求解者先垫付、事后结算（Across、deBridge、Relay，你几秒到账，结算风险归求解者）；四种方式都离不开验证消息这一环。
+
+</Box>
+
+## 来源与延伸阅读
+
+- Circle 开发者文档，CCTP 快速转账额度与 V1→V2 迁移：[developers.circle.com/cctp/concepts/fast-transfer-allowance](https://developers.circle.com/cctp/concepts/fast-transfer-allowance)、[developers.circle.com/cctp/migration-from-v1-to-v2](https://developers.circle.com/cctp/migration-from-v1-to-v2)
+- LayerZero 文档，OFT 标准：[docs.layerzero.network/v2/concepts/applications/oft-standard](https://docs.layerzero.network/v2/concepts/applications/oft-standard)；Wormhole 文档，NTT 概览：[wormhole.com/docs/products/token-transfers/native-token-transfers/overview](https://wormhole.com/docs/products/token-transfers/native-token-transfers/overview/)
+- ETHBEAT，意图桥与“锁定-铸造 / 销毁-铸造 / 不铸造”分类：[ethbeat.org/interop/intent-bridges](https://ethbeat.org/interop/intent-bridges)、[ethbeat.org/interop/lock-and-mint](https://ethbeat.org/interop/lock-and-mint)
+- EIP-7683，跨链意图标准（草案）：[eips.ethereum.org/EIPS/eip-7683](https://eips.ethereum.org/EIPS/eip-7683)
+- Blockworks，BitGo 的 WBTC 托管变更（2024-08）：[blockworks.co/news/bitgo-wbtc-custodial-changes](https://blockworks.co/news/bitgo-wbtc-custodial-changes)

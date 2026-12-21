@@ -1,0 +1,196 @@
+---
+title: 17.4　桥为什么老被盗
+description: 跨链桥是加密世界最大的被盗来源之一：DeFiLlama 记录的桥类被盗合计约 37 亿美元，被盗金额排行前十里有五个是桥。原因有三：大额资产集中在一个合约里、验证逻辑横跨几条链又很复杂、签名钥匙由少数人在线保管。失败方式分两大类：钥匙被拿到（Ronin 5/9 里一家自有 4 把、还能替 Axie DAO 签第 5 把、Harmony 2/5、Multichain、Kelp 的 1-of-1）和验证逻辑有漏洞（Wormhole 签名检查被绕过、Nomad 初始化错误让任何消息都“有效”、BNB 跨链桥 Merkle 证明被伪造）。桥出事后，包装币会立刻脱锚。本节附多签门槛安全计算器，详细复盘留到第 29 章。
+sidebar:
+  label: 17.4　桥为什么老被盗
+  order: 4
+---
+import Box from "~/components/Box.astro";
+import Reveal from "~/components/Reveal.astro";
+import Flow from "~/components/diagram/Flow.astro";
+import Widget from "~/components/Widget.astro";
+import MultisigCalc from "~/widgets/multisig/MultisigCalc.svelte";
+
+## 三个结构性原因
+
+<Flow
+  width={500} height={320}
+  caption="桥为什么是黑客最爱的目标：钱多（锁仓或池子集中了大量资金）、门窄（只要骗过验证这一关）、门不结实（验证代码复杂、钥匙在线）。三者叠加，一次得手就是上亿美元。"
+  nodes={[
+    { id: "a", x: 0, y: 0, w: 150, label: "① 钱集中", sub: "一个合约锁着几亿", tone: "warn" },
+    { id: "b", x: 175, y: 0, w: 150, label: "② 验证复杂", sub: "跨几条链几种签名", tone: "warn" },
+    { id: "c", x: 350, y: 0, w: 150, label: "③ 钥匙在线", sub: "少数人在服务器上签", tone: "warn" },
+    { id: "g", x: 110, y: 130, w: 280, label: "攻击者只需骗过验证一次", sub: "伪造一条“A 链锁了”的消息", tone: "accent" },
+    { id: "r", x: 110, y: 250, w: 280, label: "铸出无支撑的币或掏空池子", sub: "包装币脱锚", tone: "muted", h: 60 },
+  ]}
+  edges={[
+    { from: "a", to: "g" },
+    { from: "b", to: "g" },
+    { from: "c", to: "g" },
+    { from: "g", to: "r" },
+  ]}
+/>
+
+1. **钱集中**：锁定-铸造桥的合约里锁着所有人的真币（17.2 节）。一条链上的大部分 ETH、USDC 可能都押在一两座桥里。
+2. **验证复杂**：桥要在 B 链上检查“A 链发生了什么”。两条链的签名算法、数据格式、最终性都不同，验证代码又长又少有人审计到每一行。一个小疏忽就足以伪造消息。
+3. **钥匙在线**：外部验证的签名者要 7×24 小时自动签名，钥匙就得放在联网的服务器上。签名者往往是少数几家机构，甚至同一家公司的几台机器。
+
+另外，几乎所有桥的合约都能升级，**升级本身也会引入漏洞**（下面的 Nomad、Ronin 2024 都是升级后出的事）。
+
+## 第一类：钥匙被拿到
+
+<Box kind="asof" date="2026-12" source="The Block（Ronin，2022-03）；The Block、Harmony 博客（2022-06）；Blockworks、Bloomberg（Multichain，2023-07）；CoinDesk、The Block（Kelp，2026-04）；DeFiLlama 被盗记录">
+
+| 事件 | 门槛 | 怎么被攻破 | 损失（当时美元） |
+|---|---|---|---|
+| Ronin 2022-03 | 5/9 | Sky Mavis 一家握 4 把；它还能替 Axie DAO 签第 5 把（临时授权忘了撤销）；员工被钓鱼 | 约 6.24 亿（17.36 万 ETH + 2,550 万 USDC） |
+| Harmony 2022-06 | 2/5 | 两把钥匙被盗 | 约 1 亿 |
+| Multichain 2023-07 | MPC 门限签名 | CEO 2023-05 被警方带走，服务器和助记词由他一人掌控；之后资金异常流出 | 约 1.26 亿 |
+| Kelp DAO 2026-04 | 1-of-1 验证者 | 唯一的 DVN 读取数据的 RPC 节点被污染，签了一条伪造消息（17.3 节） | 约 2.9 亿 |
+
+</Box>
+
+Ronin 的教训最典型：**9 个验证者看起来很分散，实际上一家公司就能凑够 5 把**。而且被盗 6 天后才有人发现：一个用户想提 5,000 ETH 提不出来。
+
+## 第二类：验证逻辑有漏洞
+
+这类事件里，**钥匙一把都没丢**，是验证的代码让一条假消息通过了。
+
+- **Wormhole 2022-02（约 3.26 亿美元）**：Solana 一侧的程序要先确认“守护者签名已被验证过”，它通过读取一个系统账户来确认，但用了一个已被弃用、**不检查这个账户是不是真的系统账户**的函数。攻击者传进一个自己伪造的账户，假装签名验证已通过，凭空铸出 12 万枚 wETH。背后的 Jump Crypto 随后补足了 12 万 ETH。
+- **Nomad 2022-08（约 1.9 亿美元）**：一次升级把“可信的 Merkle 根”初始化成了 0，而 0 恰好是“未知消息”的默认值。结果**任何消息都被当成已证明**。第一个攻击者得手后，几百个地址照抄他的交易、只换成自己的地址，形成一场“复制粘贴式”的哄抢。
+- **BNB Chain 跨链桥 2022-10（约 5.7 亿美元）**：验证 Merkle 证明（IAVL 树）的代码有缺陷，攻击者伪造证明铸出 200 万枚 BNB。验证者随后暂停整条链，大部分资金没能转走（[16.2 节](../../16-other-chains/02-bnb-chain/)）。
+- **Liquid 2026-09（约 3.2 亿美元）**：11-of-15 的多签没被攻破，但侧链软件的 bug 让攻击者铸出约 4,000 枚无支撑的 L-BTC，再经一个赎回通道换走真比特币（[16.7 节](../../16-other-chains/07-bitcoin-ecosystem/)）。
+
+<Box kind="intuition" title="两类失败，一个共同点">
+
+不管是钥匙被盗还是代码有漏洞，最后一步都一样：**目标链相信了一条假消息**。17.1 节的“证明”这一环，要么证明者本身被攻破（钥匙），要么检查证明的人被骗了（代码）。这些案件的完整复盘（攻击步骤、资金去向、事后处理）见 [第 29 章](../../../protocols/29-security-lessons/)。
+
+</Box>
+
+## 一共被盗了多少
+
+<Box kind="asof" date="2026-12-21" source="本书统计：DeFiLlama 公开接口 api.llama.fi/hacks（2026-12-21 19:37 UTC 读取，共 1,434 条记录），筛选“bridgeHack = true”的 112 条，按事件日期的年份汇总，金额为 DeFiLlama 记录的事发时美元价值；实时入口 defillama.com/hacks。Chainalysis 博客（2022-08-02）；Rekt 排行榜（2026-12-21）">
+
+| 年份 | 桥类事件数 | 桥类被盗 | 占当年全部被盗 |
+|---|---|---|---|
+| 2021 | 12 | 6.6 亿 | 23% |
+| 2022 | 14 | 19.1 亿 | 52% |
+| 2023 | 7 | 3.0 亿 | 18% |
+| 2024 | 7 | 0.37 亿 | 2% |
+| 2025 | 11 | 0.38 亿 | 1% |
+| 2026（至 12-21） | 61 | 7.9 亿 | 9% |
+
+- 合计 112 起、约 **37.3 亿美元**。
+- Chainalysis 当时统计：2022 年前 7 个月被盗的加密资产里约 **69%** 来自跨链桥。
+- Rekt 的单次被盗金额排行前十里有 **5 个是桥**：Ronin、Poly Network（2021，资金几乎全部归还）、BNB 跨链桥、Wormhole、Liquid。
+
+</Box>
+
+读这张表要注意几点：
+
+- **2024–2025 年桥类损失骤降**，2026 年又因 Kelp 和 Liquid 两起大案回升。
+- 2026 年的事件数多，是因为 DeFiLlama 把很多几百万美元的小案也标成了桥类，个别事件还被重复记录。
+- 2026 年全部被盗金额高，主要是一起与桥无关的中心化交易所被盗（约 64 亿美元）。
+- “占比”取决于分母，所以只看数量级：**在 2021–2022 年，桥是最大的单一被盗来源**。
+
+## 算一算：多签门槛有多安全
+
+外部验证的桥就是一个 m-of-n 多签。假设每把钥匙在一年里被攻破的概率是 $p$，而且**各把钥匙相互独立**，那么攻击者凑够 $m$ 把的概率是二项分布的尾概率：
+
+$$
+P(\text{被攻破}) = \sum_{i=m}^{n} \binom{n}{i} p^i (1-p)^{n-i}
+$$
+
+它在说：从 $n$ 把里恰好有 $i$ 把被攻破的所有情况，把 $i \ge m$ 的那些加起来。例如 $n = 4$、$m = 3$、$p = 10\%$：
+
+$$
+\begin{aligned}
+&\binom{4}{3}(0.1)^3(0.9) + (0.1)^4 \\
+&= 0.0036 + 0.0001 = 0.0037
+\end{aligned}
+$$
+
+约 0.37%。
+
+门槛不是越高越好。如果每把钥匙离线的概率是 $q$，离线的达到 $n - m + 1$ 把时，剩下的不到 $m$ 把，桥就**卡住**了（这叫活性问题）。门槛越高越难被攻破，也越容易卡住。
+
+<Widget title="多签门槛安全计算器" desc="选一个预设或自己填 n、m；p、q 是假设的概率，用来比较不同设计，不是对真实桥的风险估计。“同一运营者控制几把”打开后，这几把钥匙要么一起出事、要么都没事。">
+  <MultisigCalc client:visible />
+</Widget>
+
+试试这几件事：
+
+1. **Ronin 预设**（5/9，一家控制 5 把，p = 1%）：攻破概率约 1%，和“攻破一家公司”一样；把“同一运营者控制几把”改成 1（独立），变成约 1.2×10⁻⁸。**独立假设一旦不成立，九个验证者的安全性就退化成一个。**
+2. **Harmony 预设**（2/5）：p = 1% 时攻破概率约 0.1%，比 Wormhole 13/19 高出许多个数量级。
+3. **Hyperliquid 旧桥一组**（3/4）：签名者很少，门槛占比高；把 q 调到 10%，看卡住的概率怎么变。
+4. 把 n 固定为 9、拖动 m：下方图里红线（被攻破）下降，蓝线（卡住）上升。
+
+<Box kind="pitfall" title="“独立”几乎从不成立">
+
+真实世界里钥匙会一起出事：同一家公司的几台服务器、同一个云服务商、同一套签名软件（一个 bug 影响所有人，Liquid 就是这样）、同一个国家的监管压力。计算器里的“同一运营者控制几把”只是最简单的一种相关性。看一座桥时，**先问这些钥匙背后有几家真正独立的机构**，再看数字。
+
+</Box>
+
+## 桥出事，包装币就脱锚
+
+17.2 节说过，包装币是一张提货单。桥被掏空后：
+
+- 提货单失去支撑，市场价格立刻下跌。先跑的人能按原价换走剩下的真币，后跑的人只能折价卖或拿不回。
+- 同一个币可能有好几种包装版本，**只有出事那座桥的版本**会脱锚。例如 2026-04 Kelp 事件后，据 CoinDesk 报道，分布在约 20 条链上的跨链版 rsETH 一度被困、无法正常赎回。
+- 依赖这些包装币的借贷协议会出现坏账：包装币被当作抵押品，价值骤降，清算来不及。
+
+## 自测
+
+**1.** 一座桥有 9 个验证者、门槛 5。如果其中 4 个由同一家公司运营，攻击者最少要攻破几个“独立的一方”？如果这家公司还能替第 5 个验证者签名呢？
+
+<Reveal>
+
+前者：攻破这家公司拿到 4 把，再攻破另外 1 个独立验证者，共 2 方。后者：只要攻破这家公司 1 方就能凑够 5 把，这正是 Ronin 2022 的情况。
+
+</Reveal>
+
+**2.** 用二项分布算：4 个签名者、门槛 3、每个被攻破的概率 10%（相互独立），攻破的概率是多少？如果门槛降到 2 呢？
+
+<Reveal>
+
+门槛 3：
+
+$$
+\begin{aligned}
+&\binom{4}{3}(0.1)^3(0.9) + (0.1)^4 \\
+&= 0.0036 + 0.0001 = 0.0037
+\end{aligned}
+$$
+
+约 0.37%。门槛 2：再加上恰好 2 把的情况
+
+$$
+\binom{4}{2}(0.1)^2(0.9)^2 = 6 \times 0.01 \times 0.81 = 0.0486
+$$
+
+合计 $0.0037 + 0.0486 = 0.0523$，约 5.2%，高了十几倍。
+
+</Reveal>
+
+**3.** Nomad 和 Ronin 都损失了上亿美元，但失败方式不同。分别属于哪一类？各自的防范重点是什么？
+
+<Reveal>
+
+Ronin 是“钥匙被拿到”：防范重点是钥匙真正分散在独立机构、及时撤销临时授权、监控异常提款。Nomad 是“验证逻辑有漏洞”（升级时把可信根初始化成 0，任何消息都被当作已证明）：防范重点是升级前的审计与测试、对“默认值”格外小心、给大额提款设限速和延迟，让异常在被掏空前被发现。
+
+</Reveal>
+
+<Box kind="summary">
+
+桥老被盗是因为钱集中、验证复杂、钥匙在线：失败分两类，钥匙被拿到（Ronin 5/9 实际一家就够、Harmony 2/5、Multichain、Kelp 1-of-1）和验证逻辑有漏洞（Wormhole 签名检查被绕过、Nomad 初始化成 0、BNB 跨链桥伪造 Merkle 证明、Liquid 软件 bug），最后都是目标链信了一条假消息；按 DeFiLlama 统计，桥类被盗合计约 37 亿美元，2022 年占全年被盗的一半；多签的安全性可以用二项分布估算，但“钥匙相互独立”几乎从不成立，门槛越高越难攻破也越容易卡住；桥出事后包装币立刻脱锚。
+
+</Box>
+
+## 来源与延伸阅读
+
+- DeFiLlama，被盗事件数据库（可按“Bridge”筛选）：[defillama.com/hacks](https://defillama.com/hacks)
+- Chainalysis，“Vulnerabilities in Cross-chain Bridge Protocols Emerge as Top Security Risk”（2022-08-02）：[chainalysis.com/blog/cross-chain-bridge-hacks-2022](https://www.chainalysis.com/blog/cross-chain-bridge-hacks-2022/)
+- The Block，Ronin 被盗约 6 亿美元（2022-03）：[theblock.co/post/139761](https://www.theblock.co/post/139761/axie-infinitys-ethereum-sidechain-ronin-hit-by-600-million-exploit)
+- Mandiant（Google Cloud），“Dissecting the Nomad Bridge Hack”：[cloud.google.com/blog/topics/threat-intelligence/dissecting-nomad-bridge-hack](https://cloud.google.com/blog/topics/threat-intelligence/dissecting-nomad-bridge-hack)
+- CertiK，“Wormhole Bridge Exploit Incident Analysis”：[certik.com/blog/wormhole-bridge-exploit-incident-analysis](https://www.certik.com/blog/wormhole-bridge-exploit-incident-analysis)
+- Rekt，被盗金额排行榜：[rekt.news/leaderboard](https://rekt.news/leaderboard/)

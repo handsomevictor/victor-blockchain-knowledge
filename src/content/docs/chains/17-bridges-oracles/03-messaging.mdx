@@ -1,0 +1,171 @@
+---
+title: 17.3　消息协议：跨链的“邮局”
+description: 跨链转币只是一种特殊的消息。消息协议让 A 链上的合约给 B 链上的合约“寄信”，B 链收到后执行任意操作：铸币、放款、投票、调用另一个合约。主要的协议有 LayerZero（每个应用自己选验证者网络 DVN）、Wormhole（19 个守护者 13 个签名）、Chainlink CCIP（2026-09 换成 2.0：默认委员会 + 可选的额外验证者）、Axelar（一条 PoS 链）、Hyperlane（可插拔的安全模块 ISM）、IBC（轻客户端）。比较它们只看三件事：谁来验证、门槛多高、谁能改这些设置。
+sidebar:
+  label: 17.3　消息协议
+  order: 3
+---
+import Box from "~/components/Box.astro";
+import Reveal from "~/components/Reveal.astro";
+import Flow from "~/components/diagram/Flow.astro";
+
+## 从“转币”到“寄信”
+
+17.2 节的四种跨链方式，中间都有一条消息：“A 链上锁了 100”“A 池收到了 100”。既然能传这种消息，为什么不能传任意内容？
+
+**消息协议**（messaging protocol，也叫互操作协议）就是做这件事的：A 链上的合约把一段数据交给协议，协议把它送到 B 链上指定的合约，那个合约收到后想做什么都行。这叫**通用消息传递**（general message passing）。
+
+<Flow
+  width={500} height={560}
+  caption="一条跨链消息的旅程。应用只和两端的“端点合约”打交道；中间的验证网络负责证明“这条消息确实在 A 链上发出了”，执行者负责把它投递到 B 链（谁都能当，通常由协议方运行、收一点费用）。"
+  nodes={[
+    { id: "appA", x: 130, y: 0, w: 240, label: "A 链上的应用合约", sub: "“请让 B 链执行 X”", tone: "def" },
+    { id: "epA", x: 130, y: 100, w: 240, label: "A 链端点合约", sub: "记下消息、发出事件" },
+    { id: "ver", x: 130, y: 200, w: 240, label: "验证网络", sub: "签名 / 轻客户端 / ZK", tone: "accent" },
+    { id: "epB", x: 130, y: 300, w: 240, label: "B 链端点合约", sub: "检查证明是否达标" },
+    { id: "exe", x: 130, y: 400, w: 240, label: "执行者", sub: "付 gas、触发投递", tone: "muted" },
+    { id: "appB", x: 130, y: 500, w: 240, label: "B 链上的应用合约", sub: "执行 X", tone: "def", h: 50 },
+  ]}
+  edges={[
+    { from: "appA", to: "epA" },
+    { from: "epA", to: "ver", label: "观察" },
+    { from: "ver", to: "epB", label: "证明" },
+    { from: "epB", to: "exe" },
+    { from: "exe", to: "appB", label: "调用" },
+  ]}
+/>
+
+通用消息能做的事，例如：
+
+- **跨链转币**：消息内容是“给某地址铸 100”（OFT、NTT、CCTP 都是这样）。
+- **跨链治理**：在以太坊上投票通过，消息把决定送到各条 L2 上的合约执行。
+- **跨链借贷**：在 A 链存抵押品，消息告诉 B 链上的借贷合约“他有抵押”，在 B 链借出。
+- **一键跨链操作**：把钱跨过去的同时，在 B 链直接换成另一种币或存进某个协议。
+
+好处显而易见，风险也一样：**B 链上的合约会照着消息做事**。一条伪造的消息能做的，远不止“多铸一点币”。
+
+## 主要的消息协议
+
+下面这些协议几乎都属于 17.1 节的“外部验证”，区别在于**验证者是谁、门槛多高、能不能由应用自己选**。
+
+### LayerZero：每个应用自己选验证者
+
+LayerZero 把验证交给一种叫 **DVN**（Decentralized Verifier Network，去中心化验证网络）的角色。每个使用它的应用（叫 OApp）自己配置：哪几个 DVN 是**必须**签名的，另外从一组**可选** DVN 里至少要几个签名。全部满足，消息才算数。DVN 可以是 LayerZero Labs、Google Cloud、Nethermind 等机构运营的签名服务，也可以是别的桥。
+
+- 好处：灵活，应用可以按自己的风险偏好配置，比如“LayerZero Labs + 两家独立机构都要签”。
+- 坏处：**安全性取决于每个应用自己的配置**。同一个代币部署在 20 条链上，仅入站方向就有约 400 套配置，任何一套配错都可能被利用。
+
+<Box kind="asof" date="2026-12" source="LayerZero 文档“Security Stack (DVNs)”；ETHBEAT LayerZero OFT 页面；CoinDesk（2026-04-19、2026-04-20）；The Block（LayerZero 公开致歉，2026-05-08/09）">
+
+- **2026-04-18，Kelp DAO 的 rsETH 跨链合约被盗约 11.65 万枚 rsETH（约 2.9 亿美元）**。它的配置只有**一个** DVN（1-of-1），攻击者“污染”了这个验证者所依赖的内部 RPC 节点（它读取链上数据的入口），同时对外部的干净 RPC 节点发起 DDoS，逼验证者切换到被污染的节点，让它为一条伪造的消息签了名。LayerZero 初步归因于朝鲜 Lazarus 组织（原话是“很可能”）；Kelp 则说 1-of-1 正是 LayerZero 快速入门文档给的默认配置。事后 LayerZero Labs 的 DVN 不再为 1-of-1 配置签名，并于 2026-05-08 公开致歉。被盗资金里有约 30,766 ETH 当时在 Arbitrum 上，被 Arbitrum 安全委员会紧急冻结（[13.6 节](../../13-scaling-l2/06-sequencer-stages/)）。
+- 现在 LayerZero 文档明确写着：默认配置只是“占位符”，建议至少加一个非 LayerZero Labs 运营的必选 DVN。ETHBEAT 评价：实际上约 100% 的消息由“类似多签”的 DVN 验证。
+
+</Box>
+
+### Wormhole：19 个守护者
+
+Wormhole 有一组固定的 **19 个守护者**（Guardian），都是知名的节点运营机构。每个守护者都跑着所有支持链的节点，看到消息就签名；**19 个里有 13 个签名**（超过 2/3），这份签好名的消息（叫 VAA）在任何链上都有效。
+
+- 同一组守护者还掌握核心合约的升级权（同样 13/19）。
+- 2026 年新增“委托守护者集”（Wormhole 白皮书 0017）：在被委托的链上，先由其中 7 个守护者里的 5 个观察并确认，其余守护者据此再签，最终的 VAA 仍要 13/19。但其余守护者不再自己核对源链，所以在这些链上，伪造消息只需攻破或骗过 7 个委托守护者中的 5 个（白皮书原话：最终 VAA 的安全性受委托门槛限制）。本书读取以太坊上的配置合约（2026-12-21）：36 条链为 5/7（如 BNB Chain、Polygon、Avalanche、Arbitrum）；以太坊、Solana、Base、Optimism 仍由全部 19 个守护者直接观察。也就是说，**每条链的实际信任假设可能不同**。
+- 2025-08 起，用 NTT 的代币可以选择“守护者签名 + 以太坊共识的 ZK 证明，两者都要有”（17.1 节的①+④）。
+
+### Chainlink CCIP：默认委员会 + 可选的额外验证者
+
+CCIP（Cross-Chain Interoperability Protocol）由 Chainlink 的节点运营商验证。
+
+<Box kind="asof" date="2026-12" source="Chainlink 博客“Introducing CCIP 2.0”（2026-09-28）与“CCIP v1.6 is now live”（2025-05）；Chainlink 文档 CCIP 架构与主网目录（本书统计 2026-12-21）；ETHBEAT CCIP 页面">
+
+- **2026-09-28 上线 CCIP 2.0**：默认由一个 16 家独立节点运营商组成的“委员会”验证；机构还可以再加自己或第三方的验证者（CCV），规则是“委员会和指定的额外验证者都签了才执行”。ETHBEAT 读到 2.0 委员会通常是 **9/15**（各源链的签名者为 14–16 人，门槛 9）。旧版 v1.6 的线路仍在逐步迁移，两者并存。
+- **风险管理网络**（RMN）：现在主要是一个链上的“紧急停止”开关，发现异常可以暂停跨链。
+- 每种代币可以设置**限速**（每段时间最多跨多少），被盗时能限制损失。
+- 本书统计 CCIP 主网目录列出约 **69 条链**（2026-11-30 下架了 11 条使用量低的链）。Kelp DAO（被盗后，2026-05-05）和 WBTC（2026-08-04）都宣布迁移到 CCIP，截至 2026-12 未见完成公告。
+
+</Box>
+
+### Axelar：一条专门用来跨链的 PoS 链
+
+Axelar 自己是一条基于 Cosmos SDK 的 PoS 链。它的验证者对“某条链上发生了某事”投票，**按质押的平方根加权**（二次方投票，削弱大户的影响），过 60% 就算数，然后用门限签名在目标链上签出消息。
+
+<Box kind="asof" date="2026-12-21" source="本书读取 Axelar 公共 REST 节点（两家服务商交叉核对）的 staking 与 evm、multisig 模块参数；Axelar 文档“Security”；Axelar 博客（Circle 收购 Interop Labs，2025-12-15）">
+
+- 验证者上限 75 个，**当前绑定的只有 37 个**；跨链投票门槛 60%，签名门槛 60%。
+- 2025-12 Circle 宣布收购 Axelar 的开发公司 Interop Labs 的团队与知识产权，但**不包括** Axelar 网络和 AXL 代币；网络的开发交给另一家公司 Common Prefix。
+
+</Box>
+
+### Hyperlane：可插拔的安全模块
+
+Hyperlane 的特点是**任何人都能把它部署到任何链上**，不需要协议方许可。验证由目标链上的 **ISM**（Interchain Security Module，链间安全模块）决定：可以是一个多签、几种验证方式的组合、或者借用别的桥。应用不设置时，用一个默认的多签 ISM。和 LayerZero 一样，安全性要看每个应用的配置。
+
+### IBC：真正的轻客户端
+
+[16.4 节](../../16-other-chains/04-cosmos-modular/)提过，IBC 让两条链在对方链上各跑一个轻客户端，链上直接验证对方的区块头和 Merkle 证明（17.1 节的③）。把消息搬过去的“中继者”（relayer）谁都能当，**中继者没有任何权力**：它们只能搬运，伪造不了。
+
+2025-04 上线的 **IBC Eureka**（IBC v2）把这一套延伸到以太坊：以太坊上用 ZK 证明验证 Cosmos Hub 的区块头（④），Cosmos Hub 上验证以太坊的区块头。上线初期中继者由团队许可运行。
+
+## 一张对比表
+
+<Box kind="asof" date="2026-12" source="各协议官方文档；ETHBEAT Interop 各协议页（2026-12-21）；本书读取 Axelar 链参数">
+
+| 协议 | 谁来验证 | 门槛 | 谁能改设置 |
+|---|---|---|---|
+| LayerZero | 应用自选的 DVN | 应用自定（曾有 1-of-1） | 各应用的管理员 |
+| Wormhole | 19 个守护者 | 13/19；36 条委托链实际取决于 7 个委托守护者中的 5 个（其余守护者不再自己观察） | 守护者 13/19 |
+| CCIP 2.0 | 16 家运营商的委员会 + 可选验证者 | 通常 9/15（14–16 人） | Chainlink 控制的多签与时间锁 |
+| Axelar | PoS 验证者（37 个） | 60%（按质押平方根加权） | 链上治理 |
+| Hyperlane | 应用自选 ISM | 应用自定 | 各应用的管理员 |
+| IBC | 对方链的轻客户端 | 对方链共识（如 2/3） | 两条链各自治理 |
+
+</Box>
+
+这张表 4 列，最后一列最容易被忽略却往往最要命：**谁能改设置**。一个 13/19 的守护者集合，如果升级合约只需要一个 2/5 的多签，那么这座桥的真实门槛就是 2/5。2026 年的 Kelp 事件也是如此：协议支持多重验证，但应用的实际配置只有一个验证者。
+
+<Box kind="pitfall" title="“用了某某协议”不等于“有某某协议的安全性”">
+
+LayerZero、Hyperlane 这种可配置的协议，安全性是**每个应用自己的**。项目方说“我们用 LayerZero”，你要问的是“你配了几个 DVN、门槛多少、谁能改”。ETHBEAT 的 Interop 页面会把具体代币的配置列出来（17.8 节）。
+
+</Box>
+
+## 自测
+
+**1.** 某代币用 LayerZero 部署在 10 条链上，配置为“LayerZero Labs 必签 + 另外 3 个可选 DVN 中任意 1 个”。攻击者至少要攻破几家才能伪造一条消息？如果配置是 1-of-1 呢？
+
+<Reveal>
+
+前一种：至少 2 家（LayerZero Labs 加上 3 个可选 DVN 中的任意 1 个）。后一种：只要攻破 1 家，甚至不用偷钥匙，像 2026-04 Kelp 事件那样骗过它读取数据的 RPC 节点就够了。注意这是每条线路的配置，10 条链之间有很多条线路，最弱的那一条决定了整个代币的安全。
+
+</Reveal>
+
+**2.** 为什么说 IBC 的中继者“没有权力”，而 Wormhole 的守护者有？
+
+<Reveal>
+
+IBC 的目标链用轻客户端自己验证区块头和 Merkle 证明，中继者只是把数据搬过去；数据是假的，验证不会通过。所以中继者最多“不搬”（耽误时间），不能伪造。Wormhole 的目标链只检查“够不够 13 个守护者签名”，守护者签了什么链就信什么，所以 13 个守护者合谋（或被攻破）就能伪造任何消息。
+
+</Reveal>
+
+**3.** 一座桥的验证门槛是 13/19，但它的合约可以被一个 3/5 的多签立即升级。这座桥的真实安全门槛是多少？为什么？
+
+<Reveal>
+
+真实门槛是 3/5。升级权可以把验证逻辑整个换掉（例如改成“不检查签名”），所以攻击者只要拿下升级多签的 3 把钥匙，就不用管 19 个验证者了。评估桥时要取“验证门槛”和“升级门槛”中更弱的那个，并看升级有没有延迟（有延迟，用户才来得及撤离）。
+
+</Reveal>
+
+<Box kind="summary">
+
+消息协议把“跨链转币”推广成“A 链合约给 B 链合约寄信”，B 链照着消息执行任何操作，所以伪造一条消息的后果远不止多铸币；主流协议几乎都是外部验证：LayerZero 让每个应用自选 DVN（2026-04 Kelp 因 1-of-1 配置被盗约 2.9 亿美元），Wormhole 是 19 个守护者 13 个签名，CCIP 2.0 是 16 家运营商的委员会加可选验证者，Axelar 是 37 个验证者的 PoS 链，Hyperlane 让应用自选安全模块，IBC 用轻客户端、中继者无权伪造；比较时看谁来验证、门槛多高、谁能改设置，三者取最弱。
+
+</Box>
+
+## 来源与延伸阅读
+
+- LayerZero 文档，“Security Stack (DVNs)”：[docs.layerzero.network/v2/concepts/modular-security/security-stack-dvns](https://docs.layerzero.network/v2/concepts/modular-security/security-stack-dvns)
+- Wormhole 文档，“Guardians”与“Delegated Guardian Set”：[wormhole.com/docs/protocol/infrastructure/guardians](https://wormhole.com/docs/protocol/infrastructure/guardians/)、[wormhole.com/docs/reference/delegated-guardian-set](https://wormhole.com/docs/reference/delegated-guardian-set/)
+- Wormhole 白皮书 0017，“Delegated Guardian Sets”：[github.com/wormhole-foundation/wormhole/blob/main/whitepapers/0017_delegated_guardian_sets.md](https://github.com/wormhole-foundation/wormhole/blob/main/whitepapers/0017_delegated_guardian_sets.md)
+- Chainlink，“Introducing CCIP 2.0”（2026-09-28）：[chain.link/blog/introducing-ccip-2-0](https://chain.link/blog/introducing-ccip-2-0)
+- Hyperlane 文档，ISM 可插拔安全：[docs.hyperlane.xyz/docs/protocol/ISM/modular-security](https://docs.hyperlane.xyz/docs/protocol/ISM/modular-security)；Axelar 文档，“Security”：[docs.axelar.dev/learn/security](https://docs.axelar.dev/learn/security/)
+- CoinDesk，Kelp DAO 被盗与默认配置之争（2026-04-20）：[coindesk.com/tech/2026/04/20/kelp-dao-claims-layerzero-s-default-settings-are-what-actually-caused-the-usd290-million-disaster](https://www.coindesk.com/tech/2026/04/20/kelp-dao-claims-layerzero-s-default-settings-are-what-actually-caused-the-usd290-million-disaster)
+- The Block，LayerZero 就 Kelp DAO 事件公开致歉（2026-05-09）：[theblock.co/post/400629](https://www.theblock.co/post/400629)
+- ETHBEAT Interop 各协议页（如 LayerZero、Wormhole、CCIP）：[ethbeat.org/interop/summary](https://ethbeat.org/interop/summary)
