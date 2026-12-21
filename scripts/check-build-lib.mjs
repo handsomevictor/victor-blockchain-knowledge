@@ -28,6 +28,9 @@ export function checkDist(dist) {
     const html = readFileSync(file, "utf8");
     const where = relative(dist, file);
     if (html.includes('class="katex-error"')) problems.push(`${where}: contains katex-error`);
+    for (const h of html.matchAll(/<h[1-6]\b[^>]*>([\s\S]*?)<\/h[1-6]>/g)) {
+      if (h[1].includes('class="katex')) problems.push(`${where}: math in heading (use Unicode such as 2¹²⁸ instead): ${h[0].slice(0, 80)}`);
+    }
     const relDir = relative(dist, dirname(file));
     const pageUrl = `${ORIGIN}${BASE}${relDir ? relDir + "/" : ""}`;
     for (const m of html.matchAll(ATTRS)) {

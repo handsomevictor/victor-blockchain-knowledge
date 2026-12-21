@@ -41,4 +41,12 @@ describe("checkDist", () => {
     page("ch6", "<a href=\"https://example.org/x\">ext</a><a href=\"../ch/sec/#a\">ok</a><a href=\"../ch/?q=1\">ok</a>");
     expect(checkDist(dist)).toEqual([]);
   });
+  it("reports math inside a heading (it garbles the on-page table of contents)", () => {
+    page("ch7", "<h2 id=\"x\"><span class=\"katex\">2</span> 次</h2>");
+    expect(checkDist(dist).join("\n")).toMatch(/math in heading/);
+  });
+  it("allows math in body text", () => {
+    page("ch8", "<h2 id=\"y\">标题</h2><p><span class=\"katex\">2</span></p>");
+    expect(checkDist(dist)).toEqual([]);
+  });
 });
