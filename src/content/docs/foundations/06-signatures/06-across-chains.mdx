@@ -1,0 +1,211 @@
+---
+title: 6.6　各条链用什么签名
+description: 比特币用 ECDSA 和 Schnorr；以太坊交易用 ECDSA 加一个恢复位 v，节点从签名直接还原出公钥和地址，所以交易里不放公钥；ECDSA 的 (r, s) 和 (r, n − s) 都有效，这种可塑性曾让比特币交易 ID 可变，low-s 规则和 SegWit 先后堵上了它；Solana 用确定性的 Ed25519；以太坊共识层用可以聚合的 BLS 签名。
+sidebar:
+  label: 6.6　各条链用什么签名
+  order: 6
+---
+import Box from "~/components/Box.astro";
+import Reveal from "~/components/Reveal.astro";
+import Widget from "~/components/Widget.astro";
+import Flow from "~/components/diagram/Flow.astro";
+import RealSign from "~/widgets/realsig/RealSign.svelte";
+
+前面五节讲的是签名的数学。这一节看它们在真实的链上怎么用，以及几处只有放到链上才会冒出来的问题。
+
+## 一张总表
+
+| 链 / 用途 | 签名 | 长度 | 特点 |
+|---|---|---|---|
+| 比特币 | ECDSA | 通常 70–71 字节（DER）+ 1 | 不走 Taproot 的花费 |
+| 比特币 Taproot | Schnorr | 64 字节 | 可聚合、不可塑 |
+| 以太坊交易 | ECDSA + 恢复位 | 65 字节 | 交易里不放公钥 |
+| 以太坊共识层 | BLS | 96 字节 | 许多签名可合并 |
+| Solana | Ed25519 | 64 字节 | 确定性 nonce |
+
+前三行都用 secp256k1 曲线：比特币 2009 年起用 ECDSA，2021 年 Taproot 起加入 Schnorr（BIP-340，6.5 节）。BLS 用的是 BLS12-381 曲线，Ed25519 用的是 Curve25519 一族的曲线。
+
+下面逐个解释。
+
+## 以太坊：从签名还原公钥
+
+比特币花 `1…` 或 `bc1q…` 地址里的钱时，要出示**公钥和签名**两样东西。以太坊交易里却**既没有公钥、也没有“发送方”字段**，只有一个签名 $(r, s, v)$。节点是怎么知道“这笔交易是谁发的”？
+
+答案是：**从签名和消息直接把公钥算出来**，再由公钥算出地址（第 5.3 节）。这一步叫“公钥恢复”（public key recovery），以太坊虚拟机里对应的函数叫 `ecrecover`。
+
+### 怎么算
+
+把 ECDSA 的签名公式 $s k \equiv z + r d$ 两边都乘上 $G$：
+
+$$
+s\,(kG) = zG + r\,(dG)
+\quad\Longrightarrow\quad
+sR = zG + rP .
+$$
+
+$s$、$r$、$z$ 都是公开的，只要再知道点 $R$，就能解出公钥：
+
+$$
+P = r^{-1}\,\big(sR - zG\big) .
+$$
+
+可签名里只有 $R$ 的 $x$ 坐标 $r$。$x$ 坐标为 $r$ 的点有两个：$(r, y)$ 和 $(r, -y)$，一个 $y$ 是偶数、一个是奇数。签名者多附上 1 个比特说明是哪一个，这就是**恢复位** $v$。
+
+<Box kind="math" title="玩具曲线上还原 6.3 节的公钥">
+
+6.3 节的签名：$(r, s) = (12, 57)$，$z = 30$。$x = 12$ 的点有 $(12, 38)$ 和 $(12, 59)$；恢复位说“$y$ 是偶数”，所以 $R = (12, 38)$。
+
+- $sR = 57 \cdot (12, 38) = (67, 19)$；
+- $zG = 30G = (36, 54)$；
+- $sR - zG = (67, 19) - (36, 54) = (27, 22)$；
+- $r^{-1} = 12^{-1} \equiv 33$，$P = 33 \cdot (27, 22) = (65, 5)$。
+
+正是 Alice 的公钥 $11G$。
+
+如果恢复位错了，拿 $R = (12, 59)$ 去算，会得到另一个点 $(85, 92) = 63G$。这个点也能让签名 $(12, 57)$ 通过验证，但它不是 Alice。所以恢复位必不可少。
+
+（为什么两个候选点都“能通过”：给定 $(r, s, z)$，对每个候选 $R$ 都能用上面的公式凑出一个公钥，使 $sR = zG + rP$ 成立。验证只检查这个等式，不检查公钥是谁。）
+
+</Box>
+
+$v$ 的写法有过几次变化：最早的交易写作 27 或 28；2016 年的 EIP-155 把链的编号揉了进去（$v = \text{链编号} \times 2 + 35$ 或 $36$），防止一条链上签的交易被拿到另一条链上重放；后来的新交易格式直接存 0 或 1。
+
+这样每笔交易少放一个 33 字节的压缩公钥，只多了 1 个字节的 $v$；代价是节点要多做一次恢复计算。
+
+<Widget title="以太坊思路：从签名还原地址" desc="真实的 secp256k1。签名后，用 (r, s, v) 和“收到的消息”还原公钥，再算出以太坊地址。改一个字看看会发生什么：不会报错，而是变成了另一个人。">
+  <RealSign client:visible mode="recover" />
+</Widget>
+
+<Box kind="pitfall" title="还原不会“失败”，只会变成别人">
+
+消息被改了，`ecrecover` 不会说“签名无效”，而是还原出**另一个陌生的地址**（输入不合法时则返回全零地址）。以太坊交易之所以没事，是因为陌生地址通常没有余额、交易序号也对不上。
+
+但智能合约用 `ecrecover` 校验链下签名时，**必须自己比较**：还原出的地址是不是预期的签名者，而且不是全零地址。漏了这一步，是合约安全审计里的常见问题。
+
+</Box>
+
+## 签名可塑性：(r, s) 和 (r, n − s)
+
+6.3 节的组件里，把 $s = 57$ 改成 $79 - 57 = 22$，签名居然还能通过。原因是 $R$ 和 $-R$ 的 $x$ 坐标相同。
+
+<Box kind="math" title="为什么 (r, n − s) 也有效">
+
+把 $s$ 换成 $s' = n - s \equiv -s$。那么 $w' = (s')^{-1} \equiv -w$，于是 $u_1' = -u_1$、$u_2' = -u_2$，
+
+$$
+X' = u_1' G + u_2' P = -(u_1 G + u_2 P) = -X .
+$$
+
+$-X$ 和 $X$ 的 $x$ 坐标相同，所以比较 $x$ 坐标的那一步照样通过。玩具例子：$(12, 22)$ 验证时算出 $X' = (12, 59) = -(12, 38)$，$x$ 坐标仍是 12。
+
+</Box>
+
+这叫**签名可塑性**（signature malleability）：任何人拿到一个有效签名，不需要私钥就能把它改成另一个有效签名。它不能用来偷钱（消息没变，钱还是付给原来的人），但在比特币里惹过麻烦：
+
+- **交易 ID 会变**。SegWit（2017）之前，交易 ID 是**整笔交易（含签名）**的哈希；今天不走 SegWit 的旧式交易仍然如此。中继节点把 $s$ 换成 $n - s$，交易内容和效果不变，交易 ID 却变了。依赖交易 ID 追踪付款的软件会以为“付款没到账”，可能重复付款。
+- **Mt. Gox 事件**。2014 年 2 月，当时最大的比特币交易所 Mt. Gox 暂停提币，并把问题归咎于交易可塑性；随后它破产倒闭。之后的研究发现，可塑性攻击能解释的损失远小于它声称丢失的数量。
+
+<Flow
+  width={560} height={200}
+  caption="可塑性怎样改变交易 ID（2017 年 SegWit 之前）：签名被换成 (r, n − s)，交易仍然有效、付款对象不变，但交易 ID 变了。"
+  nodes={[
+    { id: "t1", x: 0, y: 0, w: 200, label: "原交易", sub: "签名 (r, s)" },
+    { id: "t2", x: 0, y: 130, w: 200, label: "被改过的交易", sub: "签名 (r, n − s)", tone: "warn" },
+    { id: "id1", x: 330, y: 0, w: 230, label: "交易 ID：哈希(含签名)", sub: "ID₁", tone: "def" },
+    { id: "id2", x: 330, y: 130, w: 230, label: "交易 ID：哈希(含签名)", sub: "ID₂ ≠ ID₁", tone: "warn" },
+  ]}
+  edges={[
+    { from: "t1", to: "t2", label: "任何人都能改" },
+    { from: "t1", to: "id1" },
+    { from: "t2", to: "id2" },
+  ]}
+/>
+
+后来分三步堵上：
+
+1. **low-s 规则**：在 $(r, s)$ 和 $(r, n - s)$ 里，只认 $s \le n/2$ 的那一个。比特币 Bitcoin Core 从 0.11.1 版（2015 年 10 月）起不再转发高 $s$ 的交易（这是节点的转发规则，不是共识规则）；以太坊在 2016 年 3 月的 Homestead 升级（EIP-2）里直接规定高 $s$ 的交易签名无效。
+2. **SegWit**（2017 年 8 月）：签名挪到交易之外的“见证”区，交易 ID 不再包含签名，从根上不受影响（第 7 章）。
+3. **Schnorr**（2021 年）：BIP-340 签名本身就不可塑（6.5 节）。
+
+（比特币早年还有另一种可塑性：同一个签名可以有几种不同的 DER 编码写法。2015 年的 BIP-66 规定只认严格的 DER 编码。）
+
+## Solana：Ed25519
+
+Solana 用的签名叫 **Ed25519**，属于 EdDSA（Edwards-curve Digital Signature Algorithm）家族，2011 年由 Daniel J. Bernstein 等人发表，2017 年写成 RFC 8032。它用的曲线是 Curve25519 的另一种写法（第 5.3 节提过），和 secp256k1 是两条不同的曲线。
+
+它的骨架就是 6.2 节的 Schnorr：
+
+$$
+\begin{aligned}
+R &= kG , \\
+e &= H(R \,\|\, P \,\|\, m) , \\
+s &= k + e \cdot d \pmod \ell ,
+\end{aligned}
+$$
+
+其中 $\ell$ 是基点 $G$ 能走到的那些点的个数（约 $2^{252}$；整条曲线的点数是它的 8 倍），$H$ 是 SHA-512。不同之处主要在 $k$ 的取法：**$k$ 由私钥派生出的一段秘密和消息一起哈希得到**，完全确定，签名时不需要随机数（6.4 节的思路）。
+
+公钥 32 字节，签名 64 字节。Solana 交易的 ID 就是交易里第一个签名（用 Base58 写出来），所以“签名”和“交易哈希”在 Solana 浏览器里是同一个东西。
+
+## 以太坊共识层：BLS 签名
+
+以太坊改成权益证明（PoS）后，有大量验证者需要不停地对区块投票，每一票都要签名。逐个存储、逐个验证，开销太大。
+
+共识层用的是 **BLS 签名**（Boneh–Lynn–Shacham），曲线是 BLS12-381。它最大的特点是：**许多人对同一条消息的签名，可以合并成一个 96 字节的签名**，验证一次就等于验证了所有人。它的验证用到一种叫“配对”（pairing）的特殊运算，本书不展开；[第 11 章](../../../chains/11-ethereum-pos/)会讲它在投票里怎么用。
+
+<Box kind="pitfall" title="量子计算机威胁的是所有这些签名">
+
+本章的 ECDSA、Schnorr、Ed25519 和 BLS，安全性都建立在椭圆曲线离散对数类难题上。足够大的量子计算机运行 Shor 算法能解这类问题（第 4.5 节）：谷歌量子 AI 团队 2026 年的白皮书（IACR ePrint 2026/625）估计破解 secp256k1 需要不超过约 1200 个逻辑量子比特，并把这种机器称为“预期中”会出现的。应对办法在[第 30 章](../../../protocols/30-frontiers/)讨论。
+
+</Box>
+
+## 回到本章的问题
+
+**怎样证明“这笔转账是我发的”而不泄露私钥？**
+
+| 要做到 | 靠什么 |
+|---|---|
+| 证明是我 | 签名公式里用了私钥 $d$；验证等式里的公钥 $P = dG$ 代替它出场 |
+| 证明没被改 | 签名是对消息哈希算的，改一个字哈希就全变，等式对不上 |
+| 不泄露私钥 | 一次性随机数 $k$ 把 $d$ 打码；从公钥反推 $d$ 是 ECDLP |
+| 别翻车 | $k$ 绝不重复、绝不泄露、真正随机，最好用 RFC 6979 这类确定性取法 |
+
+## 自测
+
+**1.** 以太坊交易里没有公钥，节点怎么知道是谁发的？恢复位 $v$ 是干什么的？
+
+<Reveal>
+
+由 $sR = zG + rP$ 解出 $P = r^{-1}(sR - zG)$，再由公钥算地址。签名里只有 $R$ 的 $x$ 坐标 $r$，满足条件的点有两个（$y$ 一奇一偶），$v$ 告诉节点用哪一个。选错会还原出另一个毫不相干的公钥。
+
+</Reveal>
+
+**2.** 玩具曲线上，$(12, 57)$ 是对 $z = 30$ 的有效签名（公钥 $(65, 5)$）。不用私钥，你还能写出另一个有效签名吗？为什么 low-s 规则能挡住它？
+
+<Reveal>
+
+能：$(12, 79 - 57) = (12, 22)$。low-s 规则只接受 $s \le n/2$ 的那一个：$n/2 = 39.5$，$22 \le 39.5$ 而 $57 > 39.5$，所以只有 $(12, 22)$ 被接受。这样每个签名只剩一种合法写法，别人改不动了。（注意：真实的钱包会直接生成低 $s$ 的那个签名。）
+
+</Reveal>
+
+**3.** 智能合约用 `ecrecover` 检查一个链下签名，代码只写了“还原出一个地址就算通过”。问题在哪？
+
+<Reveal>
+
+`ecrecover` 对任何消息和签名几乎都会还原出**某个**地址（不合法时返回全零地址），它不会因为签名“不是本人的”而失败。合约必须检查还原出的地址等于预期的签名者，并且不是全零地址；否则任何人随便造一个签名都能通过。
+
+</Reveal>
+
+<Box kind="summary">
+
+比特币用 ECDSA 和 Schnorr；以太坊交易用 ECDSA 加恢复位 $v$，由 $P = r^{-1}(sR - zG)$ 从签名还原公钥，所以交易里不放公钥；ECDSA 的 $(r, s)$ 与 $(r, n - s)$ 都有效，这种可塑性曾让比特币交易 ID 可变，被 low-s 规则、SegWit 和 Schnorr 先后堵上；Solana 用确定性的 Ed25519，以太坊共识层用可以合并的 BLS 签名。
+
+</Box>
+
+## 来源与延伸阅读
+
+- EIP-155：[Simple replay attack protection](https://eips.ethereum.org/EIPS/eip-155)；EIP-2：[Homestead Hard-fork Changes](https://eips.ethereum.org/EIPS/eip-2)（高 $s$ 交易签名无效）
+- BIP-146：[Dealing with signature encoding malleability](https://github.com/bitcoin/bips/blob/master/bip-0146.mediawiki)（low-s 的历史：Bitcoin Core 0.11.1 起作为转发规则）；Bitcoin Core [0.11.1 发布说明](https://bitcoincore.org/en/releases/0.11.1/)
+- C. Decker、R. Wattenhofer，“Bitcoin Transaction Malleability and MtGox”，ESORICS 2014：[arxiv.org/abs/1403.6676](https://arxiv.org/abs/1403.6676)
+- S. Josefsson、I. Liusvaara，*RFC 8032: Edwards-Curve Digital Signature Algorithm (EdDSA)*（2017）：[rfc-editor.org/rfc/rfc8032](https://www.rfc-editor.org/rfc/rfc8032)；Solana 文档：[Transactions](https://solana.com/docs/core/transactions)
+- Ethereum.org：[Proof-of-stake 中的密钥与 BLS 签名](https://ethereum.org/en/developers/docs/consensus-mechanisms/pos/keys/)

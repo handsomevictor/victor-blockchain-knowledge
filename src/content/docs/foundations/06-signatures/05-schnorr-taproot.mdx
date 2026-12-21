@@ -1,0 +1,181 @@
+---
+title: 6.5　Schnorr 签名与 Taproot
+description: 2021 年 11 月的 Taproot 升级给比特币加入了 BIP-340 Schnorr 签名：x-only 公钥、固定 64 字节、带标签的哈希。Schnorr 的公式是线性的，几个人的签名可以相加成一个签名，MuSig2 据此让多签在链上看起来和单签一模一样；线性也让许多签名可以批量一起验证。
+sidebar:
+  label: 6.5　Schnorr 与 Taproot
+  order: 5
+---
+import Box from "~/components/Box.astro";
+import Reveal from "~/components/Reveal.astro";
+import Flow from "~/components/diagram/Flow.astro";
+
+2021 年 11 月 14 日，比特币在区块高度 709,632 激活了 **Taproot** 升级。它包含三个提案：BIP-340（Schnorr 签名）、BIP-341（Taproot 花费规则，`bc1p…` 地址，第 5.2 节）和 BIP-342（新的脚本规则）。
+
+这一节讲 BIP-340 对 6.2 节的“教科书 Schnorr”做了哪些改动，以及 Schnorr 最大的本事：**签名可以相加**。
+
+## BIP-340 的三处改动
+
+教科书版本是：签名 $(R, s)$，$e = H(R \,\|\, P \,\|\, m)$，验证 $sG = R + eP$。BIP-340 在此基础上做了三处“省空间、防误用”的改动。
+
+**1. 公钥只放 x 坐标（x-only，32 字节）。** 这就是第 5.2 节的 x-only 公钥：约定 $y$ 取偶数，于是连 `02`/`03` 前缀都省了。如果 $dG$ 的 $y$ 恰好是奇数，签名者就改用私钥 $n - d$（它对应的点是 $-dG$，$x$ 相同、$y$ 变成偶数）。
+
+**2. 签名里的 R 也只放 x 坐标，签名固定 64 字节。** 同样约定 $R$ 的 $y$ 是偶数（不是的话把 $k$ 换成 $n - k$）。签名 = $R$ 的 $x$ 坐标（32 字节）+ $s$（32 字节）。ECDSA 签名在比特币里用 DER 格式包装，长度会变（通常 70 或 71 字节，再加 1 字节签名类型）；Schnorr 永远是 64 字节。
+
+**3. 挑战用“带标签的哈希”。**
+
+$$
+e = H_{\text{BIP0340/challenge}}\big(R_x \,\|\, P_x \,\|\, m\big) \bmod n .
+$$
+
+“带标签”（tagged hash）就是在哈希前面先垫上一段由用途名称算出的固定前缀（第 5.2 节的 TapTweak 用的也是它）。这样，为别的用途算出的哈希，绝不会被挪来当签名的挑战。
+
+验证时，验证方由 $s$、$e$、$P$ 算出 $R' = sG - eP$，检查 $R'$ 的 $y$ 是偶数、$x$ 坐标等于签名里的 $R_x$。这和 $sG = R + eP$ 是同一个等式移了项。
+
+<Box kind="intuition" title="Taproot 花钱时，签名用的是调整后的私钥">
+
+第 5.2 节说，`bc1p…` 地址里放的是调整后的公钥 $Q = P + tG$，对应的私钥是 $d + t$（第 5 章写作 $k + t$）。用主钥匙花钱时，钱包就用 $d + t$ 做一个 BIP-340 签名。验证方只看到 $Q$ 和 64 字节的签名。
+
+</Box>
+
+BIP-340 还给出了两条 ECDSA 没有的保证：
+
+- **可以证明安全**：只要 ECDLP 难、哈希表现得像随机函数，就无法伪造签名。ECDSA 已知的安全证明要依赖更强的假设。
+- **不可塑**：拿到一个有效签名，别人无法在不知道私钥的情况下把它改成另一个有效签名（ECDSA 可以，6.6 节）。
+
+## 签名可以相加
+
+Schnorr 的回应公式 $s = k + e \cdot d$ 对 $k$ 和 $d$ 都是**一次的**（没有平方、没有求逆）。所以两个人的签名可以直接相加：
+
+$$
+\underbrace{(k_1 + e\, d_1)}_{s_1} + \underbrace{(k_2 + e\, d_2)}_{s_2} = (k_1 + k_2) + e\,(d_1 + d_2) .
+$$
+
+右边正是一个“私钥为 $d_1 + d_2$、随机数为 $k_1 + k_2$”的 Schnorr 签名。对应的公钥和承诺也是相加：$P = P_1 + P_2$，$R = R_1 + R_2$。
+
+**玩具例子。** Alice 的私钥 $d_1 = 11$，Bob 的私钥 $d_2 = 20$。
+
+| | Alice | Bob | 合起来 |
+|---|---|---|---|
+| 公钥 | $P_1 = 11G = (65, 5)$ | $P_2 = 20G = (45, 7)$ | $P = 31G = (52, 81)$ |
+| 随机数 | $k_1 = 5$ | $k_2 = 8$ | |
+| 承诺 | $R_1 = (20, 76)$ | $R_2 = (72, 75)$ | $R = 13G = (13, 19)$ |
+| 部分签名（设 $e = 9$） | $s_1 = 5 + 99 \equiv 25$ | $s_2 = 8 + 180 \equiv 30$ | $s = 55$ |
+
+这里 $e$ 由合起来的 $R$、$P$ 和消息哈希得出，两人算出的是同一个数（例子里设为 9）。验证方只看到公钥 $P = (52, 81)$ 和签名 $(R, s) = ((13, 19), 55)$，照常检查：
+
+$$
+\begin{aligned}
+sG &= 55G , \\
+R + eP &= 13G + 9 \times 31G = 13G + 279G \\
+       &= 292G \equiv 55G .
+\end{aligned}
+$$
+
+（$292 = 3 \times 79 + 55$。）等式成立。**验证方根本看不出这是两个人签的。**
+
+<Flow
+  width={560} height={210}
+  caption="Schnorr 多签的思路：两人各用自己的私钥和随机数算出部分签名，相加得到一个普通签名；链上只出现一个合并后的公钥和一个 64 字节签名。"
+  nodes={[
+    { id: "a", x: 0, y: 0, w: 170, label: "Alice", sub: "d₁、k₁ → s₁", tone: "warn" },
+    { id: "b", x: 0, y: 150, w: 170, label: "Bob", sub: "d₂、k₂ → s₂", tone: "warn" },
+    { id: "sum", x: 210, y: 75, w: 150, label: "相加", sub: "s = s₁ + s₂", tone: "accent" },
+    { id: "chain", x: 400, y: 75, w: 160, label: "链上", sub: "1 个公钥 + 1 个签名", tone: "def" },
+  ]}
+  edges={[
+    { from: "a", to: "sum", label: "R₁, s₁" },
+    { from: "b", to: "sum", label: "R₂, s₂" },
+    { from: "sum", to: "chain" },
+  ]}
+/>
+
+ECDSA 做不到这一点：它的 $s = k^{-1}(z + r d)$ 里有 $k^{-1}$，而两个人的 $k_1^{-1} + k_2^{-1}$ 并不等于 $(k_1 + k_2)^{-1}$，部分签名拼不起来。
+
+## 直接相加不安全：MuSig2
+
+上面的“直接相加”有个漏洞，叫**流氓密钥攻击**（rogue key attack）：
+
+Alice 先公布公钥 $P_A$。Bob 不公布自己真正的公钥 $P_B$，而是公布 $P_B' = P_B - P_A$。合起来的公钥变成
+
+$$
+P_A + P_B' = P_A + P_B - P_A = P_B .
+$$
+
+这是 Bob **一个人**的公钥，他不需要 Alice 就能签名花钱，而 Alice 还以为这是两人共管的钱。
+
+玩具例子：$P_A = 11G$，Bob 的真私钥是 20。他公布 $20G - 11G = 9G = (96, 43)$。合起来是 $11G + 9G = 20G$，只有 Bob 知道它的私钥。（Bob 并不知道 $9G$ 对应的私钥，但他根本不需要：合并后的公钥 $20G$ 的私钥他自己就知道。）
+
+**MuSig2**（BIP-327，2022 年编号）的修补办法是：每个公钥先乘上一个由**全部公钥一起**哈希出来的系数，
+
+$$
+P = a_1 P_1 + a_2 P_2 , \qquad a_i = H(P_1 \,\|\, P_2 \,\|\, P_i) .
+$$
+
+Bob 想“抵消” Alice 的公钥，就得先知道系数；可系数又依赖他要公布的公钥，改一个就全变，凑不出来。MuSig2 签名时各方要交换两轮消息，并且对随机数有专门的规则（BIP-340 特别警告：默认的取 $k$ 办法用在多签里是不安全的）。
+
+最终结果：**MuSig2 的 Taproot 输出和单人钱包的输出，在链上无法区分**。
+
+| 2-of-2 多签 | 旧做法（P2WSH 脚本） | MuSig2 + Taproot |
+|---|---|---|
+| 花钱时链上公开 | 2 个 ECDSA 签名 + 含 2 个公钥的脚本，约 220 字节 | 1 个 64 字节签名 |
+| 别人能看出是多签吗 | 能 | 不能 |
+
+需要“3 把里任意 2 把”这类门限签名时，有 FROST 等基于同样线性性质的方案；也可以把各种组合写进 Taproot 的备用脚本（第 5.2 节）。
+
+## 批量验证
+
+一个区块里有几千个签名，节点要一个个验证。Schnorr 的验证等式是线性的，可以**一次验证一批**：给每个签名配一个随机权重 $a_i$，把所有等式加权相加，
+
+$$
+\Big(\sum_i a_i s_i\Big)\, G = \sum_i a_i R_i + \sum_i (a_i e_i)\, P_i .
+$$
+
+右边虽然项很多，但有专门的算法把一大堆“数乘点再相加”合起来算，比一个个算快得多。随机权重的作用是防止几个坏签名的误差恰好互相抵消：如果有一个签名是坏的，整批通过的概率可以忽略。
+
+ECDSA 不能这样做，因为它的签名里只有 $R$ 的 $x$ 坐标、公式里有求逆。
+
+<Box kind="asof" date="2026-12" source="BIP-340；bitcoin/bitcoin PR #29491；bitcoin-core/secp256k1 PR #1134">
+
+BIP-340 在设计上支持批量验证。截至 2026-12，比特币最主流的节点软件 Bitcoin Core 的正式版本**还没有启用**它：把批量验证接入区块验证的代码（PR #29491）仍是实验性的草稿，底层密码学库里的批量验证模块（PR #1134）也还没有合并。
+
+</Box>
+
+## 自测
+
+**1.** Alice 和 Bob 用玩具曲线做两人 Schnorr 签名，私钥分别是 11 和 20。验证方看到的公钥是哪个点？它对应的“私钥”是多少？有人知道这个私钥吗？
+
+<Reveal>
+
+公钥是 $P_1 + P_2 = 31G = (52, 81)$，对应私钥 $11 + 20 = 31$。在真实协议里，**没有任何一个人**知道这个和：Alice 只知道 11，Bob 只知道 20，签名只能两人合作完成。
+
+</Reveal>
+
+**2.** 为什么 ECDSA 签名不能像 Schnorr 那样直接相加？
+
+<Reveal>
+
+ECDSA 的 $s = k^{-1}(z + r d)$ 里有 $k$ 的模逆元，对 $k$ 不是“一次的”。两人各自的 $k_1^{-1}$、$k_2^{-1}$ 加起来不等于 $(k_1 + k_2)^{-1}$，所以部分签名相加得不到合并后的有效签名。（ECDSA 多方签名也有办法，但需要复杂得多的协议。）
+
+</Reveal>
+
+**3.** 什么是流氓密钥攻击？MuSig2 怎样防住它？
+
+<Reveal>
+
+如果合并公钥是简单相加，后公布公钥的一方可以公布“自己的公钥减去对方的公钥”，让合并公钥变成只有自己掌握的公钥。MuSig2 给每个公钥乘上一个由全部公钥共同哈希出的系数，攻击者无法预先算出系数来抵消对方的公钥。
+
+</Reveal>
+
+<Box kind="summary">
+
+Taproot（2021-11-14，区块 709,632）给比特币加入了 BIP-340 Schnorr 签名：x-only 公钥、固定 64 字节、带标签的哈希，可证明安全且不可塑；Schnorr 的公式是线性的，几个人的部分签名能相加成一个普通签名，MuSig2 加上哈希系数防住流氓密钥攻击，让多签在链上和单签无法区分；线性还让签名可以批量验证。
+
+</Box>
+
+## 来源与延伸阅读
+
+- BIP-340：[Schnorr Signatures for secp256k1](https://github.com/bitcoin/bips/blob/master/bip-0340.mediawiki)（x-only、带标签哈希、批量验证、可证明安全）
+- BIP-327：[MuSig2 for BIP340-compatible Multi-Signatures](https://github.com/bitcoin/bips/blob/master/bip-0327.mediawiki)
+- J. Nick、T. Ruffing、Y. Seurin，“MuSig2: Simple Two-Round Schnorr Multi-Signatures”，CRYPTO 2021：[eprint.iacr.org/2020/1261](https://eprint.iacr.org/2020/1261)
+- Bitcoin Optech：[Taproot](https://bitcoinops.org/en/topics/taproot/)、[Schnorr signatures](https://bitcoinops.org/en/topics/schnorr-signatures/)
+- bitcoin/bitcoin PR #29491：[Schnorr batch verification for blocks](https://github.com/bitcoin/bitcoin/pull/29491)（截至 2026-12 仍为草稿）

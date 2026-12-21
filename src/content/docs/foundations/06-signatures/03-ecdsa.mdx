@@ -1,0 +1,210 @@
+---
+title: 6.3　ECDSA：比特币与以太坊的签名
+description: ECDSA 的签名是两个数 (r, s)：r 是 R = kG 的 x 坐标，s = k⁻¹(z + r·d)。验证方算 X = (z/s)G + (r/s)P，看 X 的 x 坐标是不是 r。在 𝔽₉₇ 玩具曲线上，私钥 11、随机数 7、哈希 30 签出 (12, 57)，并一步步验证通过。
+sidebar:
+  label: 6.3　ECDSA
+  order: 3
+---
+import Box from "~/components/Box.astro";
+import Reveal from "~/components/Reveal.astro";
+import Widget from "~/components/Widget.astro";
+import Flow from "~/components/diagram/Flow.astro";
+import { Steps } from "@astrojs/starlight/components";
+import SignLab from "~/widgets/toysig/SignLab.svelte";
+
+比特币从 2009 年第一天起、以太坊从 2015 年第一天起，每一笔普通交易用的都是 **ECDSA**（Elliptic Curve Digital Signature Algorithm，椭圆曲线数字签名算法）。直到今天，以太坊的普通账户仍然用它签交易；比特币里，凡是不走 Taproot 的花费也都用它。
+
+它的核心想法和上一节的 Schnorr 一样：用一次性随机数 $k$ 给私钥打码。只是公式写得更绕。这一节先给公式，再在玩具曲线上完整算一遍。
+
+## 签名：得到两个数 (r, s)
+
+记号：私钥 $d$，公钥 $P = dG$，群的大小 $n$，消息哈希 $z$（已经当成一个整数）。
+
+<Steps>
+
+1. 取一次性随机数 $k$（$1 \le k \le n - 1$），算点 $R = kG$。
+2. 取 $R$ 的 $x$ 坐标，除以 $n$ 取余，记作 $r$。
+3. 算 $s = k^{-1}\,(z + r \cdot d) \bmod n$。这里 $k^{-1}$ 是 $k$ 的模逆元（第 2.2 节）。
+4. 如果 $r = 0$ 或 $s = 0$，换一个 $k$ 重来（概率极小）。签名就是 $(r, s)$。
+
+</Steps>
+
+用一句话说：**$r$ 记录了随机点 $R$ 的位置，$s$ 把消息、私钥和随机数揉在一起。**
+
+和 Schnorr 比，有两处不同：签名里不放整个点 $R$，只放它的 $x$ 坐标 $r$；回应公式里出现了“除以 $k$”。
+
+## 验证：重新算出 R
+
+验证方只有公钥 $P$、消息哈希 $z$ 和签名 $(r, s)$。
+
+<Steps>
+
+1. 检查 $r$、$s$ 都在 $1$ 到 $n - 1$ 之间。
+2. 算 $w = s^{-1} \bmod n$。
+3. 算 $u_1 = z \cdot w \bmod n$，$u_2 = r \cdot w \bmod n$。
+4. 算点 $X = u_1 G + u_2 P$。
+5. 检查 $X$ 的 $x$ 坐标除以 $n$ 的余数是否等于 $r$。相等就有效。
+
+</Steps>
+
+验证方从没见过 $k$ 和 $d$，却在第 4 步重新算出了签名者的那个点 $R$。下面先用数字看它确实成立，再看为什么。
+
+<Flow
+  width={560} height={300}
+  caption="ECDSA 的两半。签名方用 k 和 d（红框）算出 (r, s)；验证方只用公开的 z、P、(r, s)，绕一圈算出 X。签名真实时，X 正是签名方的 R。"
+  nodes={[
+    { id: "k", x: 0, y: 0, w: 160, label: "随机数 k", sub: "用完即弃", tone: "warn" },
+    { id: "d", x: 0, y: 110, w: 160, label: "私钥 d", tone: "warn" },
+    { id: "R", x: 200, y: 0, w: 160, label: "R = kG", sub: "r = R 的 x 坐标" },
+    { id: "s", x: 200, y: 110, w: 160, label: "s = k⁻¹(z + r·d)", tone: "accent" },
+    { id: "sig", x: 200, y: 230, w: 160, label: "签名 (r, s)", sub: "公开", tone: "accent" },
+    { id: "X", x: 400, y: 110, w: 160, label: "X = u₁G + u₂P", sub: "u₁ = z/s，u₂ = r/s", tone: "def" },
+    { id: "ok", x: 400, y: 230, w: 160, label: "X 的 x 坐标 = r ?", tone: "def" },
+  ]}
+  edges={[
+    { from: "k", to: "R" },
+    { from: "k", to: "s" },
+    { from: "d", to: "s" },
+    { from: "R", to: "s", label: "r" },
+    { from: "s", to: "sig" },
+    { from: "sig", to: "X" },
+    { from: "X", to: "ok" },
+  ]}
+/>
+
+## 在玩具曲线上完整算一遍
+
+还是第 4 章的玩具曲线：$\mathbb{F}_{97}$ 上的 $y^2 = x^3 + 7$，$G = (1, 28)$，群的大小 $n = 79$。
+
+- Alice 的私钥 $d = 11$，公钥 $P = 11G = (65, 5)$。
+- 要签的消息哈希 $z = 30$（真实的 $z$ 是 256 位的 SHA-256 值，这里用一个小数代替）。
+- 这次签名的随机数 $k = 7$。
+
+**签名。**
+
+1. $R = 7G = (12, 38)$（第 4.4 节的表里有它）。
+2. $r = 12 \bmod 79 = 12$。
+3. $k^{-1} = 7^{-1} \equiv 34$，因为 $7 \times 34 = 238 = 3 \times 79 + 1$。于是
+
+$$
+\begin{aligned}
+s &= 34 \times (30 + 12 \times 11) \bmod 79 \\
+  &= 34 \times 162 \bmod 79 \\
+  &= 34 \times 4 \bmod 79 = 136 \bmod 79 = 57 .
+\end{aligned}
+$$
+
+签名是 $(r, s) = (12, 57)$。
+
+**验证。** Bob 只知道 $P = (65, 5)$、$z = 30$ 和 $(12, 57)$。
+
+1. $12$ 和 $57$ 都在 $1$ 到 $78$ 之间。
+2. $w = 57^{-1} \equiv 61$，因为 $57 \times 61 = 3477 = 44 \times 79 + 1$。
+3. $u_1 = 30 \times 61 = 1830 \equiv 13$，$u_2 = 12 \times 61 = 732 \equiv 21$。
+4. $u_1 G = 13G = (13, 19)$；$u_2 P = 21 \times 11G = 231G = 73G = (23, 7)$。相加：$X = (13, 19) + (23, 7) = (12, 38)$。
+5. $X$ 的 $x$ 坐标是 $12$，等于 $r$。**签名有效。**
+
+第 4 步算出的 $X = (12, 38)$，正是 Alice 签名时的 $R = 7G$。
+
+（取余细节：$1830 = 23 \times 79 + 13$，$732 = 9 \times 79 + 21$，$231 = 2 \times 79 + 73$。）
+
+<Box kind="math" title="为什么验证一定能重新算出 R">
+
+签名公式 $s = k^{-1}(z + r d)$ 两边乘 $k$、再乘 $w = s^{-1}$：
+
+$$
+\begin{aligned}
+k &\equiv s^{-1}(z + r d) \\
+  &= w z + w r d \\
+  &= u_1 + u_2\, d \pmod n .
+\end{aligned}
+$$
+
+所以验证方算的点是
+
+$$
+\begin{aligned}
+X &= u_1 G + u_2 P = u_1 G + u_2\, d\, G \\
+  &= (u_1 + u_2 d)\, G = kG = R .
+\end{aligned}
+$$
+
+验证方不知道 $k$，也不知道 $d$，但 $u_1$、$u_2$ 恰好让 $u_1 + u_2 d$ 凑成 $k$，而“乘 $d$”这一步由公钥 $P = dG$ 代劳了。
+
+玩具例子：$u_1 + u_2 d = 13 + 21 \times 11 = 244 = 3 \times 79 + 7 \equiv 7 = k$。
+
+</Box>
+
+## 一个小细节：为什么是“x 坐标除以 n 取余”
+
+$R$ 的坐标是模 $p$ 的数（$0$ 到 $p - 1$），而 $r$ 要参与模 $n$ 的运算。两者范围不同，所以要再对 $n$ 取一次余。
+
+玩具曲线上 $p = 97$、$n = 79$，有 5 个 $x$ 坐标（82、85、88、95、96）比 79 大，例如 $x = 82$ 时 $r = 3$。在 secp256k1 上，$p$ 和 $n$ 都约为 $1.16 \times 10^{77}$，只在最后约 39 位十进制上不同，$x \ge n$ 的概率约 $2^{-128}$，实际上碰不到。
+
+还有一点：$R$ 和 $-R$ 的 $x$ 坐标相同。所以只看 $r$，验证方分不清签名者用的是 $R$ 还是 $-R$。这带来一个副作用（“签名可塑性”）和一个妙用（以太坊从签名还原公钥），6.6 节再讲。
+
+## 动手：玩具 ECDSA
+
+<Widget title="玩具签名实验室：ECDSA" desc="左边：选私钥 d、随机数 k、消息哈希 z（也可以输入一句话，让它算 SHA-256 再 mod 79）。右边：改动收到的 z、r 或 s 任意一个数，看验证在哪一步对不上。">
+  <SignLab client:visible mode="ecdsa" />
+</Widget>
+
+试试这些：
+
+- 默认值就是上面的例子，核对 $(12, 57)$ 和验证的每一步。
+- 把收到的 $z$ 从 30 改成 31：$X$ 变成了别的点，$x$ 坐标不再是 12。
+- 把 $s$ 改成 $79 - 57 = 22$：**居然还能通过**。这就是 6.6 节的“可塑性”。
+- 把 $s$ 改成 0 或 79：第一步就被拦下。
+
+## ECDSA 和 Schnorr 并排看
+
+| | Schnorr（6.2 节） | ECDSA |
+|---|---|---|
+| 签名里放什么 | 点 $R$（或它的 $x$ 坐标）和 $s$ | $r$（$R$ 的 $x$ 坐标）和 $s$ |
+| 回应公式 | $s = k + e \cdot d$ | $s = k^{-1}(z + r \cdot d)$ |
+| 哈希里有什么 | $R$、公钥、消息 | 只有消息 |
+| 安全性证明 | 能证明：只要 ECDLP 难、哈希够“随机”，就伪造不了 | 已知的证明要依赖更强的假设 |
+| 几个签名能否直接相加 | 能（6.5 节） | 不能，被 $k^{-1}$ 挡住了 |
+
+ECDSA（和它的前身 DSA）为什么写得这么绕？常见的说法是部分为了避开 Schnorr 当年的专利；Schnorr 本人还主张他的专利覆盖 DSA，此说有争议（[维基百科 DSA 词条](https://en.wikipedia.org/wiki/Digital_Signature_Algorithm)）。专利早已过期，所以比特币在 2021 年补上了 Schnorr（6.5 节）。但两者有一个共同的命门：**随机数 $k$**。下一节专门讲它。
+
+## 自测
+
+**1.** 用同一把私钥 $d = 11$、同一个 $k = 7$，给哈希 $z = 31$ 签名。$r$ 和 $s$ 各是多少？
+
+<Reveal>
+
+$R = 7G = (12, 38)$ 不变，所以 $r = 12$。$s = 34 \times (31 + 132) = 34 \times 163$；$163 \equiv 5$，$34 \times 5 = 170 = 2 \times 79 + 12$，所以 $s = 12$。签名是 $(12, 12)$。
+
+（注意 $r$ 没变：同一个 $k$ 签两条消息，两个签名的 $r$ 一模一样。下一节会看到这有多危险。）
+
+</Reveal>
+
+**2.** 验证公式里，$u_1 + u_2 d$ 为什么恰好等于 $k$？验证方又不知道 $d$，它怎么算出 $u_2 d \cdot G$？
+
+<Reveal>
+
+由 $s = k^{-1}(z + rd)$ 得 $k = s^{-1}(z + rd) = u_1 + u_2 d$。验证方不需要知道 $d$：$u_2 d \cdot G = u_2 \cdot (dG) = u_2 P$，用公钥就能算。
+
+</Reveal>
+
+**3.** 为什么签名时如果算出 $s = 0$，必须换一个 $k$ 重签？
+
+<Reveal>
+
+验证的第 2 步要算 $w = s^{-1}$。$0$ 没有模逆元（第 2.2 节），验证无法进行。（另外 $s = 0$ 意味着 $z + rd \equiv 0$，会直接暴露 $d \equiv -z / r$。）
+
+</Reveal>
+
+<Box kind="summary">
+
+ECDSA 签名是 $(r, s)$：$r$ 是 $R = kG$ 的 $x$ 坐标（模 $n$），$s = k^{-1}(z + r d)$；验证方算 $X = (z/s)\,G + (r/s)\,P$，因为 $z/s + (r/s)\,d = k$，所以 $X$ 正好就是 $R$，比较 $x$ 坐标即可；玩具例子 $d = 11$、$k = 7$、$z = 30$ 签出 $(12, 57)$。
+
+</Box>
+
+## 来源与延伸阅读
+
+- Certicom（SECG），*SEC 1: Elliptic Curve Cryptography* v2.0，第 4.1.3 节（签名）与 4.1.4 节（验证）：[secg.org/sec1-v2.pdf](https://www.secg.org/sec1-v2.pdf)
+- NIST，*FIPS 186-5: Digital Signature Standard*（2023），第 6 章 ECDSA：[doi.org/10.6028/NIST.FIPS.186-5](https://doi.org/10.6028/NIST.FIPS.186-5)
+- 维基百科：[Elliptic Curve Digital Signature Algorithm](https://en.wikipedia.org/wiki/Elliptic_Curve_Digital_Signature_Algorithm)
+- Andrea Corbellini，[Elliptic Curve Cryptography: ECDH and ECDSA](https://andrea.corbellini.name/2015/05/30/elliptic-curve-cryptography-ecdh-and-ecdsa/)

@@ -5,8 +5,69 @@ sidebar:
   order: 0
 ---
 import BlockHeader from "~/components/BlockHeader.astro";
-import { Aside } from "@astrojs/starlight/components";
+import Flow from "~/components/diagram/Flow.astro";
+import Box from "~/components/Box.astro";
 
 <BlockHeader height={6} />
 
-<Aside type="note" title="写作中">本章正在编写，敬请期待。</Aside>
+你要转账时，钱包不会把私钥发出去，而是发出一笔**签了名**的交易。全网每个节点都能验证“这确实是私钥主人发的，内容一个字没改”，却没有人因此知道私钥。
+
+这一章讲清楚这件事是怎么做到的：
+
+1. **先讲最简单的思路**（Schnorr）：用一个一次性的随机数把私钥“打码”，再让哈希出题。
+2. **再讲比特币和以太坊最早用的 ECDSA**，在第 4 章的 $\mathbb{F}_{97}$ 玩具曲线上把签名和验证完整算一遍。
+3. **然后讲签名最致命的坑**：一次性随机数用了两次，私钥就能被解出来。索尼 PS3 和 2013 年的安卓比特币钱包都栽在这里。
+4. 最后看 Taproot 怎样让多签变得和单签一模一样，以及各条链分别用什么签名。
+
+## 本章地图
+
+<Flow
+  width={470} height={410}
+  caption="6.1 定下目标；6.2 用 Schnorr 讲清核心思路；6.3 是同一思路的另一种写法 ECDSA；6.4 讲两者共同的命门；6.5、6.6 回到真实的链。"
+  nodes={[
+    { id: "s1", x: 135, y: 0, w: 200, label: "6.1 签名要解决什么", sub: "证明是我、没被改、不泄露", tone: "accent" },
+    { id: "s2", x: 0, y: 115, w: 200, label: "6.2 Schnorr 的思路", sub: "承诺–挑战–回应", tone: "def" },
+    { id: "s3", x: 270, y: 115, w: 200, label: "6.3 ECDSA", sub: "比特币、以太坊最早用的", tone: "def" },
+    { id: "s4", x: 135, y: 230, w: 200, label: "6.4 随机数 k 的生死线", sub: "重复一次，私钥就丢", tone: "warn" },
+    { id: "s5", x: 0, y: 350, w: 200, label: "6.5 Schnorr 与 Taproot", sub: "多签聚合成一个签名" },
+    { id: "s6", x: 270, y: 350, w: 200, label: "6.6 各条链用什么签名", sub: "以太坊、Solana、BLS" },
+  ]}
+  edges={[
+    { from: "s1", to: "s2" },
+    { from: "s1", to: "s3" },
+    { from: "s2", to: "s3", label: "同一个想法" },
+    { from: "s2", to: "s4" },
+    { from: "s3", to: "s4" },
+    { from: "s4", to: "s5" },
+    { from: "s4", to: "s6" },
+  ]}
+/>
+
+## 本章各节
+
+1. [签名要解决什么](01-what-signatures-solve/)：三个要求、签名与验证各自用什么、为什么签的是哈希（含组件 **“改一个字，签名就失效”**，真实的 secp256k1）
+2. [最简单的思路：Schnorr](02-schnorr-idea/)：承诺–挑战–回应，为什么回应不泄露私钥，怎样用哈希把它变成签名（含**玩具签名实验室**）
+3. [ECDSA：比特币与以太坊的签名](03-ecdsa/)：签名 $(r, s)$ 的生成与验证，在玩具曲线上完整算一遍
+4. [随机数 k 的生死线](04-nonce/)：k 泄露或重复，私钥就能被解出；PS3 与安卓钱包事故；RFC 6979（含组件 **“nonce 重用攻击”**）
+5. [Schnorr 签名与 Taproot](05-schnorr-taproot/)：BIP-340、签名可以相加、MuSig2 多签、批量验证
+6. [各条链用什么签名](06-across-chains/)：以太坊从签名“还原”公钥、签名可塑性与 low-s、Solana 的 Ed25519、以太坊共识层的 BLS
+
+<Box kind="intuition" title="本章换了一套记号">
+
+第 4、5 章把私钥写作 $k$。签名的所有标准文档（SEC 1、BIP-340、RFC 6979）都把私钥写作 $d$，把签名时用的一次性随机数写作 $k$。为了你以后能直接读这些文档，**本章起改用标准记号**：
+
+| 记号 | 意思 | 谁知道 |
+|---|---|---|
+| $d$ | 私钥（就是前两章的 $k$） | 只有你 |
+| $P = dG$ | 公钥 | 所有人 |
+| $k$ | 每次签名临时取的随机数（nonce） | 只有你，用完即弃 |
+| $z$ 或 $m$ | 要签的消息（的哈希） | 所有人 |
+
+</Box>
+
+## 前置知识
+
+- [第 2 章](../02-math-toolbox/)：[模运算](../02-math-toolbox/01-modular-arithmetic/)和[模逆元](../02-math-toolbox/02-gcd-inverse/)（签名公式里的“除法”）。
+- [第 3 章](../03-hashes-merkle/)：哈希的[抗碰撞与单向性](../03-hashes-merkle/02-security-properties/)。
+- [第 4 章](../04-elliptic-curves/)：点加、[标量乘 kG](../04-elliptic-curves/04-scalar-multiplication/)、[𝔽₉₇ 玩具曲线](../04-elliptic-curves/03-finite-field/)（群的大小 79）和 [ECDLP](../04-elliptic-curves/05-ecdlp/)。
+- [第 5 章](../05-keys-addresses-wallets/)：[x-only 公钥与 Taproot 调整](../05-keys-addresses-wallets/02-bitcoin-address-types/)（6.5 节会用到）。

@@ -31,7 +31,7 @@ export const chapters: Chapter[] = [
   { ...c(3, "foundations", "hashes-merkle", "哈希函数与 Merkle 树", "怎样给任意数据做一个无法伪造的指纹？"), ready: true },
   { ...c(4, "foundations", "elliptic-curves", "椭圆曲线", "为什么从私钥算公钥很容易，反过来却几乎不可能？"), ready: true },
   { ...c(5, "foundations", "keys-addresses-wallets", "密钥、地址与钱包", "一个私钥为什么能对应好几个地址？"), ready: true },
-  c(6, "foundations", "signatures", "数字签名", "怎样证明“这笔转账是我发的”而不泄露私钥？"),
+  { ...c(6, "foundations", "signatures", "数字签名", "怎样证明“这笔转账是我发的”而不泄露私钥？"), ready: true },
   c(7, "foundations", "bitcoin-transactions", "比特币 I：交易与 UTXO", "比特币里根本没有“余额”，那钱存在哪里？"),
   c(8, "foundations", "bitcoin-blocks-mining", "比特币 II：区块与挖矿", "矿工到底在“挖”什么，为什么历史改不了？"),
   c(9, "foundations", "consensus-theory", "共识理论", "一群互不信任的机器，怎样对同一份历史达成一致？"),

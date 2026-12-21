@@ -1,0 +1,225 @@
+---
+title: 6.2　最简单的思路：Schnorr
+description: 先看一个“证明我知道私钥，但不说出来”的三步对话：承诺 R = kG、挑战 e、回应 s = k + e·d。一次性随机数 k 把 e·d 完全“打码”，所以回应不泄露私钥。再把挑战换成哈希 e = H(R ‖ P ‖ 消息)，对话就变成了签名。
+sidebar:
+  label: 6.2　Schnorr 的思路
+  order: 2
+---
+import Box from "~/components/Box.astro";
+import Reveal from "~/components/Reveal.astro";
+import Widget from "~/components/Widget.astro";
+import Flow from "~/components/diagram/Flow.astro";
+import SignLab from "~/widgets/toysig/SignLab.svelte";
+
+签名的原理，最容易从一个更简单的问题入手：**怎样当面向别人证明“我知道私钥 $d$”，却一个字也不透露它？**
+
+这一节先在两个人之间解决这个问题，再用一个巧妙的办法把“对话”变成“签名”。主要用到第 4 章的点加和标量乘，外加第 2 章的模逆元。
+
+本节的例子都在第 4 章的玩具曲线上算：$\mathbb{F}_{97}$ 上的 $y^2 = x^3 + 7$，基点 $G = (1, 28)$，群的大小 $n = 79$。Alice 的私钥 $d = 11$，公钥 $P = 11G = (65, 5)$。
+
+## 一段三步对话
+
+Alice（证明者）要让 Bob（验证者）相信她知道 $d$。Bob 只知道公钥 $P$。
+
+<Flow
+  width={560} height={280}
+  caption="Schnorr 身份证明：Alice 先承诺，Bob 再出题，Alice 最后回应。三条横向箭头是两人之间传的全部内容：R、e、s。"
+  nodes={[
+    { id: "p1", x: 0, y: 0, w: 220, label: "① 取一次性随机数 k", sub: "算 R = kG，k 保密", tone: "accent" },
+    { id: "v1", x: 340, y: 0, w: 220, label: "收下 R", sub: "Bob 只知道公钥 P", tone: "def" },
+    { id: "p2", x: 0, y: 110, w: 220, label: "收下 e", tone: "accent" },
+    { id: "v2", x: 340, y: 110, w: 220, label: "② 随机挑一个数 e", sub: "挑战", tone: "def" },
+    { id: "p3", x: 0, y: 220, w: 220, label: "③ 回应 s = k + e·d", sub: "mod n", tone: "accent" },
+    { id: "v3", x: 340, y: 220, w: 220, label: "④ 检查 sG = R + eP", sub: "相等就相信", tone: "def" },
+  ]}
+  edges={[
+    { from: "p1", to: "v1", label: "R（承诺）" },
+    { from: "v1", to: "v2" },
+    { from: "v2", to: "p2", label: "e（挑战）" },
+    { from: "p2", to: "p3" },
+    { from: "p3", to: "v3", label: "s（回应）" },
+  ]}
+/>
+
+用玩具曲线走一遍：
+
+1. **承诺**：Alice 随机取 $k = 5$，算出 $R = 5G = (20, 76)$，发给 Bob。$k$ 留在心里。
+2. **挑战**：Bob 随机挑 $e = 9$，发给 Alice。
+3. **回应**：Alice 算 $s = k + e \cdot d = 5 + 9 \times 11 = 104 \equiv 25 \pmod{79}$，发给 Bob。
+4. **检查**：Bob 算左边 $sG = 25G = (57, 30)$；再算右边 $R + eP = (20, 76) + 9 \cdot (65, 5) = (57, 30)$。两边相等，Bob 相信了。
+
+为什么诚实的 Alice 一定能通过？把 $s$ 和 $P$ 代进去：
+
+$$
+sG = (k + e d)\,G = kG + e\,(dG) = R + eP .
+$$
+
+这一行用的就是标量乘的分配律（第 4.4 节：$aG + bG = (a + b)G$）。
+
+## 为什么 s 不泄露 d
+
+Bob 拿到了 $s = k + e \cdot d$，而且知道 $e$。如果他还知道 $k$，一减一除就出来 $d$ 了。关键在于：**$k$ 是 Alice 临时随机取的，Bob 不知道。**
+
+<Box kind="intuition" title="k 是一块“打码”用的马赛克">
+
+在 79 格的钟面上（第 2.1 节），$s = k + e \cdot d$ 就是**从 $k$ 出发，再往前走 $e \cdot d$ 格**。
+
+以 $d = 11$、$e = 9$ 为例：$e \cdot d = 99 \equiv 20$，所以 $s$ 就是把 $k$ 平移 20 格。
+
+换一个私钥，比如 $d = 40$：$e \cdot d = 360 \equiv 44$，$s$ 就是把 $k$ 平移 44 格。并排看：
+
+| $k$ | $s$（$d = 11$） | $s$（$d = 40$） |
+|---|---|---|
+| 0 | 20 | 44 |
+| 1 | 21 | 45 |
+| … | … | … |
+| 35 | 55 | 0 |
+| … | … | … |
+| 59 | 0 | 24 |
+| … | … | … |
+| 78 | 19 | 43 |
+
+$k$ 在 0 到 78 里**均匀随机**，平移之后的 $s$ 也在 0 到 78 里均匀随机，每个值恰好对应一个 $k$。两列只是排列顺序不同，**分布完全一样**。
+
+用统计的话说：不管私钥是多少，$s$ 的分布都相同，所以从 $s$ 里推断不出 $d$ 的任何信息。这和“一次性密码本”是同一个道理。
+
+</Box>
+
+这块马赛克有两个前提，缺一不可：
+
+- **$k$ 必须保密**。$k$ 一旦被知道，$d = (s - k) / e$ 立刻算出来。
+- **$k$ 只能用一次**。假设 Alice 偷懒，对同一个 $R$（同一个 $k$）回答了两个不同的挑战 $e_1 = 9$ 和 $e_2 = 20$，得到 $s_1 = 25$ 和 $s_2 = 5 + 20 \times 11 = 225 \equiv 67$。Bob 把两式相减，$k$ 就消掉了：
+
+$$
+\begin{aligned}
+s_1 - s_2 &= (e_1 - e_2)\, d , \\
+d &= \frac{s_1 - s_2}{e_1 - e_2} = \frac{25 - 67}{9 - 20} = \frac{-42}{-11} \\
+  &\equiv 42 \times 11^{-1} \equiv 42 \times 36 \equiv 11 .
+\end{aligned}
+$$
+
+（$11^{-1} \equiv 36$，因为 $11 \times 36 = 396 = 5 \times 79 + 1$。）私钥被解出来了。6.4 节会看到，真实世界里正是这个错误让 PS3 和一批比特币钱包失守。
+
+## 为什么必须“先承诺、后出题”
+
+假设 Bob 不小心让 Alice 提前知道了挑战 $e$。那么一个**根本不知道私钥**的骗子也能通过检查：
+
+1. 骗子先随便挑一个回应，比如 $s = 40$；
+2. 再倒过来凑承诺：$R = sG - eP = 40G - 9 \cdot (65, 5) = (45, 7)$；
+3. 把 $R$ 当承诺发过去，Bob 出题 $e = 9$（骗子早就知道），骗子回答 $s = 40$。
+
+Bob 检查 $sG = R + eP$：右边是 $(sG - eP) + eP = sG$，恒成立。骗子过关了，却从头到尾没碰过 $d$。
+
+所以这段对话的安全性来自**顺序**：$R$ 必须先定下来，$e$ 必须在那之后、而且不可预测。有了这个顺序，骗子只能先猜 $e$；在真实的 256 位群里，猜中的概率约 $2^{-256}$。
+
+<Box kind="math" title="为什么能通过检查的人一定“知道”d">
+
+假设某人对同一个承诺 $R$，能正确回答**任意两个**不同的挑战 $e_1 \ne e_2$，回应分别是 $s_1, s_2$。两次检查都通过：
+
+$$
+s_1 G = R + e_1 P , \qquad s_2 G = R + e_2 P .
+$$
+
+两式相减得 $(s_1 - s_2)\,G = (e_1 - e_2)\,P$，所以 $P = \dfrac{s_1 - s_2}{e_1 - e_2}\, G$，也就是
+
+$$
+d = \frac{s_1 - s_2}{e_1 - e_2} \pmod n .
+$$
+
+换句话说，能稳定通过检查的人，手里的信息足以算出 $d$。不知道 $d$ 的人，面对随机的 $e$，只能碰运气。密码学里把这叫“知识的证明”（proof of knowledge）。上一小节“$k$ 用了两次”就是这个公式。
+
+</Box>
+
+## 把出题人换成哈希：Fiat–Shamir
+
+对话有个毛病：必须两个人同时在线、来回三次。区块链上的交易要被成千上万个节点在不同时间验证，没法挨个对话。
+
+1986 年 Amos Fiat 和 Adi Shamir 提出一个办法：**让哈希函数来出题**。
+
+$$
+e = H(R \,\|\, P \,\|\, m) \bmod n .
+$$
+
+这里 $H$ 是一个哈希函数（比如 SHA-256），$\|$ 表示把几段数据首尾拼起来，$m$ 是要签的消息。
+
+这一行同时解决了两个问题：
+
+- **顺序有保障**：$e$ 是由 $R$ 算出来的，所以必须先有 $R$ 才有 $e$。骗子想“先挑 $s$、再凑 $R$”，可 $R$ 一变，$e$ 就跟着变成一个无法预料的新数，凑不起来。哈希就像一个**不会被收买、也无法预测**的出题人。
+- **绑定了消息**：$m$ 也被揉进了 $e$。换一条消息，$e$ 就完全不同，原来的 $s$ 就对不上了。
+
+于是对话变成了一个**签名**：
+
+<Box kind="definition" title="Schnorr 签名（Schnorr signature）">
+
+**签名**（私钥 $d$，消息 $m$）：
+
+1. 取一次性随机数 $k$，算 $R = kG$；
+2. 算 $e = H(R \,\|\, P \,\|\, m) \bmod n$；
+3. 算 $s = k + e \cdot d \bmod n$。
+
+签名就是 $(R, s)$。
+
+**验证**（公钥 $P$，消息 $m$，签名 $(R, s)$）：重算 $e = H(R \,\|\, P \,\|\, m)$，检查 $sG = R + eP$。
+
+</Box>
+
+整个签名只有两行核心公式：$s = k + e \cdot d$ 和 $sG = R + eP$。它是 Claus Schnorr 在 1989 年提出的。
+
+## 动手：玩具 Schnorr 签名
+
+下面的组件在玩具曲线上签名。哈希用真实的 SHA-256，再除以 79 取余，得到 0 到 78 之间的挑战 $e$。
+
+<Widget title="玩具签名实验室：Schnorr" desc="左边签名，右边验证。改“收到的消息”里的一个字，或者改 s，看哪一步对不上。玩具群只有 79 个元素，偶尔会碰巧撞上（组件会提示）。">
+  <SignLab client:visible mode="schnorr" />
+</Widget>
+
+试试这些：
+
+- 改消息里的一个字：右边重算的 $e$ 变了，$R + eP$ 跟着变，和 $sG$ 对不上。
+- 只改 $s$：$sG$ 变了，对不上。
+- 换一个 $k$ 再签：签名完全不同，但同样有效。同一条消息可以有很多个有效签名。
+
+<Box kind="intuition" title="为什么比特币一开始没用它">
+
+Schnorr 签名简单、可以证明安全，但 Schnorr 为它申请了专利：美国专利 US 4,995,082 于 1990 年 2 月申请，到 2010 年 2 月才到期。这期间，美国国家标准与技术研究院（NIST）在 1991 年提出了写法不同的 **DSA**，它的椭圆曲线版 **ECDSA** 后来成了标准。常见的说法是 DSA 的写法部分是为了避开 Schnorr 的专利；Schnorr 本人则主张他的专利也覆盖 DSA，此说有争议（见[维基百科 DSA 词条](https://en.wikipedia.org/wiki/Digital_Signature_Algorithm)）。2009 年比特币发布时，这项专利仍然有效，而 ECDSA 已是标准、有大量现成实现，于是比特币选了 ECDSA（中本聪本人没有解释过原因，专利与标准化是常见推测）。比特币直到 2021 年的 Taproot 升级才加入 Schnorr 签名（6.5 节）。
+
+</Box>
+
+## 自测
+
+**1.** 在玩具曲线上，Alice 的私钥 $d = 11$。她取 $k = 5$、收到挑战 $e = 2$，应该回应多少？Bob 要检查哪个等式？
+
+<Reveal>
+
+$s = 5 + 2 \times 11 = 27$。Bob 检查 $27G = R + 2P$，其中 $R = 5G$。因为 $5G + 2 \cdot 11G = 27G$，等式成立。
+
+</Reveal>
+
+**2.** 为什么骗子提前知道挑战 $e$ 就能蒙混过关？Fiat–Shamir 是怎样堵住这个漏洞的？
+
+<Reveal>
+
+知道 $e$ 后，骗子可以先随便挑 $s$，再令 $R = sG - eP$，检查 $sG = R + eP$ 自动成立，根本用不到 $d$。Fiat–Shamir 规定 $e = H(R \,\|\, P \,\|\, m)$：$e$ 由 $R$ 决定，骗子改 $R$ 就会让 $e$ 变成一个无法预料的新数，没法“先定 $s$、再凑 $R$”。
+
+</Reveal>
+
+**3.** 回应 $s = k + e \cdot d$ 里明明含有私钥 $d$，为什么公开 $s$ 不会泄露 $d$？这个论证依赖哪两个前提？
+
+<Reveal>
+
+因为 $k$ 在 $0$ 到 $n - 1$ 里均匀随机，$s$ 只是把 $k$ 在钟面上平移了 $e \cdot d$ 格，仍然均匀随机；不管 $d$ 是多少，$s$ 的分布都一样，看不出 $d$。前提是 $k$ **保密**（否则 $d = (s - k)/e$）而且**只用一次**（否则两个回应相减就能解出 $d$）。
+
+</Reveal>
+
+<Box kind="summary">
+
+Schnorr 的思路是“承诺–挑战–回应”：先发 $R = kG$，再得到挑战 $e$，回应 $s = k + e \cdot d$，验证方检查 $sG = R + eP$；一次性随机数 $k$ 把 $e \cdot d$ 完全打码，所以不泄露私钥；把挑战换成哈希 $e = H(R \,\|\, P \,\|\, m)$，对话就变成了人人可验的签名。
+
+</Box>
+
+## 来源与延伸阅读
+
+- C. P. Schnorr，“Efficient Identification and Signatures for Smart Cards”，CRYPTO ’89（1989）；期刊版 “Efficient Signature Generation by Smart Cards”，*Journal of Cryptology* 4(3), 1991：[doi.org/10.1007/BF00196725](https://doi.org/10.1007/BF00196725)
+- A. Fiat、A. Shamir，“How To Prove Yourself: Practical Solutions to Identification and Signature Problems”，CRYPTO ’86：[doi.org/10.1007/3-540-47721-7_12](https://doi.org/10.1007/3-540-47721-7_12)
+- 维基百科：[Schnorr signature](https://en.wikipedia.org/wiki/Schnorr_signature)（含专利与历史）；[Digital Signature Algorithm](https://en.wikipedia.org/wiki/Digital_Signature_Algorithm)（DSA 与 Schnorr 专利之争）
+- Dan Boneh、Victor Shoup，*A Graduate Course in Applied Cryptography*，第 19 章 “Identification and signatures from sigma protocols”（Schnorr 身份证明与 Fiat–Shamir）：[toc.cryptobook.us](https://toc.cryptobook.us/)

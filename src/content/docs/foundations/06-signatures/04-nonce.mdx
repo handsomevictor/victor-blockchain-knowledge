@@ -1,0 +1,220 @@
+---
+title: 6.4　随机数 k 的生死线
+description: 每次签名用的一次性随机数 k 和私钥一样要命：k 泄露，一个签名就能解出私钥；k 用了两次，两个签名的 r 相同，两个方程解两个未知数，私钥立刻暴露。索尼 PS3（2010）和安卓比特币钱包（2013）都栽在这里。RFC 6979 让 k 由私钥和消息确定地算出，从根上消除这个风险。
+sidebar:
+  label: 6.4　随机数 k 的生死线
+  order: 4
+---
+import Box from "~/components/Box.astro";
+import Reveal from "~/components/Reveal.astro";
+import Widget from "~/components/Widget.astro";
+import Flow from "~/components/diagram/Flow.astro";
+import NonceReuse from "~/widgets/toysig/NonceReuse.svelte";
+
+6.2 节说过，签名不泄露私钥，全靠一次性随机数 $k$ 这块“马赛克”。它有三个要求：**保密、只用一次、真正随机**。三条里破一条，私钥就保不住。
+
+这一节的计算全在玩具曲线上（$\mathbb{F}_{97}$，群的大小 $n = 79$），接着 6.3 节的例子：私钥 $d = 11$，用 $k = 7$ 给 $z = 30$ 签出 $(r, s) = (12, 57)$。
+
+## k 泄露：一个签名就够
+
+ECDSA 的签名公式 $s = k^{-1}(z + r d)$ 里，只有 $k$ 和 $d$ 是秘密。如果攻击者知道了 $k$，就只剩一个未知数，直接解出来：
+
+$$
+\begin{aligned}
+s k &\equiv z + r d \\
+\Longrightarrow\quad d &\equiv (s k - z) \cdot r^{-1} \pmod n .
+\end{aligned}
+$$
+
+玩具例子：$s k - z = 57 \times 7 - 30 = 369 \equiv 53$；$r^{-1} = 12^{-1} \equiv 33$（$12 \times 33 = 396 = 5 \times 79 + 1$）。所以
+
+$$
+d \equiv 53 \times 33 = 1749 = 22 \times 79 + 11 \equiv 11 .
+$$
+
+私钥到手。所以 **$k$ 和私钥一样机密**，签完就要销毁，不能写进日志、不能被旁人测出来。
+
+## k 用了两次：两个方程，两个未知数
+
+更隐蔽的错误是：$k$ 没泄露，但**同一个 $k$ 签了两条消息**。
+
+第一个症状是公开可见的：$R = kG$ 相同，所以**两个签名的 $r$ 一模一样**。攻击者只要扫一遍链上所有签名，找 $r$ 重复的就行。
+
+找到之后，手里有两个方程：
+
+$$
+\begin{aligned}
+s_1 k &\equiv z_1 + r d , \\
+s_2 k &\equiv z_2 + r d .
+\end{aligned}
+$$
+
+未知数只有 $k$ 和 $d$ 两个。两式相减，$r d$ 消掉了：
+
+$$
+\begin{aligned}
+(s_1 - s_2)\, k &\equiv z_1 - z_2 \\
+\Longrightarrow\quad k &\equiv \frac{z_1 - z_2}{s_1 - s_2} \pmod n .
+\end{aligned}
+$$
+
+有了 $k$，再用上一小节的公式算出 $d$。
+
+<Flow
+  width={420} height={330}
+  caption="nonce 重用攻击：只用链上公开的数据。两个签名的 r 相同，暴露了 k 重复；两式相减解出 k；代回任意一个方程解出 d。"
+  nodes={[
+    { id: "a", x: 0, y: 0, w: 180, label: "签名 1：(r, s₁)", sub: "消息哈希 z₁", tone: "def" },
+    { id: "b", x: 240, y: 0, w: 180, label: "签名 2：(r, s₂)", sub: "消息哈希 z₂", tone: "def" },
+    { id: "k", x: 90, y: 135, w: 240, label: "k = (z₁ − z₂)/(s₁ − s₂)", sub: "两式相减，d 消掉" },
+    { id: "d", x: 90, y: 270, w: 240, label: "d = (s₁k − z₁)/r", sub: "私钥暴露", tone: "warn" },
+  ]}
+  edges={[
+    { from: "a", to: "k" },
+    { from: "b", to: "k" },
+    { from: "k", to: "d" },
+  ]}
+/>
+
+**玩具例子。** Alice 用同一个 $k = 7$ 又签了一条哈希 $z_2 = 50$ 的消息，得到 $s_2 = 34 \times (50 + 132) \bmod 79 = 26$。链上于是有：
+
+| | $r$ | $s$ | $z$ |
+|---|---|---|---|
+| 签名 1 | 12 | 57 | 30 |
+| 签名 2 | 12 | 26 | 50 |
+
+攻击者只用这张表：
+
+1. $z_1 - z_2 = -20 \equiv 59$，$s_1 - s_2 = 31$。
+2. $31^{-1} \equiv 51$（$31 \times 51 = 1581 = 20 \times 79 + 1$），所以 $k \equiv 59 \times 51 = 3009 = 38 \times 79 + 7 \equiv 7$。
+3. $d \equiv (57 \times 7 - 30) \times 12^{-1} \equiv 53 \times 33 \equiv 11$。
+4. 核对：$11G = (65, 5)$，正是 Alice 的公钥。
+
+从头到尾只做了几次减法、乘法和模逆元。在真实的 secp256k1 上也一样：**不需要解 ECDLP，几毫秒就能算出私钥。**
+
+<Widget title="nonce 重用攻击（玩具曲线）" desc="左边是只有签名者知道的私钥和随机数；右边是链上公开的消息哈希和签名。两次用同一个 k 时，点“下一步”看攻击者怎样只用右边的数据解出私钥。把两个 k 改成不同的数，攻击就失败了。">
+  <NonceReuse client:visible />
+</Widget>
+
+Schnorr 签名也一样怕这个：同一个 $k$ 签两条消息，$s_1 - s_2 = (e_1 - e_2)\, d$，一除就出来（6.2 节）。
+
+## 两次真实事故
+
+### 索尼 PS3：k 是个常数（2010）
+
+PS3 游戏机只运行索尼签过名的程序：主机里存着索尼的 ECDSA 公钥，每个固件和游戏都要附上索尼私钥的签名。这把私钥是整个防盗版体系的根。
+
+2010 年 12 月，黑客团体 fail0verflow 在德国柏林的第 27 届混沌通信大会（27C3）上公布：索尼在**每一次签名里都用了同一个 $k$**。拿两个官方签名套用上面的公式，就算出了索尼的签名私钥。从此任何人都能签出 PS3 认作“官方”的程序。
+
+对应的公钥固化在已经卖出的几千万台主机里，索尼很难通过更新把它换掉。
+
+### 安卓比特币钱包：随机数不随机（2013）
+
+2013 年 8 月 11 日，bitcoin.org 发出警报：安卓系统里负责生成安全随机数的组件有严重缺陷，在安卓手机上生成的钱包都有被盗风险，点名的有 Bitcoin Wallet、blockchain.info 钱包、BitcoinSpinner 和 Mycelium。
+
+问题出在 Java 的 `SecureRandom`：底层的随机数生成器没有被正确初始化（Google 在 8 月 14 日的开发者博客里确认了这一点）。结果是某些钱包在不同的签名里**产生了重复的 $k$**。攻击者扫描区块链，找出 $r$ 重复的签名，算出私钥，把币转走。
+
+修复办法除了升级应用，还要**换钥匙**：生成新地址，把币全部转过去。因为旧私钥可能已经暴露了。
+
+### 不重复也不够：k 必须真正随机
+
+就算 $k$ 从不重复，只要它**有偏差**，比如总是比 $n$ 小很多（前几位总是 0），攻击者收集足够多的签名，用一种叫“格攻击”（lattice attack）的数学方法，同样能算出私钥。
+
+2019 年 Joachim Breitner 和 Nadia Heninger 扫描了比特币、以太坊等链上的签名，用这种方法算出了约 300 个比特币私钥。他们的结论是：这些攻击都能用下面的“确定性 nonce”完全防住。
+
+## 解决办法：让 k 由私钥和消息算出来
+
+上面的事故都源于一个依赖：**签名那一刻，必须有一个好的随机数生成器。** 嵌入式设备、虚拟机、刚开机的手机，都可能拿不到真随机数。
+
+2013 年 8 月发布的 **RFC 6979**（作者 Thomas Pornin）给出的办法是：干脆不用随机数，让 $k$ 由私钥和消息哈希**确定地算出**：
+
+$$
+k = F(d,\ z) ,
+$$
+
+这里 $F$ 是一个基于 HMAC-SHA-256（一种带密钥的哈希）的固定算法。它带来三个好处：
+
+| 要求 | 为什么能满足 |
+|---|---|
+| 不重复 | 消息不同，$z$ 就不同，算出的 $k$ 也不同 |
+| 不可预测 | 计算要用到私钥 $d$，不知道 $d$ 的人算不出 $k$ |
+| 不依赖随机数生成器 | 签名时根本不用随机数 |
+
+同一条消息签两次，会得到同一个 $k$、同一个签名，这完全无害（$z$ 相同，两个方程是同一个）。
+
+它生成的签名和普通 ECDSA 签名格式完全一样，验证方不用做任何修改。Breitner 和 Heninger 的论文指出，比特币和以太坊的主流签名库都已经实现了它。6.1 节的组件里，同一条消息反复点“签名”，ECDSA 签名不变，就是因为用了 RFC 6979。
+
+<Flow
+  width={560} height={230}
+  caption="两种取 k 的办法。上：签名时现取随机数，随机数生成器一坏就出事。下：RFC 6979 由私钥和消息哈希算出 k，不再依赖随机数生成器。"
+  nodes={[
+    { id: "rng", x: 0, y: 0, w: 170, label: "随机数生成器", sub: "可能坏掉、可能有偏", tone: "warn" },
+    { id: "k1", x: 220, y: 0, w: 140, label: "k" },
+    { id: "s1", x: 410, y: 0, w: 150, label: "签名", sub: "风险：k 重复或有偏", tone: "muted" },
+    { id: "dz", x: 0, y: 160, w: 170, label: "私钥 d + 消息哈希 z", tone: "def" },
+    { id: "k2", x: 220, y: 160, w: 140, label: "k = F(d, z)", sub: "HMAC-SHA-256", tone: "accent" },
+    { id: "s2", x: 410, y: 160, w: 150, label: "签名", sub: "同消息同签名", tone: "def" },
+  ]}
+  edges={[
+    { from: "rng", to: "k1" },
+    { from: "k1", to: "s1" },
+    { from: "dz", to: "k2" },
+    { from: "k2", to: "s2" },
+  ]}
+/>
+
+其他签名方案用的是同一个思路：
+
+- **Ed25519**（Solana 等使用，6.6 节）：$k$ 由私钥派生出的一段秘密和消息一起哈希得到，完全确定。
+- **BIP-340**（比特币的 Schnorr，6.5 节）：$k$ 由私钥、公钥、消息一起哈希得到，并**建议**再混入一段新鲜的随机数据。这样即使随机数生成器坏了，也只是退化成确定性的做法，不会重复；而随机数据又能增加对某些硬件攻击的抵抗力。
+
+<Box kind="pitfall" title="“确定性”不等于“别人能猜到”">
+
+RFC 6979 的 $k$ 是确定的，但只对掌握私钥的人确定。计算要用到 $d$，在别人看来它和真随机数一样无法预测。
+
+</Box>
+
+<Box kind="pitfall" title="自己写签名代码，是最常见的翻车方式">
+
+本节的三类事故，没有一个是 ECDSA 的数学被攻破，全都是**实现**出了错：常数 $k$、坏掉的随机数、有偏差的随机数。所以真实的钱包都用经过多年审计的密码学库（比如比特币的 libsecp256k1、本书组件用的 @noble/curves），绝不自己从头实现。本书组件里“自写的验证”只用来和库交叉核对。
+
+</Box>
+
+## 自测
+
+**1.** 攻击者在链上发现两个签名 $(r, s_1)$ 和 $(r, s_2)$ 的 $r$ 相同。他还需要知道什么，才能算出私钥？
+
+<Reveal>
+
+还需要两条消息的哈希 $z_1$、$z_2$。交易是公开的，哈希谁都能算，所以等于什么都不缺。然后 $k = (z_1 - z_2)/(s_1 - s_2)$，$d = (s_1 k - z_1)/r$。
+
+</Reveal>
+
+**2.** 玩具曲线上，某签名 $(r, s) = (12, 12)$ 对应消息哈希 $z = 31$，你得知它的 $k = 7$。私钥是多少？
+
+<Reveal>
+
+$d \equiv (s k - z) \cdot r^{-1} = (12 \times 7 - 31) \times 33 = 53 \times 33 \equiv 11$。（这正是 6.3 节自测第 1 题的那个签名。）
+
+</Reveal>
+
+**3.** RFC 6979 让同一条消息每次都得到同一个签名。这为什么不会重蹈“k 重复”的覆辙？
+
+<Reveal>
+
+“$k$ 重复”的危险在于**两条不同的消息**用了同一个 $k$，于是有两个不同的方程。RFC 6979 里，只有消息相同时 $k$ 才相同；这时两个签名完全一样，只是同一个方程写了两遍，解不出任何新东西。消息一变，$k$ 就变。
+
+</Reveal>
+
+<Box kind="summary">
+
+签名里的一次性随机数 $k$ 和私钥一样机密：$k$ 泄露，一个签名就能算出私钥；$k$ 用两次，两个签名的 $r$ 相同，两式相减解出 $k$ 再解出私钥（PS3 2010、安卓钱包 2013）；$k$ 有偏差也会被格攻击；RFC 6979 让 $k$ 由私钥和消息确定地算出，从根上避免这些事故。
+
+</Box>
+
+## 来源与延伸阅读
+
+- fail0verflow，“Console Hacking 2010: PS3 Epic Fail”，27C3（2010 年 12 月）演讲幻灯片：[fahrplan.events.ccc.de（PDF）](https://fahrplan.events.ccc.de/congress/2010/Fahrplan/attachments/1780_27c3_console_hacking_2010.pdf)
+- bitcoin.org，“Android Security Vulnerability”（2013-08-11 警报）：[bitcoin.org/en/alert/2013-08-11-android](https://bitcoin.org/en/alert/2013-08-11-android)；Android Developers Blog，“Some SecureRandom Thoughts”（2013-08-14）：[android-developers.googleblog.com](https://android-developers.googleblog.com/2013/08/some-securerandom-thoughts.html)
+- T. Pornin，*RFC 6979: Deterministic Usage of the Digital Signature Algorithm (DSA) and Elliptic Curve Digital Signature Algorithm (ECDSA)*（2013 年 8 月）：[rfc-editor.org/rfc/rfc6979](https://www.rfc-editor.org/rfc/rfc6979)
+- J. Breitner、N. Heninger，“Biased Nonce Sense: Lattice Attacks against Weak ECDSA Signatures in Cryptocurrencies”，FC 2019：[eprint.iacr.org/2019/023](https://eprint.iacr.org/2019/023)
