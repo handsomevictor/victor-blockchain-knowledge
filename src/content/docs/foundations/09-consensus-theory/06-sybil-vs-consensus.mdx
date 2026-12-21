@@ -1,0 +1,142 @@
+---
+title: 9.6　抗女巫机制 ≠ 共识协议
+description: “PoW 还是 PoS”和“最长链还是 BFT 投票”是两个不同的问题：前者决定谁有资格出块投票、按什么算权重（抗女巫），后者决定有资格的人怎样达成一致。比特币是 PoW + 最长链，以太坊是 PoS + Gasper（LMD-GHOST 分叉选择 + Casper FFG 最终确认），Solana 2026 年 10 月起是 PoS + Alpenglow，Hyperliquid 是 PoS + HyperBFT，Cosmos 系是 PoS + CometBFT。安全门槛 1/2 还是 1/3，取决于第二个问题。
+sidebar:
+  label: 9.6　抗女巫 ≠ 共识
+  order: 6
+---
+import Box from "~/components/Box.astro";
+import Reveal from "~/components/Reveal.astro";
+import Flow from "~/components/diagram/Flow.astro";
+
+## 两个经常被混为一谈的问题
+
+人们常说“比特币用 PoW 共识，以太坊用 PoS 共识”。这个说法把两个问题揉在了一起：
+
+| 问题 | 它回答什么 | 常见答案 |
+|---|---|---|
+| ① 抗女巫机制（Sybil resistance） | **谁有资格**出块、投票？每人的分量按什么算？ | PoW（按算力）、PoS（按质押）、许可名单（按身份） |
+| ② 共识协议（consensus protocol） | 有资格的人**怎样达成一致**？ | 最长链 / 分叉选择规则、BFT 投票（2/3 法定人数）、两者混合 |
+
+打个比方：① 是“**谁有选票、一人几票**”（按房产面积？按出资额？），② 是“**怎么计票、多少票通过**”（简单多数？三分之二？）。两件事可以自由组合。
+
+<Flow
+  width={500} height={370}
+  caption="两层分开看：上层决定谁有资格、按什么算分量，下层决定怎么达成一致。连线上是采用这种组合的链。以太坊两种下层规则都用：分叉选择负责一直出块，BFT 投票负责最终确认。Solana 的 Alpenglow 法定人数是 60% / 80%，能容忍的作恶比例是 20%，不是 1/3（见下文）。"
+  nodes={[
+    { id: "h1", x: 0, y: 0, w: 500, h: 34, label: "上层 ① 谁有资格（抗女巫）", tone: "ghost" },
+    { id: "pow", x: 0, y: 52, w: 200, label: "PoW", sub: "按算力，烧电", tone: "accent" },
+    { id: "pos", x: 300, y: 52, w: 200, label: "PoS", sub: "按质押，押币", tone: "accent" },
+    { id: "lc", x: 0, y: 250, w: 200, h: 64, label: "最长链 / 分叉选择", sub: "坏人门槛 1/2，概率最终性", tone: "def" },
+    { id: "bft", x: 300, y: 250, w: 200, h: 64, label: "BFT 投票", sub: "坏人门槛 1/3，确定性最终性", tone: "def" },
+    { id: "h2", x: 0, y: 332, w: 500, h: 34, label: "下层 ② 怎么达成一致（共识协议）", tone: "ghost" },
+  ]}
+  edges={[
+    { from: "pow", to: "lc", label: "比特币" },
+    { from: "pos", to: "lc", label: "以太坊 LMD-GHOST\nOuroboros" },
+    { from: "pos", to: "bft", label: "以太坊 Casper FFG\nCosmos、Hyperliquid\nSolana（门槛 20%）" },
+  ]}
+/>
+
+<Box kind="pitfall" title="1/3 还是 1/2，看的是第二层，不是 PoW / PoS">
+
+很多人以为“PoW 链的门槛是 51%，PoS 链的门槛是 2/3”。其实门槛主要由**共识协议**决定：
+
+- **最长链 / 分叉选择**类：坏人要过半才能稳定地改写，门槛是 **1/2**。不论 PoW 还是 PoS（例如 Ouroboros 这样的 PoS 最长链协议）。
+- **BFT 投票**类：法定人数是 2/3，坏人超过 **1/3** 就能让它停摆，达到 **2/3** 就能独自决定（9.4 节、9.7 节）。
+
+以太坊两层都用，所以它**既有 1/2 的门槛，也有 1/3 和 2/3 的门槛**，管的是不同的事。这正是“以太坊到底是 51% 还是 66%”这个问题的答案：都对，见 9.7 节。
+
+</Box>
+
+## PoW 与 PoS：两种“很贵的票”
+
+两种抗女巫机制的思路一样：**马甲不值钱，算力和押金值钱**（[1.5 节](../../01-why-blockchain/05-blockchain-answer/)）。区别在于“贵”在哪里：
+
+| | PoW | PoS |
+|---|---|---|
+| 分量按什么算 | 算力（矿机 + 电） | 质押的币 |
+| 成本在哪 | 协议之外：买矿机、付电费 | 协议之内：押金锁在链上 |
+| 作恶被发现后 | 矿机还在，可以再来 | 有罚没的链上，押金可以被没收 |
+| 能不能知道“一共有谁” | 不能，只能从出块速度估算总算力 | 能：链上记着每个验证者押了多少 |
+
+最后一行最关键：**PoS 链上有一份明确的验证者名单和权重**，所以才能用 9.4 节的 BFT 投票（“总质押的 2/3”）。PoW 链没有名单，天然只能用最长链。
+
+## 各条链的组合
+
+<Box kind="asof" date="2026-12" source="ethereum.org；solana.com/upgrades/alpenglow 与 Solana Compass（2026-10-21 激活）；Hyperliquid 官方文档；CometBFT 文档">
+
+| 链（详见） | 谁有资格 + 怎么一致 | 最终性（约） |
+|---|---|---|
+| 比特币（[第 8 章](../../08-bitcoin-blocks-mining/)） | PoW + 最多工作量链 | 概率性，6 块约 1 小时 |
+| 以太坊（[第 11 章](../../../chains/11-ethereum-pos/)） | PoS + Gasper（LMD-GHOST + Casper FFG） | 2 个 epoch，约 12.8 分钟 |
+| Solana（[第 14 章](../../../chains/14-solana/)） | PoS + Alpenglow（Votor），取代 TowerBFT | 目标约 150 毫秒（模拟值，尚无主网实测） |
+| Hyperliquid（[第 15 章](../../../chains/15-hyperliquid/)） | PoS + HyperBFT（HotStuff 的变体） | 一轮投票即最终 |
+| Cosmos 系（[第 16 章](../../../chains/16-other-chains/)） | PoS + CometBFT（Tendermint 系） | 出块即最终，几秒 |
+
+</Box>
+
+每条链一句话：
+
+- **比特币**：第 8 章已经讲透：抽签出块，跟随工作量最多的有效链，确认越多越放心。
+- **以太坊**：每 12 秒一个时隙（slot），抽一个验证者出块，一部分验证者（委员会）投票，每个验证者每个 epoch 投一次。投票同时喂给两套规则：**LMD-GHOST**（Latest Message Driven GHOST，按每个验证者“最新一票”的权重选链头）负责一直出块，像最长链；**Casper FFG**（Friendly Finality Gadget）每 32 个时隙（一个 epoch）做一次 2/3 投票，把检查点“最终确认”，像 BFT。两者合称 **Gasper**。
+- **Solana**：2026 年 10 月 21 日（slot 459,653,000，epoch 1064）在主网激活 **Alpenglow** 的投票部分 **Votor**，取代了自 2020 年起使用的 TowerBFT。它**同时走两条路，谁先到算谁**：一轮拿到 **80%** 质押的票就立即最终确认（快路径）；拿到 **60%** 的票、再投一轮又拿到 60%，也最终确认（慢路径）。按白皮书，作恶质押**严格少于 20%** 时既安全又有活性；在更强的网络假设下，还能**额外**容忍至多 20% 的节点离线（如果只有宕机、没人作恶，不到 40% 都能容忍）。负责传播区块的 **Rotor** 尚未上线，区块仍用原来的 Turbine 传播。150 毫秒是**目标值**：Anza 博客按模拟给出中位数约 150 毫秒（最快约 100 毫秒），白皮书 v1.2 的模拟中位数约 110–130 毫秒；两者都不含执行交易的时间；截至 2026-12 还没有公开的主网实测。
+- **Hyperliquid**：**HyperBFT** 是 HotStuff 的变体，法定人数是“超过 2/3 的质押”，按轮次推进，一轮被提交就是最终的。验证者集合每约 90 分钟（10 万轮）更新一次。
+- **Cosmos 系**：用 **CometBFT**（2023 年从 Tendermint Core 分出来的继任版本），每个高度“提议 → 预投票 → 预提交”，超过 2/3 预提交即出块即最终。
+
+<Box kind="intuition" title="Solana 的门槛为什么不是 1/3">
+
+Alpenglow 把法定人数定在 60% 和 80%，换来了“大家都在线时一轮投票就能确认”的速度。代价是能容忍的作恶比例从 BFT 常见的“不到 1/3”降到了 **20%**。用 9.4 节的数人头方法看：
+
+- **安全**：同一位置上两个冲突的块，各要拿到至少 60% 的票，两组至少重叠 $60\% + 60\% - 100\% = 20\%$ 的质押。作恶者不到 20% 时，重叠里一定有诚实验证者，而诚实验证者不会给两个冲突的块都投票。
+- **活性**：20% 作恶、另外 20% 离线时，在线的诚实验证者还剩 $100\% - 20\% - 20\% = 60\%$，刚好够走慢路径（白皮书对这一点另有网络假设）。
+
+这只是直觉，协议还有更多细节，见第 14 章。
+
+</Box>
+
+<Box kind="asof" date="2026-12" source="ethereum.org；Everstake（2026-10 更新）与 SIMD 仓库；Hyperliquid 官方文档“Staking”">
+
+**罚没（slashing）现状**：以太坊有协议层罚没（双签等行为会被没收部分或全部押金）。截至 2026-12，Solana 协议层**尚无罚没**：SIMD-0204（只验证并记录违规，不动质押）仍在评审；原罚没提案 SIMD-0212 已于 2026-01 关闭、未合并。Hyperliquid 官方文档写明“目前没有实现自动罚没”，对响应太慢的验证者只做“监禁”（jailing：暂停参与共识、不发奖励），这和罚没不是一回事。Cosmos SDK 自带罚没模块，各条链按自己的参数启用。
+
+</Box>
+
+## 自测
+
+**1.** “Solana 和以太坊都是 PoS，所以它们的安全门槛一样。”这句话错在哪？
+
+<Reveal>
+
+PoS 只回答“谁有资格、按什么算分量”。门槛取决于共识协议：以太坊的 Gasper 里，分叉选择部分是 1/2 门槛，最终确认部分是 1/3 和 2/3；Solana 的 Alpenglow 用 80% / 60% 两档法定人数，作恶质押严格少于 20% 时才安全（更强的网络假设下还能额外容忍至多 20% 离线）。同是 PoS，门槛并不一样。
+
+</Reveal>
+
+**2.** 为什么 PoW 链很难直接用 BFT 投票来做最终确认？
+
+<Reveal>
+
+BFT 投票的法定人数是“总数的 2/3”，必须事先知道一共有谁、各占多少权重。PoW 链上没有验证者名单，总算力只能从出块速度粗略估算，矿工随时进出，“2/3”没法算。PoS 链上每个验证者的质押都记在链上，名单和权重是明确的。
+
+</Reveal>
+
+**3.** 以太坊的 LMD-GHOST 和 Casper FFG 分别更像本章哪一条路线？
+
+<Reveal>
+
+LMD-GHOST 是分叉选择规则，负责每个时隙选出链头、让链一直往前走，更像**中本聪路线**（9.5 节，门槛约 1/2、保活性）；Casper FFG 用超过 2/3 的投票最终确认检查点，更像 **BFT 路线**（9.4 节，门槛 1/3、确定性最终性）。
+
+</Reveal>
+
+<Box kind="summary">
+
+PoW / PoS 回答的是“谁有资格、按什么算分量”（抗女巫），最长链 / BFT 投票回答的是“怎样达成一致”（共识协议）；安全门槛是 1/2 还是 1/3、2/3，主要由后者决定；以太坊两者都用，Solana 2026 年 10 月起改用 80% / 60% 两档法定人数的 Alpenglow，Hyperliquid 和 Cosmos 系用 HotStuff / Tendermint 家族的 BFT 投票。
+
+</Box>
+
+## 来源与延伸阅读
+
+- V. Buterin, V. Griffith，“Casper the Friendly Finality Gadget”，2017：[arxiv.org/abs/1710.09437](https://arxiv.org/abs/1710.09437)；V. Buterin 等，“Combining GHOST and Casper”（Gasper），2020：[arxiv.org/abs/2003.03052](https://arxiv.org/abs/2003.03052)
+- ethereum.org：[权益证明](https://ethereum.org/zh/developers/docs/consensus-mechanisms/pos/)、[Gasper](https://ethereum.org/zh/developers/docs/consensus-mechanisms/pos/gasper/)
+- Solana Foundation，Alpenglow 升级页面：[solana.com/upgrades/alpenglow](https://solana.com/upgrades/alpenglow)；Solana Compass，“Solana Alpenglow Is Live on Mainnet”（2026-10）：[solanacompass.com](https://solanacompass.com/news/solana-alpenglow-is-live-on-mainnet-as-anza-retires-towerbft-at-slot-459653000)；Helius，“Alpenglow: Solana's Great Consensus Rewrite”：[helius.dev/blog/alpenglow](https://helius.dev/blog/alpenglow)；Everstake，“Solana Slashing”（2026-10 更新）：[everstake.one](https://everstake.one/resources/blog/solana-slashing-validators-delegators)；SIMD 仓库：[SIMD-0326 Alpenglow](https://github.com/solana-foundation/solana-improvement-documents/blob/main/proposals/0326-alpenglow.md)、[SIMD-0204](https://github.com/solana-foundation/solana-improvement-documents/blob/main/proposals/0204-slashable-event-verification.md)、[SIMD-0212（已关闭）](https://github.com/solana-foundation/solana-improvement-documents/pull/212)
+- Hyperliquid 官方文档：[HyperCore 概览](https://hyperliquid.gitbook.io/hyperliquid-docs/hypercore/overview)、[Staking](https://hyperliquid.gitbook.io/hyperliquid-docs/hypercore/staking)
+- A. Kiayias 等，“Ouroboros: A Provably Secure Proof-of-Stake Blockchain Protocol”，2017：[eprint.iacr.org/2016/889](https://eprint.iacr.org/2016/889)

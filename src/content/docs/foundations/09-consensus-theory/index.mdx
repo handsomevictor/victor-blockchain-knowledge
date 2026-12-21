@@ -5,8 +5,60 @@ sidebar:
   order: 0
 ---
 import BlockHeader from "~/components/BlockHeader.astro";
-import { Aside } from "@astrojs/starlight/components";
+import Flow from "~/components/diagram/Flow.astro";
+import Box from "~/components/Box.astro";
 
 <BlockHeader height={9} />
 
-<Aside type="note" title="写作中">本章正在编写，敬请期待。</Aside>
+第 8 章讲的是比特币**一种**达成一致的办法：比算力、跟最长链。这一章退后一步，讲所有链都绕不开的**一般原理**：一群互不信任、会掉线、甚至会撒谎的机器，怎样对同一份交易历史达成一致。
+
+一句话预告：**共识就是让所有人按同一个顺序记同一串交易**。难点有两个：坏人会两面说，网络会随时变慢。由此推出两条路线：一条“数票”，要求坏人少于 1/3，确认之后就定死；一条“比算力”，要求坏人少于 1/2，确认越多越可靠。读完这一章，你就能说清“51%”和“2/3”各管什么。
+
+这一章几乎不需要新的数学，只用到**数人头**：两个集合加起来比总人数多，它们就一定有重叠。
+
+## 本章地图
+
+<Flow
+  width={500} height={660}
+  caption="9.1–9.2 讲清问题和前提；左边一路是“数票”的 BFT 路线（9.3–9.4），右边是“比算力”的中本聪路线（9.5）；9.6 把两条路线和“谁有资格投票”拆开来看；9.7 用一张阈值表回答“1/3、1/2、2/3 分别意味着什么”。"
+  nodes={[
+    { id: "s1", x: 150, y: 0, w: 200, label: "9.1 共识要解决什么", sub: "同一顺序、安全性与活性", tone: "def" },
+    { id: "s2", x: 150, y: 120, w: 200, label: "9.2 故障与网络模型", sub: "宕机、撒谎、FLP", tone: "def" },
+    { id: "s3", x: 0, y: 240, w: 200, label: "9.3 拜占庭将军", sub: "n ≥ 3f + 1、OM(1)" },
+    { id: "s5", x: 300, y: 240, w: 200, label: "9.5 中本聪共识", sub: "开放成员、概率最终性" },
+    { id: "s4", x: 0, y: 360, w: 200, label: "9.4 法定人数与 1/3", sub: "2f + 1 票、PBFT 家族", tone: "accent" },
+    { id: "s6", x: 150, y: 480, w: 200, label: "9.6 抗女巫 ≠ 共识", sub: "各条链的组合" },
+    { id: "s7", x: 150, y: 600, w: 200, label: "9.7 阈值表", sub: "1/3、1/2、2/3 能做什么", tone: "warn" },
+  ]}
+  edges={[
+    { from: "s1", to: "s2" },
+    { from: "s2", to: "s3" },
+    { from: "s2", to: "s5" },
+    { from: "s3", to: "s4" },
+    { from: "s4", to: "s6" },
+    { from: "s5", to: "s6" },
+    { from: "s6", to: "s7" },
+  ]}
+/>
+
+## 本章各节
+
+1. [共识到底要解决什么](01-what-consensus-solves/)：复制状态机（大家按同样顺序执行同样的交易）；安全性与活性
+2. [故障模型与网络模型](02-faults-and-networks/)：宕机 vs 撒谎；同步、异步、部分同步；FLP 不可能性的直觉
+3. [拜占庭将军问题与 OM(1)](03-byzantine-generals/)：4 位将军、1 个叛徒，怎样一步步达成一致（含组件 **拜占庭将军模拟**）
+4. [法定人数与 1/3 界限](04-quorum/)：为什么要 2f + 1 票；PBFT 的三个阶段，Tendermint 与 HotStuff（含组件 **法定人数交集**）
+5. [中本聪共识](05-nakamoto-consensus/)：不知道有多少人也能工作；概率最终性 vs 确定性最终性
+6. [抗女巫机制 ≠ 共识协议](06-sybil-vs-consensus/)：PoW / PoS 决定“谁有资格”，最长链 / BFT 决定“怎么一致”；比特币、以太坊、Solana、Hyperliquid、Cosmos 的组合
+7. [阈值表：1/3、1/2、2/3 分别能做什么](07-thresholds/)：攻击者占比与能力；可追责安全性与罚没（含组件 **攻击者占比与能力**）
+
+<Box kind="intuition" title="这一章和后面的关系">
+
+这是第一部分“不变的基础”的最后一章。第二部分每讲一条链，都会回到这里的两个问题：**谁有资格出块投票**、**怎么达成一致**。以太坊 PoS 的细节在[第 11 章](../../chains/11-ethereum-pos/)，Solana 在[第 14 章](../../chains/14-solana/)，Hyperliquid 在[第 15 章](../../chains/15-hyperliquid/)。
+
+</Box>
+
+## 前置知识
+
+- [第 1 章](../01-why-blockchain/)：[双花问题](../01-why-blockchain/02-double-spending/)、[拜占庭将军问题](../01-why-blockchain/04-byzantine-generals/)（本章 9.3 接着它往下讲）、[区块链的答案](../01-why-blockchain/05-blockchain-answer/)（女巫攻击）。
+- [第 6 章](../06-signatures/)：数字签名。投票就是签名，“双签”的证据也是签名。
+- [第 8 章](../08-bitcoin-blocks-mining/)：[最长链与确认](../08-bitcoin-blocks-mining/06-longest-chain/)、[51% 攻击](../08-bitcoin-blocks-mining/07-51-percent/)。
