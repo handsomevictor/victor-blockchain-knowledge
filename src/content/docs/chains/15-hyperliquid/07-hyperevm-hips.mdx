@@ -1,0 +1,160 @@
+---
+title: 15.7　HyperEVM 与 HIP：一条链上的两台机器
+description: HyperEVM（2025-02 上线）是和 HyperCore 共用共识与状态的以太坊兼容执行层，用 HYPE 付 gas，有每秒一个的小区块（300 万 gas）和每分钟一个的大区块（3000 万 gas）。资产可以在 Core 与 EVM 之间互转，合约能通过预编译读 Core 的价格和仓位，通过 CoreWriter 延迟几秒后向 Core 下单。HIP-1/2/3/4 让任何人付费或质押后部署现货代币、自动做市、永续市场和预测市场。USDC 主要由 Circle 原生发行，旧 Arbitrum 桥只剩少量余额。
+sidebar:
+  label: 15.7　HyperEVM 与 HIP
+  order: 7
+---
+import Box from "~/components/Box.astro";
+import Reveal from "~/components/Reveal.astro";
+import Flow from "~/components/diagram/Flow.astro";
+
+## 为什么还要一台 EVM
+
+HyperCore 很快，但它只会做写死在协议里的事：订单簿、保证金、金库、质押。想在上面做借贷、稳定币、收益策略、自己的前端逻辑，就需要一台**能跑任意程序**的计算机。
+
+Hyperliquid 的办法是在同一条链上再挂一台以太坊虚拟机：**HyperEVM**。它跑的就是 [第 10 章](../../10-ethereum/03-evm/)讲的 EVM，以太坊上的合约、钱包、开发工具基本都能直接用。
+
+<Box kind="asof" date="2026-12" source="Hyperliquid 文档 HyperEVM、Dual-block architecture；The Block（2025-02-18）">
+
+- **上线**：2025-02-18 主网上线。
+- **安全**：不是另一条链，和 HyperCore 用同一套 HyperBFT 共识、同一批验证者。
+- **gas**：用 **HYPE** 付；启用 EIP-1559，基础费销毁，**优先费也销毁**（HyperBFT 没有“出块者小费”这回事）。EVM 版本相当于以太坊 Cancun 升级（不含 blob）。
+- **双区块**：**小区块每 1 秒一个，gas 上限 300 万**；**大区块每 1 分钟一个，gas 上限 3000 万**。两种区块共用一个递增的区块号，各有自己的内存池。文档说这是“保守的初始配置”，以后会逐步提高（早期文档写的是小区块 2 秒、200 万 gas）。
+
+</Box>
+
+### 为什么要分大小两种区块
+
+这是一个“既要快、又要能装大东西”的折中：
+
+- **小区块**：每秒一个，但很小，适合普通转账、交易，确认快。
+- **大区块**：每分钟才一个，但大 10 倍，适合**部署大合约**这类一笔就要几百万 gas 的操作。
+
+用户要主动选择把自己的交易送进大区块（发一个设置动作）。对比以太坊：约 12 秒一个区块、上限约 6000 万 gas（[10.4 节](../../10-ethereum/04-gas/)）；HyperEVM 小区块容量小得多，这也说明 Hyperliquid 把绝大部分性能留给了 HyperCore 的交易引擎。
+
+## Core 与 EVM 怎样互通
+
+<Flow
+  width={500} height={360}
+  caption="HyperCore 与 HyperEVM 的三种连接，每行一种。① 资产转移：把代币发到一个特殊的“系统地址”，另一侧就会入账（HYPE 在 EVM 上是原生 gas 币，其他代币是关联的 ERC-20）。② 读取：合约通过预编译（链上内置、地址固定的特殊合约）读 Core 的价格、仓位、余额，读到的是 EVM 区块生成那一刻的 Core 状态。③ 写入：合约调用 CoreWriter 发出下单等动作，延迟几秒后在 Core 上执行。"
+  nodes={[
+    { id: "c1", x: 0, y: 0, w: 140, h: 64, label: "HyperCore", sub: "交易所引擎", tone: "def" },
+    { id: "e1", x: 360, y: 0, w: 140, h: 64, label: "HyperEVM", sub: "合约、HYPE gas", tone: "def" },
+    { id: "c2", x: 0, y: 145, w: 140, h: 64, label: "HyperCore", sub: "价格、仓位、余额", tone: "def" },
+    { id: "e2", x: 360, y: 145, w: 140, h: 64, label: "HyperEVM", sub: "合约读到它们", tone: "def" },
+    { id: "c3", x: 0, y: 290, w: 140, h: 64, label: "HyperCore", sub: "几秒后执行", tone: "def" },
+    { id: "e3", x: 360, y: 290, w: 140, h: 64, label: "HyperEVM", sub: "合约发出动作", tone: "def" },
+  ]}
+  edges={[
+    { from: "c1", to: "e1", both: true, label: "① 资产互转\n经系统地址" },
+    { from: "c2", to: "e2", label: "② 预编译读取" },
+    { from: "e3", to: "c3", label: "③ CoreWriter 写入\n延迟几秒" },
+  ]}
+/>
+
+<Box kind="asof" date="2026-12" source="Hyperliquid 文档 HyperCore ↔ HyperEVM transfers、Interacting with HyperCore、Interaction timings；The Block（2025-03-25）；Galaxy Research（CoreWriter 上线时间）">
+
+- **资产互转**：每个现货代币在 EVM 上有一个“系统地址”。在 Core 上把代币发到它，EVM 上的关联 ERC-20 就转给你；反过来在 EVM 上转给系统地址，Core 上就入账。代币要先由部署者在两边“关联”（2025-03-25 主网开放）。
+- **预编译读取**：**预编译**（precompile）是链上内置、地址固定的特殊合约，普通合约像调用别的合约一样调用它。合约可以通过它读永续仓位、现货余额、金库权益、质押、预言机价等，读到的是该 EVM 区块生成时的 Core 状态。
+- **CoreWriter 写入**：2025-07 上线（据第三方报道）。合约可以发出限价单、撤单、金库存取、质押、转账等动作；**所有这类动作都会在链上延迟几秒再执行**，防止有人借 HyperEVM 抢在 Core 的正常队列前面。
+- **执行顺序**：一个产生 EVM 区块的 L1 区块里，先建 L1 区块（Core 撮合），再建 EVM 区块，再处理 EVM→Core 的转账，最后处理 CoreWriter 动作；Core→EVM 的转账排队到下一个 EVM 区块。
+
+</Box>
+
+这让一些在别的链上很难做的事变得简单：比如一个借贷合约可以**直接读 Core 的预言机价**来判断抵押率，不用另找预言机；一个收益金库可以用合约在 Core 的订单簿上下单对冲。
+
+<Box kind="pitfall" title="关联代币要自己核对">
+
+协议不检查“关联”的 ERC-20 合约写得对不对。转账前应确认你用的是官方关联的那个代币合约，而不是名字相同的仿冒币（本书不列出任何合约地址，请在官方文档或浏览器里核对）。
+
+</Box>
+
+## HIP：谁都能上新币、上新市场
+
+**HIP**（Hyperliquid Improvement Proposal，Hyperliquid 改进提案）是协议层的新功能。四个最重要的都和“无需许可地上新东西”有关：
+
+| 提案 | 做什么 | 门槛与规则（截至 2026-12） |
+|---|---|---|
+| HIP-1 | 发行原生现货代币（像 HyperCore 版的 ERC-20） | 代币名额用 **31 小时荷兰式拍卖**：起价是上次成交价的 2 倍，线性降到 **500 HYPE** 底价；名字最多 6 个字符 |
+| HIP-2 | Hyperliquidity：协议自动给新币挂单 | 每档价格是下一档的 1.003 倍，保证 **0.3% 的价差**；至少每 3 秒刷新一次；资金由部署者出 |
+| HIP-3 | 建造者部署的永续市场 | 质押 **50 万 HYPE**（部署后至少保持 183 天）；2025-10-13 主网上线 |
+| HIP-4 | 预测（结果）市场（原理见 [第 25 章](../../../protocols/25-prediction-markets/)） | 全额抵押、无杠杆、无清算；2026-05-02 有限上线 |
+
+<Box kind="definition" title="荷兰式拍卖（Dutch auction）">
+
+“从高价开始往下降，第一个愿意出价的人买走。”HIP-1 的代币名额每 31 小时拍一个：价格从上次成交价的两倍开始线性下降，有人觉得值就买下；没人买就降到 500 HYPE 为止。这样既不用排队抢、也把“名额值多少钱”交给市场决定。拍卖收入（HYPE）属于协议。
+
+</Box>
+
+### HIP-3：把“上永续市场”开放给所有人
+
+在 HIP-3 之前，哪个币能上永续、用什么预言机，由验证者决定。HIP-3 让任何人只要质押 50 万 HYPE，就能开一个自己的**永续交易所**（一个“dex”）：自己定义市场、自己提供预言机价、自己设参数，撮合和保证金仍由 HyperCore 负责。
+
+<Box kind="asof" date="2026-12" source="Hyperliquid 文档 HIP-3、Fees；Cointelegraph（2025-10-13 上线）；本书抽样：官方 info 接口 perpDexs 与 metaAndAssetCtxs（2026-12-21 16:40 UTC）">
+
+- **押金与罚没**：部署者质押 50 万 HYPE；如果市场运营恶意或出故障，**验证者按质押投票**罚没，最多 100%（无效状态、长时间停机）、50%（短暂停机）、20%（性能下降）；罚没的 HYPE 被销毁，不赔给用户。
+- **手续费**：HIP-3 市场的用户费率默认约是普通市场的 2 倍，部署者最多拿走其中一半；部署者还可以额外设 0–300% 的费用分成（超过 100% 的部分，协议费也跟着提高）；“增长模式”下全部费用降低至少 90%。
+- **上新**：每个 dex 前 3 个市场免拍卖，之后的市场和 HIP-1 共用荷兰式拍卖。
+- **本书抽样**：登记了 10 个 HIP-3 dex，其中 trade.xyz 一家独大（登记 159 个市场、其中 23 个已下架，含美股、指数、黄金、原油等）；Felix、Ventuals、Kinetiq 等几家的市场已全部下架。HIP-3 合计 24 小时成交约 26 亿美元、未平仓约 45 亿美元，约占 Hyperliquid 当日成交的 37%、未平仓的 43%。（未平仓 = 持仓数量 × 标记价；不同数据站口径不同，例如 DeFiLlama 给 trade.xyz 的未平仓约 23 亿美元。）
+
+</Box>
+
+HIP-3 把 Hyperliquid 从“加密货币永续交易所”变成了“什么都能交易的永续平台”：美股、指数、大宗商品都上来了。风险也跟着来：预言机由部署者提供，一旦出错，就是**该部署者的市场**出问题。2026-07-27 23:01 UTC（韩国时间 07-28），trade.xyz 的 SK 海力士永续因喂价异常触发大批清算；据 MarketsAlpha 的链上分析，约 960 个多头账户被清算约 5,700 万美元（未经官方确认）。trade.xyz 宣布赔付符合条件的损失，本书未查到最终赔付金额（Cointelegraph，2026-07-29）。HIP-3 市场不由 HLP 接管清算，各自有自己的后备清算和 ADL。
+
+## USDC 怎样进出
+
+你存进 Hyperliquid 的 USDC，2025 年以前主要走一座**Arbitrum 上的桥**；现在主要靠 Circle 的**原生 USDC**。
+
+<Box kind="asof" date="2026-12" source="Hyperliquid 文档 USDC；Circle 文档 CCTP on HyperCore；The Block（2025-09-16、2026-05-14）；ETHBEAT Hyperliquid 项目页；DeFiLlama Hyperliquid Bridge（2026-12-21）">
+
+- **原生 USDC**：2025-09-16 Circle 在 HyperEVM 上原生发行 USDC，并接入跨链转账协议 CCTP V2；随后支持直接存入 HyperCore。HyperCore 上显示的 USDC 余额，实际的 USDC 存放在 HyperEVM 上的一个存款合约里。官方文档说旧的 Arbitrum 桥只占 HyperCore 上 USDC 的不到 10%。
+- **旧 Arbitrum 桥**：桥有自己的两组签名验证者（“热”组发起提款、“冷”组可否决），ETHBEAT 显示**每组目前是 4 个权重相同的验证者**；一笔请求要拿到**该组超过 2/3 的权重**签名才被接受（不是 27 个 L1 验证者投票）。提款有 **200 秒**争议期，冷组可以否决可疑提款。
+- **存款合约的升级权**：ETHBEAT 提示，Circle 的 USDC 存款合约（HyperCore 上 USDC 余额背后真正放钱的地方）可由**单个外部账户无延迟升级**。
+- **规模**：DeFiLlama 统计 Hyperliquid 桥合计约 **54.5 亿美元**，其中 CCTP 原生部分约 53.8 亿、旧 Arbitrum 桥约 0.7 亿（一年前 Arbitrum 桥约 40 亿）。ETHBEAT 把全部约 54.4 亿美元记为“经官方桥转入”，列在“Arbitrum One 上的 L3”、归入“其他”类，与 [13.7 节](../../13-scaling-l2/07-l2-map/)约 54 亿的口径一致。
+- **USDH**：2025-09 Native Markets 通过验证者投票拿到 USDH 代码，发行 Hyperliquid 本地稳定币；2026-05-14 宣布逐步停止，USDH 可免费赎回。同时 **Coinbase 成为 Hyperliquid 上 USDC 的官方“资金部署方”**（treasury deployer），把储备金收益回流给协议；**USDC 仍由 Circle 发行**（The Block，2026-05-14）。稳定币怎样发行、储备金收益归谁，见 [第 23 章](../../../protocols/23-stablecoins/)。
+- BTC、ETH、SOL 等现货的充提由独立团队 Unit 提供（UBTC、UETH、USOL）。
+
+</Box>
+
+跨链桥为什么危险、各种桥怎样验证消息，在 [第 17 章](../../17-bridges-oracles/)展开。这里记住一点：**存进 Hyperliquid 的钱，安全性最终取决于桥的签名门槛和这些合约的升级权限**（15.9 节）。
+
+## 自测
+
+**1.** HyperEVM 为什么同时有“每秒一个的小区块”和“每分钟一个的大区块”？
+
+<Reveal>
+
+小区块（1 秒、300 万 gas）让普通交易确认快；大区块（1 分钟、3000 万 gas）能装下部署大合约这类一次要几百万 gas 的操作。两者结合，在不拖慢 HyperCore 的前提下兼顾速度和容量。
+
+</Reveal>
+
+**2.** 一个 HyperEVM 合约想根据 ETH 价格在 HyperCore 上下一张限价单，分别用什么机制？为什么下单会延迟几秒？
+
+<Reveal>
+
+读价格用预编译（读取 Core 的预言机价或标记价）；下单用 CoreWriter。CoreWriter 的动作会在链上延迟几秒才执行，是为了防止有人借 HyperEVM 绕过 Core 的正常顺序、抢在别人前面成交。
+
+</Reveal>
+
+**3.** HIP-3 部署者如果故意喂错价格，会受到什么惩罚？受损的交易者能从这笔罚没里拿到赔偿吗？
+
+<Reveal>
+
+验证者按质押投票罚没部署者质押的 50 万 HYPE（恶意或无效状态最多 100%）。罚没的 HYPE 被销毁，不赔给用户；交易者能否得到赔偿取决于部署者自己（例如 2026-07 trade.xyz 自行赔付）。
+
+</Reveal>
+
+<Box kind="summary">
+
+HyperEVM 是与 HyperCore 共用共识和状态的以太坊兼容执行层（2025-02 上线，HYPE 付 gas、费用全部销毁，1 秒小区块 300 万 gas + 1 分钟大区块 3000 万 gas），资产经系统地址互转，合约用预编译读 Core、用 CoreWriter 延迟几秒写 Core；HIP-1（拍卖发币）、HIP-2（自动挂单）、HIP-3（质押 50 万 HYPE 部署永续市场，截至 2026-12 约占四成成交与持仓）、HIP-4（预测市场）把上新开放给所有人；USDC 主要由 Circle 原生发行，旧 Arbitrum 桥靠它自己那组签名验证者超过 2/3 的权重放款，只剩约 0.7 亿美元。
+
+</Box>
+
+## 来源与延伸阅读
+
+- Hyperliquid 文档：[HyperEVM](https://hyperliquid.gitbook.io/hyperliquid-docs/for-developers/hyperevm)、[Dual-block architecture](https://hyperliquid.gitbook.io/hyperliquid-docs/for-developers/hyperevm/dual-block-architecture)、[Interacting with HyperCore](https://hyperliquid.gitbook.io/hyperliquid-docs/for-developers/hyperevm/interacting-with-hypercore)（预编译与 CoreWriter）、[HIPs](https://hyperliquid.gitbook.io/hyperliquid-docs/hyperliquid-improvement-proposals-hips)
+- The Block，Circle 在 Hyperliquid 原生发行 USDC（2025-09-16）：[theblock.co/news/markets/2025-09-16-circle-launches-usdc-natively-on-hyperliquid-370946](https://www.theblock.co/news/markets/2025-09-16-circle-launches-usdc-natively-on-hyperliquid-370946)
+- ETHBEAT（原 L2BEAT），Hyperliquid 项目页（桥的签名门槛与升级权限）：[ethbeat.org/scaling/projects/hyperliquid](https://ethbeat.org/scaling/projects/hyperliquid)
+- The Block，Coinbase 成为 Hyperliquid 上 USDC 的官方资金部署方、USDH 停止（2026-05-14）：[theblock.co/post/401233](https://theblock.co/post/401233)
+- Cointelegraph，trade.xyz SK 海力士永续价格异常与清算（2026-07-29）：[cointelegraph.com/news/trade-xyz-sk-hynix-perp-liquidations-price-anomaly](https://cointelegraph.com/news/trade-xyz-sk-hynix-perp-liquidations-price-anomaly)

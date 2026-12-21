@@ -1,0 +1,187 @@
+---
+title: 15.9　风险、现状与对比
+description: 把前面各节的风险放在一起：验证者与质押集中、单一闭源客户端、USDC 桥与可升级合约、预言机与小盘操纵、HLP 亏损与 ADL、API 与前端、监管。再看截至 2026-12 的规模：本书抽样当日成交约 70 亿美元、未平仓约 100 亿美元，链上永续未平仓份额过半；最后与币安和其他链上永续（Aster、Lighter、dYdX、GMX）对比。
+sidebar:
+  label: 15.9　风险、现状与对比
+  order: 9
+---
+import Box from "~/components/Box.astro";
+import Reveal from "~/components/Reveal.astro";
+import Flow from "~/components/diagram/Flow.astro";
+
+## 风险地图
+
+前面八节，每一节都留下了一两个“代价”。放在一张图上：
+
+<Flow
+  width={500} height={640}
+  caption="风险按“离你的钱有多近”排列。最上面两层是系统性的：一旦出事影响所有人；中间是市场结构风险：影响某些市场或某类用户；最下面是你自己能控制的：杠杆、止损、API 钱包。"
+  nodes={[
+    { id: "sys", x: 140, y: 0, w: 220, label: "系统层", sub: "影响所有人", tone: "warn" },
+    { id: "v", x: 0, y: 100, w: 230, label: "验证者与质押集中", sub: "前 3 名 > 1/3（15.2）" },
+    { id: "c", x: 270, y: 100, w: 230, label: "单一闭源客户端", sub: "一个 bug 影响全网" },
+    { id: "b", x: 0, y: 200, w: 230, label: "USDC 桥与合约升级权", sub: "签名门槛（15.7）" },
+    { id: "g", x: 270, y: 200, w: 230, label: "治理干预", sub: "下架、指定结算价（15.6）" },
+    { id: "mkt", x: 140, y: 310, w: 220, label: "市场层", sub: "影响某些市场", tone: "accent" },
+    { id: "o", x: 0, y: 410, w: 230, label: "预言机与小盘操纵", sub: "JELLY、POPCAT、HIP-3 喂价" },
+    { id: "h", x: 270, y: 410, w: 230, label: "HLP 亏损、ADL", sub: "15.5、15.6" },
+    { id: "me", x: 140, y: 520, w: 220, label: "你自己", sub: "杠杆、止损、API 钱包", tone: "def" },
+  ]}
+  edges={[
+    { from: "sys", to: "v" },
+    { from: "sys", to: "c" },
+    { from: "v", to: "b" },
+    { from: "c", to: "g" },
+    { from: "b", to: "mkt", dashed: true },
+    { from: "g", to: "mkt", dashed: true },
+    { from: "mkt", to: "o" },
+    { from: "mkt", to: "h" },
+    { from: "o", to: "me", dashed: true },
+    { from: "h", to: "me", dashed: true },
+  ]}
+/>
+
+## 系统层风险
+
+**1. 验证者与质押集中。** 截至 2026-12，27 个活跃验证者里，最大的 3 个（都是 Hyper Foundation）合计约 36% 质押，超过 1/3；它们一起下线或拒绝投票，链就停（15.2 节）。要伪造历史需要超过 2/3，目前最大的 8 个加起来才够。
+
+**2. 单一、闭源的客户端。** 以太坊有多个独立团队写的客户端，一个出 bug，其他的还能撑住（[第 10 章](../../10-ethereum/07-upgrades/)）；Solana 也在推进 Firedancer（[第 14.8 节](../../14-solana/08-stability-clients/)）。Hyperliquid 只有官方一个实现，而且截至 2026-12 **节点软件仍不开源**：官方仓库只提供下载并校验签名二进制文件的脚本。外部安全研究者无法逐行审查共识和撮合代码；一个 bug 就可能影响全网。
+
+**3. USDC 桥与可升级合约。** 旧 Arbitrum 桥有自己的热、冷两组签名验证者（ETHBEAT 显示每组目前 4 个、权重相同），放款要该组超过 2/3 的权重签名，而不是 27 个 L1 验证者投票；ETHBEAT 还提示，Circle 的 USDC 存款合约可由单个外部账户无延迟升级（15.7 节）。另外，原生 USDC 由 Circle 发行，Circle 可以按法律要求冻结地址（所有链上的 USDC 都一样，见 [第 17 章](../../17-bridges-oracles/)与 [第 23 章](../../../protocols/23-stablecoins/)）。
+
+**4. 治理干预。** 2025-03 验证者投票下架 JELLY、指定结算价（15.6 节）。这次干预保护了 HLP，但它证明“规则可以被少数人临时改写”。
+
+<Box kind="asof" date="2026-12" source="GitHub hyperliquid-dex/node 仓库；crypto.news（2026-07-27）；The Block（2025-07-30）；Cointelegraph（2025-08-04）">
+
+- 节点仓库只有 Dockerfile、文档和一个公钥，节点程序以签名的二进制文件下发；截至 2026-12 未见开源。
+- 2025-07-29 约 14:10–14:47 UTC，Hyperliquid 的 **API 服务器**过载，用户下单受阻，但**区块照常产出**；事后按规则自动退款约 199 万美元，单人超过 1 万美元的需要通过 Discord 工单完成身份核验。这说明“链在跑”和“你能用”是两回事：大多数人通过官方 API 和前端访问，那一层仍是中心化的。
+- 2026 年未见非计划的停链事故报道（检索范围有限，不等于没有）。
+
+</Box>
+
+## 市场层风险
+
+**5. 预言机与小盘操纵。** 主流币的预言机价取 9 个交易所的加权中位数，很难操纵（15.4 节）；小市值币外部流动性薄，现货价和 Hyperliquid 订单簿都可能被推着走。JELLY、POPCAT、XPL、FARTCOIN 都是这类。HIP-3 市场的预言机由部署者提供，2026-07 的 SK 海力士永续喂价异常就是例子（15.7 节）。2026-10，分析公司 Solidus Labs 指出，2026 年 3 月原油等永续上有超过 1.7 亿美元疑似“幌骗”（挂出大单后迅速撤掉以误导别人）的挂单，该公司称不能据此认定意图（crypto.news，2026-10-28）。这类操纵手法与历史案例见 [第 29 章](../../../protocols/29-security-lessons/)。
+
+**6. HLP 亏损。** 存进 HLP 的钱承担着平台的对手盘风险，几次事件单次亏损数百万美元（15.6 节）。截至 2026-12 累计仍是盈利，但过去不代表未来。
+
+**7. ADL。** 极端行情里，你盈利的仓位可能被强制按上一个标记价平掉（15.5 节）。这是“平台不留坏账”的代价，由盈利方承担。
+
+**8. 透明的代价。** 每个仓位、杠杆、强平价都公开，大户的强平价会成为别人的目标（“猎杀止损”）。
+
+## 用户层：你能控制的
+
+- **杠杆**：同样的价格波动，杠杆越高越早出局（15.5 节的组件里比较一下 3 倍和 40 倍）。
+- **止损**：在到强平价之前自己平仓，可以避免后备清算时损失维持保证金。
+- **逐仓**：把高风险仓位放进逐仓，避免一个仓位拖垮整个账户。
+- **API 钱包**：定期作废，不在不信任的工具里授权（15.3 节）。
+
+## 监管与前端
+
+<Box kind="asof" date="2026-12" source="第三方转述的 Hyperliquid 前端服务条款；crypto.news（2026-05）；The Block（2026-09-04）；美国众议院监督委员会公开信（2026-09-29）">
+
+- 官方前端的服务条款把**美国、加拿大安大略省**及受制裁地区的人列为“受限人员”，在前端层面限制访问（本书只查到第三方转述的条款文本）。链本身没有身份检查，任何人都能通过其他前端或 API 交互，这正是监管关注的地方。
+- 2026-05，CME、ICE 等传统交易所游说美国监管机构加强对 Hyperliquid 的审查；2026-09-29，美国众议院监督委员会致信 Hyperliquid 创始人，询问 KYC 与地理封锁。与此同时，美国总统 2026-08 公开表示希望 Hyperliquid 进入美国。截至检索时（2026-12）未查到针对 Hyperliquid 的执法行动。
+
+</Box>
+
+## 现状：规模有多大
+
+<Box kind="asof" date="2026-12" source="本书抽样：官方 info 接口 metaAndAssetCtxs 与 perpDexs（2026-12-21 约 16:40 UTC，周一，覆盖之前 24 小时）；DeFiLlama 未平仓总览（2026-12-21 日点）与手续费/收入（截至 2026-12-20）；The Block（2026-04-02）；CoinGecko 衍生品交易所列表（2026-12-21 16:43 UTC）">
+
+| 指标 | 数值（约） |
+|---|---|
+| 24 小时成交额（本书抽样） | 主市场 45.3 亿 + HIP-3 26.3 亿 = **71.5 亿美元** |
+| 未平仓合约（本书抽样，持仓 × 标记价） | 主市场 59.0 亿 + HIP-3 44.8 亿 = **103.8 亿美元** |
+| 链上衍生品未平仓份额（DeFiLlama） | **57.3%**（把 trade.xyz 也算进来 65.8%） |
+| 全球永续成交额份额（The Block） | 约 6%（2026-03，一年前约 3.5%） |
+| 手续费（DeFiLlama） | 最近 30 天约 1.17 亿美元；协议收入过去 12 个月约 7.27 亿美元 |
+| 和币安比（CoinGecko 同一时刻） | 成交额约为币安合约的 15%，未平仓约为 22% |
+
+本书抽样是周末刚过的一个时点，单日数字波动很大；实时数据见 [app.hyperliquid.xyz](https://app.hyperliquid.xyz/)、[defillama.com/open-interest](https://defillama.com/open-interest)。
+
+</Box>
+
+## 和其他交易所对比
+
+“链上永续”并不只有一种做法。按“撮合在哪、谁做对手方”分：
+
+<Box kind="asof" date="2026-12" source="各项目文档；DeFiLlama 未平仓总览（2026-12-21 日点）；CoinGecko（币安，2026-12-21）">
+
+| 交易所 | 架构 | 撮合 / 定价 | 未平仓（约） |
+|---|---|---|---|
+| 币安合约 | 中心化交易所，链下 | 链下订单簿；交易所托管资金 | 240 亿美元 |
+| Hyperliquid | 交易专用 L1 | **链上**订单簿，每个节点都撮合 | 53 亿 |
+| Aster | 多链永续 DEX（起家于 BNB Chain） | 订单簿为主 | 8.0 亿 |
+| Lighter | 以太坊上的 ZK rollup | 撮合后出零知识证明（[13.4 节](../../13-scaling-l2/04-zk-rollup/)） | 4.8 亿 |
+| dYdX v4 | 自己的 Cosmos 应用链 | 订单簿在验证者内存里，成交上链 | 0.5 亿 |
+| GMX | Arbitrum 等链上的合约 | 无订单簿，按预言机价与池子成交 | 1.2 亿 |
+
+未平仓取 DeFiLlama 同一天的数（币安取 CoinGecko 同日快照）：Hyperliquid 只算主市场（HIP-3 上的 trade.xyz 另有约 23 亿）；Lighter 含它的两个产品（约 3.6 亿 + 1.2 亿）；GMX 含 EVM 链和 Solana 两部分。
+
+</Box>
+
+几句话总结差别：
+
+- **币安**最快、流动性最好，但钱在交易所手里，账只能信它。
+- **Hyperliquid** 把订单簿和清算全部放在链上，透明度最高、速度接近 CEX，代价是验证者集中、客户端闭源。
+- **Lighter** 走 [第 13 章](../../13-scaling-l2/)的 rollup 路线：撮合可以中心化，但每一步都有数学证明，资金最终受以太坊保护。
+- **dYdX v4** 和 Hyperliquid 最像（都是专用链），但订单簿不进入链上状态，只有成交上链。
+- **GMX** 是另一种思路：不撮合，按预言机价和池子成交，对手方是流动性提供者，类似 HLP 但不挂单。第 20、21 章会细讲 AMM 与预言机定价的永续。
+
+## 回顾整章
+
+<Box kind="intuition" title="一张图回到开头的问题">
+
+“一条链怎样把整个订单簿交易所搬到链上？”
+
+1. **专门造一条链**，让交易所逻辑成为协议规则，而不是合约（15.1）；
+2. 用 **BFT 投票**给出“提交即最终”的顺序，靠少数高性能验证者做到 0.2 秒级确认（15.2）；
+3. **每个节点都按价格-时间优先撮合**，用“撤单先于吃单”的规则限制排序权，用“按成交额发额度”代替 gas（15.3）；
+4. 用**多源中位数**做预言机价和标记价，每小时按公式结算资金费（15.4）；
+5. 清算写进规则：**订单簿 → 清算金库 → ADL** 三道防线（15.5），由社区金库 HLP 承接（15.6）；
+6. 旁边挂一台共享状态的 **EVM**，用 **HIP** 把上新开放给所有人（15.7），用手续费**回购销毁** HYPE（15.8）。
+
+代价是：验证者与质押集中、客户端闭源、关键时刻可以人为干预（15.9）。
+
+</Box>
+
+## 自测
+
+**1.** 2025-07-29 API 服务器过载时，区块照常产出，用户却下不了单。这说明了什么？
+
+<Reveal>
+
+“链在运行”不等于“用户能用”。绝大多数用户通过官方前端和 API 服务器访问 Hyperliquid，这一层是中心化的、会成为单点故障。链本身去中心化程度再高，访问入口集中也会让用户受影响。
+
+</Reveal>
+
+**2.** Hyperliquid 和 dYdX v4 都是“专用链上的订单簿”，主要区别是什么？
+
+<Reveal>
+
+Hyperliquid 的订单簿是链上状态的一部分，每个节点都按同样的规则撮合、结果写进状态；dYdX v4 的订单簿只存在于验证者的内存里（链下），只有成交结果上链。
+
+</Reveal>
+
+**3.** 列出三个“只要你自己注意就能降低”的风险，和三个“你自己控制不了”的风险。
+
+<Reveal>
+
+能控制的（任选三）：杠杆过高、不设止损导致后备清算时损失维持保证金、全仓下一个仓位拖垮账户、API 钱包泄露、跟单金库选错主理人。控制不了的（任选三）：验证者与质押集中导致的停链风险、闭源客户端的 bug、桥与合约升级权、治理干预、ADL、预言机或小盘操纵、监管与前端限制。
+
+</Reveal>
+
+<Box kind="summary">
+
+Hyperliquid 的系统性风险在于验证者与质押集中（前 3 名超过 1/3）、单一闭源客户端、USDC 桥的签名门槛与合约升级权、以及验证者可以临时干预市场；市场层风险是小盘与 HIP-3 预言机被操纵、HLP 亏损和 ADL；截至 2026-12（本书抽样）当日成交约 70 亿美元、未平仓约 100 亿美元，占链上永续未平仓过半、全球永续成交约 6%；它在“链上订单簿 + 透明清算”这条路上走得最远，代价是去中心化程度不如以太坊。
+
+</Box>
+
+## 来源与延伸阅读
+
+- Hyperliquid 节点仓库（只含二进制下载与校验脚本）：[github.com/hyperliquid-dex/node](https://github.com/hyperliquid-dex/node)
+- The Block：2025-07-29 API 故障退款（[theblock.co/post/364861](https://www.theblock.co/post/364861/hyperliquid-outage-refund)）；Hyperliquid 占全球永续成交约 6%（2026-04-02，[theblock.co/news/markets/2026-04-02-…](https://www.theblock.co/news/markets/2026-04-02-hyperliquid-gains-centralized-exchanges-perps-market-share-nears-6-395728)）
+- DeFiLlama，衍生品未平仓总览：[defillama.com/open-interest](https://defillama.com/open-interest)
+- crypto.news，Solidus Labs 关于原油永续疑似幌骗挂单的分析（2026-10-28）：[crypto.news/hyperliquid-oil-orders-solidus-spoofing](https://crypto.news/hyperliquid-oil-orders-solidus-spoofing/)
+- crypto.news，“Who actually runs Hyperliquid? The governance audit”（2026-07-27）：[crypto.news/who-actually-runs-hyperliquid-the-governance-audit](https://crypto.news/who-actually-runs-hyperliquid-the-governance-audit/)

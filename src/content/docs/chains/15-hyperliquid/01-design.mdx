@@ -1,0 +1,165 @@
+---
+title: 15.1　设计思路：把交易所搬上链
+description: Hyperliquid 不在以太坊或 Arbitrum 上写合约，而是专门为交易所造一条 L1：共识（HyperBFT）、交易所引擎（HyperCore：订单簿、保证金、永续、现货）和以太坊兼容的执行层（HyperEVM）共享同一份状态。目标是“中心化交易所的速度 + 链上的透明与自托管”。代价是功能和节点都高度定制、验证者少。
+sidebar:
+  label: 15.1　设计思路
+  order: 1
+---
+import Box from "~/components/Box.astro";
+import Reveal from "~/components/Reveal.astro";
+import Flow from "~/components/diagram/Flow.astro";
+
+## 你下单时发生了什么
+
+在 Hyperliquid 上点“买入”，你**不用**在钱包里再点一次确认，**不用**付 gas，不到一秒订单就出现在订单簿上；撤单也一样快。这和你在以太坊上用 Uniswap 换币完全不同：那里每次操作都要签名、付 gas、等出块。
+
+为什么能这样？因为 Hyperliquid 不是“以太坊上的一个应用”，而是**一条专门跑交易所的链**。交易所的核心功能（订单簿、撮合、保证金、清算）不是谁部署的合约，而是**这条链本身的规则**。
+
+## 为什么不在以太坊上写一个订单簿合约
+
+订单簿（order book）就是一张“谁愿意按什么价买 / 卖多少”的清单（15.3 节细讲）。做市商要不停地挂单、撤单来跟上价格，一个活跃市场每秒可能有成百上千次改动，**绝大多数挂单最后都被撤掉、从没成交**。
+
+把它写成以太坊合约，会撞上三堵墙：
+
+| 问题 | 在以太坊主网上 | 后果 |
+|---|---|---|
+| 每次改动都付 gas | 挂单、撤单都是交易，要付 gas（[10.4 节](../../10-ethereum/04-gas/)） | 做市商不愿频繁更新报价，价差变宽 |
+| 慢 | 约 12 秒一个区块，最终确认约 13 分钟（[第 11 章](../../11-ethereum-pos/)） | 价格一动，挂单来不及撤 |
+| 顺序可以买卖 | 出块的一方决定顺序，有公开内存池（[第 12 章](../../12-mev-pbs/)） | 撤单可能被人抢先吃掉 |
+
+搬到 L2（如 Arbitrum）能便宜、快一些，但排序权在一个排序器手里（[13.6 节](../../13-scaling-l2/06-sequencer-stages/)），撮合仍然要和别的应用抢同一台虚拟机的算力。
+
+所以订单簿交易所以前几乎都只在链下做撮合。dYdX 走过同样的路：v3 用 StarkEx 做链下撮合、链上结算，v4 改成在 Cosmos 上造一条自己的链（第 16 章）。Hyperliquid 走得更彻底：**链本身就是交易所**。
+
+<Box kind="definition" title="应用专用链（app-specific chain）">
+
+“为一个应用量身定做的区块链。”通用链（以太坊、Solana）像一台什么程序都能跑的电脑；应用专用链像一台只为一件事优化过的机器，规则里直接写死了这件事怎么做。
+
+Hyperliquid 的“这件事”就是交易：每笔订单不经过虚拟机，由节点里的专用代码直接处理，所以又快又不用 gas。
+
+</Box>
+
+## 目标：中心化交易所的体验 + 链上的透明
+
+Hyperliquid 想同时拿到两边的好处：
+
+| | 中心化交易所（CEX，如币安） | 典型的链上 DEX | Hyperliquid 的目标 |
+|---|---|---|---|
+| 速度 | 毫秒级 | 秒到分钟 | 约 0.2 秒确认（15.2 节） |
+| 下单成本 | 只付手续费 | 手续费 + gas | 只付手续费（15.3 节） |
+| 钱在谁手里 | 交易所 | 你自己的地址 | 你自己的地址 |
+| 能不能查账 | 只能信交易所 | 链上可查 | 每笔订单、成交、清算都在链上 |
+| 清算谁来做 | 交易所内部 | 合约 / 清算机器人 | 写在链的规则里，公开透明（15.5 节） |
+
+“链上可查”是实打实的：任何人都能看到每个地址的仓位、杠杆和强平价。这既是透明，也是一种风险：大户的仓位人人看得见，可能被针对（15.6 节的几次事件）。
+
+## 系统长什么样
+
+下面这张图是整个系统的结构。后面每一节讲其中一块，这里先建立整体印象。
+
+<Flow
+  width={500} height={760}
+  caption="Hyperliquid 系统结构图。你的签名动作（下单、撤单、转账）发给节点，验证者用 HyperBFT 对“这一批动作的先后顺序”投票；每个节点按同样的顺序执行，更新同一份状态。状态分成两半：HyperCore（交易所引擎）和 HyperEVM（以太坊兼容的智能合约），两边可以互相转资产、互相读写。验证者还负责喂价（把各大交易所的现货价格汇总成预言机价）和签署跨链桥的提款。最下面两个灰框是建在这套系统之上的 HLP 金库和 HYPE 代币。"
+  nodes={[
+    { id: "u", x: 140, y: 0, w: 220, label: "你（钱包 / API 钱包）", sub: "签名一个“动作”" },
+    { id: "fe", x: 140, y: 100, w: 220, label: "前端 / API 节点", sub: "转发，不收 gas" },
+    { id: "bft", x: 120, y: 200, w: 260, h: 64, label: "验证者 · HyperBFT 共识", sub: "对动作的顺序投票（15.2）", tone: "accent" },
+    { id: "core", x: 0, y: 330, w: 230, h: 76, label: "HyperCore", sub: "订单簿、保证金、清算（15.3–15.6）", tone: "def" },
+    { id: "evm", x: 270, y: 330, w: 230, h: 76, label: "HyperEVM", sub: "智能合约、HYPE 付 gas（15.7）", tone: "def" },
+    { id: "st", x: 120, y: 470, w: 260, label: "同一份链上状态", sub: "余额、仓位、合约存储", tone: "accent" },
+    { id: "or", x: 0, y: 580, w: 230, label: "预言机价", sub: "验证者喂 CEX 现货价（15.4）" },
+    { id: "br", x: 270, y: 580, w: 230, label: "USDC 进出", sub: "Circle CCTP / 旧 Arbitrum 桥（15.7）" },
+    { id: "hlp", x: 0, y: 690, w: 230, label: "HLP 金库", sub: "做市 + 接管清算（15.6）", tone: "muted" },
+    { id: "hype", x: 270, y: 690, w: 230, label: "HYPE", sub: "质押、手续费回购（15.8）", tone: "muted" },
+  ]}
+  edges={[
+    { from: "u", to: "fe" },
+    { from: "fe", to: "bft" },
+    { from: "bft", to: "core" },
+    { from: "bft", to: "evm" },
+    { from: "core", to: "evm", both: true },
+    { from: "core", to: "st" },
+    { from: "evm", to: "st" },
+    { from: "st", to: "or", dashed: true },
+    { from: "st", to: "br", dashed: true },
+  ]}
+/>
+
+把图读成一句话：**一群验证者对“操作的先后顺序”达成一致，然后每个节点都按这个顺序跑同一个交易所引擎，得到同一份账本。** 这正是 [9.1 节](../../../foundations/09-consensus-theory/01-what-consensus-solves/)讲的“状态机复制”：只要起点相同、操作顺序相同、规则是确定的，所有副本的结果就相同。
+
+几个要点：
+
+- **HyperCore 不是合约。** 订单簿、撮合、保证金、清算、金库、质押都写在节点软件里。你发的不是“调用某个合约的交易”，而是一个签了名的**动作**（action），比如“在 ETH 上挂一张限价买单”。
+- **HyperEVM 是同一条链的另一半**，不是另一条链。它和 HyperCore 用同一套共识、同一批验证者，资产可以在两边互转，合约还能直接读 HyperCore 的价格和仓位（15.7 节）。
+- **钱怎么进来**：主要是 USDC。2025 年 9 月起 Circle 在 Hyperliquid 上原生发行 USDC；早期的 Arbitrum 跨链桥还在，但只剩少量余额（15.7 节）。
+
+<Box kind="pitfall" title="“Hyperliquid 是 Arbitrum 上的 L3”吗？">
+
+不是通常意义上的 L3。L2/L3 的安全依赖底下那条链（[第 13 章](../../13-scaling-l2/)）；Hyperliquid 有自己的验证者和共识，Arbitrum 上那座桥只是**它的一个入金通道**。ETHBEAT（原 L2BEAT）因为这座桥把它挂在“Arbitrum One 上的 L3”名下、归入“其他”类（[13.7 节](../../13-scaling-l2/07-l2-map/)），这只是统计口径，不说明它的安全来自 Arbitrum。
+
+</Box>
+
+## 和以太坊、Solana 的路线对比
+
+[13.1 节](../../13-scaling-l2/01-why-slow/)说过扩容有两条路：把 L1 做快，或把执行搬出去。Solana 和 Hyperliquid 都选了“把 L1 做快”，但做法不同：
+
+| | 以太坊 | [Solana](../../14-solana/) | Hyperliquid |
+|---|---|---|---|
+| 定位 | 通用，求稳 | 通用，高性能 | 交易专用 |
+| 交易所怎么实现 | 合约（AMM 为主）或 L2 | 合约（AMM、订单簿） | 链的规则（HyperCore） |
+| 下单要不要 gas | 要 | 要（很少） | 不要 |
+| 区块内顺序 | 建块者决定 | 当值领导者决定 | 协议规则（撤单先于吃单） |
+| 验证者 | 很多、门槛低 | 较多、硬件要求高 | 27 个活跃（15.2 节） |
+| 最终确认 | 约 13 分钟 | 亚秒级目标（14.5 节） | 约 0.2 秒（中位数，15.2 节） |
+| 节点软件 | 多个开源客户端 | 多个客户端 | 一个，闭源（15.9 节） |
+
+<Box kind="intuition" title="类比：通用电脑 vs. 专用机器">
+
+以太坊、Solana 像一台通用电脑：装什么软件都行，但每个软件都得和别人抢 CPU、按规矩排队。Hyperliquid 像一台专门的撮合机：只做一件事，所以能把这件事做到极致；想在上面跑别的程序，就得用旁边那台“附带的通用电脑”（HyperEVM）。
+
+</Box>
+
+这种设计的**代价**也很清楚：
+
+- **功能写死在协议里。** 想上新的交易功能，要升级整个链（或者通过 HIP 提案，15.7 节）。
+- **验证者少、节点闭源。** 截至 2026-12 只有 27 个活跃验证者，基金会相关的几个占了近一半质押（15.2 节）；节点软件不开源，外人很难独立审查（15.9 节）。
+- **几次事件中，验证者投票直接干预了市场**（2025 年 3 月下架 JELLY，15.6 节）。这在 CEX 很常见，在“去中心化”的语境下就有争议。
+
+## 自测
+
+**1.** 为什么做市商在以太坊主网上很难运营一个订单簿？给出两个原因。
+
+<Reveal>
+
+（任选两个）每次挂单、撤单都要付 gas，而做市商的绝大多数挂单最后都会被撤掉；区块约 12 秒一个，价格变了来不及撤单；出块方能决定顺序、内存池公开，撤单可能被人抢先吃掉。
+
+</Reveal>
+
+**2.** HyperCore 和 HyperEVM 是两条链吗？它们是什么关系？
+
+<Reveal>
+
+不是。它们是同一条链的两部分：同一套 HyperBFT 共识、同一批验证者、同一份状态。HyperCore 是写在节点里的交易所引擎，HyperEVM 是以太坊兼容的智能合约执行层，资产可以互转，合约可以读 HyperCore 的数据。
+
+</Reveal>
+
+**3.** ETHBEAT 把 Hyperliquid 列在“Arbitrum One 上的 L3”名下。为什么说这不代表 Hyperliquid 的安全来自 Arbitrum？
+
+<Reveal>
+
+L2/L3 的意思是“交易正确性由底层链保证”。Hyperliquid 的交易由自己的验证者用 HyperBFT 确认，Arbitrum 从不检查它的交易；Arbitrum 上只是有一座由一小组桥签名验证者控制的入金桥（15.7 节）。这个归类只是统计口径。
+
+</Reveal>
+
+<Box kind="summary">
+
+Hyperliquid 不在别人的链上写合约，而是为交易所专门造了一条 L1：验证者用 HyperBFT 对动作顺序达成一致，HyperCore 把订单簿、保证金、清算写进链的规则（所以下单不付 gas、速度接近 CEX、每笔成交链上可查），HyperEVM 在同一份状态旁提供以太坊兼容的合约；代价是验证者少、节点闭源、功能升级依赖协议本身。
+
+</Box>
+
+## 来源与延伸阅读
+
+- Hyperliquid 文档，“About Hyperliquid”与“HyperCore Overview”：[hyperliquid.gitbook.io/hyperliquid-docs](https://hyperliquid.gitbook.io/hyperliquid-docs)、[hypercore/overview](https://hyperliquid.gitbook.io/hyperliquid-docs/hypercore/overview)
+- Hyperliquid 文档，“HyperEVM”：[hyperliquid.gitbook.io/hyperliquid-docs/hyperevm](https://hyperliquid.gitbook.io/hyperliquid-docs/hyperevm)
+- ETHBEAT（原 L2BEAT），Hyperliquid 项目页：[ethbeat.org/scaling/projects/hyperliquid](https://ethbeat.org/scaling/projects/hyperliquid)
+- dYdX，“dYdX Chain（v4）”文档：[docs.dydx.xyz](https://docs.dydx.xyz/)

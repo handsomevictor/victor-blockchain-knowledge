@@ -1,0 +1,146 @@
+---
+title: 15.8　HYPE 代币：空投、回购与质押
+description: HYPE 于 2024-11-29 创世，总量 10 亿，31% 直接空投给早期用户，没有私募和风投轮；38.888% 留作未来排放与社区奖励（质押奖励从这里出），23.8% 给核心贡献者（一年锁定期后分期解锁）。交易手续费绝大部分进入“援助基金”，在 L1 执行中自动买入 HYPE；2025-12 验证者投票确认这些 HYPE 视同永久销毁。HYPE 的用途：质押与选验证者、HyperEVM 的 gas、手续费折扣、HIP 拍卖与押金。
+sidebar:
+  label: 15.8　HYPE 代币
+  order: 8
+---
+import Box from "~/components/Box.astro";
+import Reveal from "~/components/Reveal.astro";
+import Flow from "~/components/diagram/Flow.astro";
+
+## 一次没有风投的发币
+
+2024 年 11 月 29 日，HYPE 在 HyperCore 上创世。最引人注目的是两点：
+
+- **31% 直接空投**给早期用户（按此前的积分计划分配），创世时的余额记录约 9.4 万条；
+- **没有私募、没有风投轮**：团队对外一直这样说，市面上也没有公开的融资记录（不过这一点没有官方文件可查证，只能说“广泛报道”）。
+
+很多项目的代币大头在风投和团队手里，上线后持续解锁砸盘；HYPE 把最大的一块直接分给了用户。这也是它上线后社区认同度很高的原因之一。代币分配、解锁、空投的通用设计在 [第 19 章](../../../protocols/19-tokens-tokenomics/)细讲。
+
+<Box kind="asof" date="2026-12" source="Hyperliquid 官方 info 接口 tokenDetails（创世余额，2026-12-21）；Blofin Academy“HYPE tokenomics”；The Block（2025-11 团队首次分发）">
+
+| 用途 | 占总量 10 亿 |
+|---|---|
+| 创世空投 | 31% |
+| 未来排放与社区奖励（含质押奖励） | 38.888% |
+| 核心贡献者（团队） | 23.8% |
+| Hyper Foundation 预算 | 6% |
+| 社区资助 | 0.3% |
+| HIP-2 自动做市 | 0.012% |
+
+- 创世时未领取的空投份额并入了“未来排放与社区奖励”。
+- 团队份额有一年锁定期：2025-11-29 首次分发约 175 万 HYPE，之后每月 6 日分发；团队说明解锁**不是线性的**，完整时间表未公开（第三方解锁日历与实际数量有出入）。
+
+</Box>
+
+## 手续费去哪了：援助基金与“回购销毁”
+
+<Flow
+  width={500} height={480}
+  caption="手续费的流向。你付的交易手续费，除了 HIP 部署者分走的部分和 HLP 的一小份，绝大部分进入援助基金（Assistance Fund）；援助基金在 L1 执行中自动把手续费换成 HYPE。2025-12 验证者投票后，这些 HYPE 视同永久销毁。"
+  nodes={[
+    { id: "you", x: 140, y: 0, w: 220, label: "交易者付的手续费", sub: "永续、现货、HIP-3" },
+    { id: "af", x: 0, y: 130, w: 230, h: 64, label: "援助基金", sub: "绝大部分", tone: "accent" },
+    { id: "hlp", x: 270, y: 130, w: 110, h: 64, label: "HLP", sub: "小份额" },
+    { id: "dep", x: 395, y: 130, w: 105, h: 64, label: "部署者", sub: "HIP-1/3" },
+    { id: "buy", x: 0, y: 260, w: 230, label: "自动买入 HYPE", sub: "在订单簿上成交", tone: "def" },
+    { id: "burn", x: 0, y: 370, w: 230, label: "视同销毁", sub: "2025-12 验证者投票", tone: "warn" },
+    { id: "sup", x: 270, y: 370, w: 230, label: "流通供应减少", sub: "通缩压力" },
+  ]}
+  edges={[
+    { from: "you", to: "af" },
+    { from: "you", to: "hlp" },
+    { from: "you", to: "dep" },
+    { from: "af", to: "buy" },
+    { from: "buy", to: "burn" },
+    { from: "burn", to: "sup" },
+  ]}
+/>
+
+<Box kind="asof" date="2026-12" source="Hyperliquid 文档 Fees；The Block（2025-12-17，销毁提案）；crypto.news（2025-12-24，投票结果）；Cointelegraph（2025-12-17，援助基金地址无法取出、约定视为销毁）；Blockworks Hyperliquid financials（分成比例估计）；DeFiLlama Hyperliquid fees/revenue（截至 2026-12-20）；本书抽样：官方 info 接口 tokenDetails（2026-12-21）">
+
+- 官方文档：手续费“全部归社区（HLP、援助基金和部署者）”；援助基金在 L1 执行中**全自动**把手续费换成 HYPE；援助基金里的 HYPE **被销毁，从流通量和总量中永久移除**。
+- 比例：官方没有给出 HLP 与援助基金的分成。常见说法是援助基金约 97%；有分析估计 2025-08 以后 HLP 只分约 1%，即援助基金约 99%。
+- **销毁投票**：2025-12-17 基金会提议把援助基金的 HYPE 视为销毁（当时约 3,700 万枚）；2025-12-24 宣布验证者投票通过，按质押加权约 85% 赞成（约 7% 反对、8% 弃权），验证者承诺永不批准解锁援助基金的升级。链上并没有真的把币打进销毁地址，这是一种“承认销毁”的约定。
+- **规模**：援助基金截至 2026-12-21 持有约 **5,045 万 HYPE**，按约 65.9 美元约值 33 亿美元。DeFiLlama 统计的协议收入：过去 12 个月约 7.27 亿美元，2025 全年约 8.30 亿美元。
+- 口径提醒：官方接口给出的“总供应”约 9.985 亿，仍包含援助基金的 HYPE；CoinMarketCap 等扣除后约 9.48 亿。
+
+</Box>
+
+一个数量级的估算：如果一年的协议收入约 7.27 亿美元全部按 65.9 美元买入 HYPE，大约能买 $7.27 \text{ 亿} \div 65.9 \approx 1{,}100$ 万枚，约占当前流通量（约 3.0 亿）的 3.7%。实际买入价格随市场变化，收入也随交易量起伏，这只是帮助你感受规模。
+
+<Box kind="intuition" title="回购销毁和分红有什么区别">
+
+股票公司赚了钱，可以发分红（直接给股东现金），也可以回购注销（市场上的股份变少，每股代表的份额变大）。援助基金是后一种：**不给任何人发钱，而是让 HYPE 的总量变少**。好处是不需要分辨“谁是股东”、不涉及向持有人付款的监管问题；代价是持有人只能通过价格间接受益。
+
+</Box>
+
+## 供应：现在有多少 HYPE 在外面
+
+<Box kind="asof" date="2026-12" source="本书抽样：官方 info 接口 tokenDetails 与 validatorSummaries（2026-12-21）">
+
+| 项目 | 数量（约） |
+|---|---|
+| 最大供应 | 10 亿 |
+| 流通量 | 3.00 亿 |
+| 未来排放储备（尚未发放） | 4.09 亿 |
+| 援助基金（视同销毁） | 0.50 亿 |
+| 全网质押 | 4.38 亿 |
+| 价格（快照） | 约 65.9 美元，流通市值约 198 亿美元 |
+
+</Box>
+
+注意“质押 4.38 亿”比“流通 3.00 亿”还多：质押的 HYPE 里有一大块来自团队、基金会等尚未计入流通的部分（例如基金会运营的验证者，15.2 节），它们可以质押，却不在流通量里。
+
+## HYPE 拿来做什么
+
+| 用途 | 说明 | 详见 |
+|---|---|---|
+| 质押 | 委托给验证者，年化约 2.2%（截至 2026-12）；决定谁进前 27 名 | 15.2 节 |
+| HyperEVM 的 gas | 在 HyperEVM 上做任何事都要付 HYPE，且全部销毁 | 15.7 节 |
+| 手续费折扣 | 质押越多折扣越大，最高 40% | 15.3 节 |
+| 上新的门票 | HIP-1 名额拍卖（底价 500 HYPE）、HIP-3 押金 50 万 HYPE | 15.7 节 |
+| 抵押品 | 可以当永续合约的保证金、在 HyperEVM 上借贷 | 15.7 节 |
+
+质押奖励从“未来排放”中发放，会让流通量慢慢增加；援助基金的回购销毁让它减少。二者相抵是增是减，取决于质押量（决定排放速度）和交易量（决定回购速度）。质押与再质押的一般风险在 [第 24 章](../../../protocols/24-staking-restaking/)。
+
+## 自测
+
+**1.** HYPE 的 10 亿总量中，空投、未来排放、团队分别占多少？三者合计是多少？
+
+<Reveal>
+
+空投 31%、未来排放与社区奖励 38.888%、核心贡献者 23.8%，合计 93.688%。剩下的 6.312% 是基金会预算 6%、社区资助 0.3%、HIP-2 0.012%。
+
+</Reveal>
+
+**2.** 援助基金买入的 HYPE 为什么说是“视同销毁”，而不是真的发到一个销毁地址？
+
+<Reveal>
+
+援助基金的 HYPE 放在一个由协议规则控制的系统地址里，只有协议本身能动它；2025-12 验证者投票确认这些 HYPE 视为销毁，并承诺永不批准解锁它的升级。官方文档因此把它从流通量和总量中移除，但接口里的“总供应”数字仍然包含它，不同数据站的口径不同。
+
+</Reveal>
+
+**3.** 假设一年协议收入 10 亿美元全部用来回购，HYPE 价格 50 美元，流通量 3 亿枚。一年大约回购流通量的百分之几？
+
+<Reveal>
+
+$10 \text{ 亿} \div 50 = 2{,}000$ 万枚，$2{,}000 \text{ 万} \div 3 \text{ 亿} \approx 6.7\%$。
+
+</Reveal>
+
+<Box kind="summary">
+
+HYPE 2024-11-29 创世，总量 10 亿，31% 空投给约 9.4 万个早期地址、没有风投轮，38.888% 留作未来排放（质押奖励来源）、23.8% 给团队（一年锁定后非线性解锁）；交易手续费绝大部分进入援助基金，在 L1 内自动买入 HYPE，2025-12 验证者投票确认视同销毁，截至 2026-12 已累计约 5,045 万枚；HYPE 用于质押、HyperEVM gas（全部销毁）、手续费折扣与 HIP 拍卖和押金。
+
+</Box>
+
+## 来源与延伸阅读
+
+- Hyperliquid 文档，“Fees”（援助基金与销毁）与“Staking”（质押奖励来自未来排放）：[trading/fees](https://hyperliquid.gitbook.io/hyperliquid-docs/trading/fees)、[hypercore/staking](https://hyperliquid.gitbook.io/hyperliquid-docs/hypercore/staking)
+- The Block，基金会提议把援助基金的 HYPE 视为销毁（2025-12-17）：[theblock.co/news/defi/2025-12-17-hyper-foundation-proposes-…](https://www.theblock.co/news/defi/2025-12-17-hyper-foundation-proposes-removing-1-billion-hype-tokens-from-circulating-supply-by-zeroing-out-hyperliquids-assistance-fund-383091)
+- crypto.news，基金会确认验证者投票通过、援助基金 HYPE 视同销毁（2025-12-24）：[crypto.news/hyper-foundation-confirms-hype-burn-…](https://crypto.news/hyper-foundation-confirms-hype-burn-as-validators-back-assistance-fund-vote/)
+- The Block，团队份额首次分发（2025-11）：[theblock.co/post/383880](https://www.theblock.co/post/383880/hype-tokens-unstaked-for-hyperliquid-labs-first-allocation)
+- DeFiLlama，Hyperliquid 手续费与收入：[defillama.com/protocol/hyperliquid](https://defillama.com/protocol/hyperliquid)

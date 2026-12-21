@@ -1,0 +1,174 @@
+---
+title: 15.6　HLP 与金库：谁在做你的对手盘
+description: HLP（Hyperliquidity Provider）是社区共同拥有的协议金库：任何人都能存 USDC，它用这笔钱在订单簿上做市、接管后备清算，盈亏全部归存款人，不收业绩分成。它赚的是吃单方付的价差、清算留下的维持保证金；亏在被大户的单边仓位或操纵行情“砸到手里”。截至 2026-12 累计盈利约 1.42 亿美元，几次著名事件（2025 年的 ETH 巨鲸、JELLY、POPCAT）都发生在它身上。用户金库则是“把钱交给某个交易员打理”。
+sidebar:
+  label: 15.6　HLP 与金库
+  order: 6
+---
+import Box from "~/components/Box.astro";
+import Reveal from "~/components/Reveal.astro";
+import Flow from "~/components/diagram/Flow.astro";
+
+## 金库是什么
+
+**金库**（vault）是 HyperCore 内置的一种“合伙账户”：一个人（或协议）负责交易，其他人把 USDC 存进来，按份额分享盈亏。它不是智能合约，而是和订单簿一样写在链的规则里。
+
+Hyperliquid 上最重要的金库只有一个：**HLP**（Hyperliquidity Provider，流动性提供者金库）。如果你在 Hyperliquid 上存过“金库”，大概率就是它。
+
+## HLP 做三件事
+
+<Box kind="asof" date="2026-12" source="Hyperliquid 文档 Protocol vaults；本书抽样：官方 info 接口 vaultDetails（2026-12-21）">
+
+- **做市**：在订单簿上同时挂买单和卖单，赚买卖价差；
+- **后备清算**：它的“清算金库”子策略接管跌破后备线的仓位（15.5 节）；
+- **出借 USDC**：把部分 USDC 放到 Hyperliquid 的借贷功能里赚利息。
+
+HLP 由一个母金库和 7 个子金库组成（名称为 Strategy A、B、X 和 Liquidator 1–4）。存款锁定 **4 天**；**不收业绩分成**，盈亏 100% 归存款人。
+
+</Box>
+
+<Flow
+  width={500} height={520}
+  caption="HLP 的钱从哪里来、到哪里去。存款人的 USDC 汇成一个池子；做市策略从吃单方那里赚价差（但也可能被更快的交易员“挑走”好价格），清算子金库接管后备清算、留下维持保证金作缓冲；赚的亏的都按份额落到存款人头上。"
+  nodes={[
+    { id: "dep", x: 140, y: 0, w: 220, label: "存款人", sub: "存 USDC，锁 4 天" },
+    { id: "hlp", x: 140, y: 110, w: 220, h: 64, label: "HLP 母金库", sub: "无业绩分成", tone: "accent" },
+    { id: "mm", x: 0, y: 250, w: 150, h: 64, label: "做市子金库", sub: "Strategy A/B/X", tone: "def" },
+    { id: "lq", x: 175, y: 250, w: 150, h: 64, label: "清算子金库", sub: "Liquidator 1–4", tone: "def" },
+    { id: "ln", x: 350, y: 250, w: 150, h: 64, label: "出借 USDC", sub: "赚利息", tone: "def" },
+    { id: "plus", x: 0, y: 390, w: 230, label: "赚：价差、清算缓冲", sub: "利息、少量手续费分成" },
+    { id: "minus", x: 270, y: 390, w: 230, label: "亏：被单边砸盘", sub: "接到亏损仓位、被操纵", tone: "warn" },
+  ]}
+  edges={[
+    { from: "dep", to: "hlp" },
+    { from: "hlp", to: "mm" },
+    { from: "hlp", to: "lq" },
+    { from: "hlp", to: "ln" },
+    { from: "mm", to: "plus" },
+    { from: "lq", to: "plus" },
+    { from: "mm", to: "minus" },
+    { from: "lq", to: "minus" },
+  ]}
+/>
+
+## HLP 赚谁的钱、亏在哪
+
+**赚：**
+
+- **价差**：你用市价单买入，吃掉的往往是做市商（可能就是 HLP）挂的卖单。你多付的那一点（15.3 节的滑点）就是做市商的收入。
+- **清算缓冲**：后备清算时，被清算者的维持保证金留在清算金库（15.5 节）。只要它能在破产价之前把仓位平掉，就是净赚。
+- **利息与少量手续费**：交易手续费绝大部分进入援助基金（15.8 节），HLP 只分到很小一部分（官方没有公布比例；有分析估计早期约 3%、2025-08 以后约 1%）。
+
+**亏：**
+
+- **被“挑走”**：做市商的报价总比最新消息慢一点，速度更快的交易员会专挑它过时的价格吃（逆向选择）。
+- **接到烫手山芋**：后备清算接下的仓位如果太大、市场太薄，可能平不掉，价格继续走反方向就亏。
+- **被针对**：HLP 的仓位和清算规则全部公开，有人可以设计交易专门让它接盘。下面几次事件都是这样。
+
+<Box kind="asof" date="2026-12" source="本书抽样：官方 info 接口 vaultDetails（HLP，2026-12-21，累计盈亏与 TVL 历史序列）；CoinGecko、DeFiLlama 的 HLP 页面（历史 TVL 峰值）">
+
+- 存款总额（TVL）约 **1.35 亿美元**；历史峰值约 6 亿美元（2025-09 初）。
+- 2023-05 上线以来**累计盈利约 1.42 亿美元**，累计盈亏从未变负。
+- 粗算年收益（当年盈亏 ÷ 当年平均 TVL，本书估算）：2025 年盈利约 6,750 万美元，约 16%；2026 年至今约 2,360 万美元，约 8%。
+- 最近 30 天盈利约 82 万美元。
+- 实时数据：[app.hyperliquid.xyz/vaults](https://app.hyperliquid.xyz/vaults) 里的 HLP 页面。
+
+</Box>
+
+## 几次著名事件
+
+下表的 HLP 盈亏取自 HLP 累计盈亏序列在事件前后两周的变化（本书抽样，同上），会混入同期其他交易的盈亏，只作数量级参考。
+
+| 日期 | 事件 | HLP 盈亏（约） |
+|---|---|---|
+| 2025-03-12 | ETH 50 倍巨鲸提走保证金 | −396 万美元 |
+| 2025-03-26 | JELLY 轧空，验证者投票下架 | +124 万（中途浮亏一度超过 1,200 万） |
+| 2025-10-10 | 全市场大崩盘（15.5 节） | +4,140 万 |
+| 2025-11-12 | POPCAT 操纵 | −466 万 |
+| 2026-01-31 前后 | 据报道，“Hyperunit 巨鲸”平掉 / 被清算全部 ETH 多头 | +1,880 万 |
+| 2026-04 | FARTCOIN、XPL 被拉盘 / 自爆式清算 | −228 万 |
+
+2026-01-31 那一行：据 The Block 引用 Arkham 的链上数据，这个曾在 2025-10 做空大赚的“Hyperunit 巨鲸”平掉了全部 ETH 多头，亏损约 2.5 亿美元，Hyperliquid 账户只剩 53 美元；其中有多少是被清算、由 HLP 接手，报道没有拆分。
+
+### 2025-03-12：ETH 巨鲸“借 HLP 平仓”
+
+一个交易员用约 50 倍杠杆开了数亿美元的 ETH 多单（各家报道数量不一），浮盈后**把保证金提走**，只留刚好够的部分，让仓位恰好跌到强平线。这个仓位太大，订单簿接不住，于是由清算金库按约 1,915 美元接管。结果：交易员带走约 180 万美元利润，HLP 平仓亏了约 400 万美元。他相当于“用 HLP 当对手盘，零滑点平掉了一个巨大的仓位”。
+
+事后 Hyperliquid 把 BTC、ETH 的最大杠杆降到 40 倍、25 倍，并规定提走保证金后剩下的必须达到仓位价值的一定比例（当时 20%，现行 10%，15.5 节）。
+
+### 2025-03-26：JELLY 事件与“验证者说了算”
+
+JELLYJELLY 是一个市值很小的 meme 币。有人开了约 400 万美元的空单，同时在别处拉高现货价格，让自己的空单被清算、由 HLP 接手；接着价格继续被推高，HLP 接下的空仓浮亏一度超过 1,200 万美元。
+
+验证者在几分钟内**投票下架 JELLY 永续，把所有仓位按 0.0095 美元（攻击者开空的价格）结算**，HLP 反而小赚；Hyper Foundation 另外补偿了受影响的普通用户（被标记的地址除外）。
+
+批评随之而来：“去中心化交易所”可以在几分钟内由少数验证者改写一个市场的结算价——当时基金会的 5 个验证者控制了过半质押。Hyperliquid 之后加了按市值动态调整的持仓上限，并规定清算金库亏损超过一定阈值时触发 ADL。
+
+### 2025-11-12：POPCAT 的“假买墙”
+
+有人用多个钱包分散存入约 300 万美元，开出两三千万美元的 POPCAT 杠杆多单，同时挂出一堵约 2,000 万美元的买单墙，制造“有人接盘”的假象；然后撤掉买墙，价格瞬间下跌约 30%，多单被清算、由 HLP 接手，HLP 亏约 490 万美元（攻击者自己也亏掉约 300 万）。POPCAT 现在最大杠杆只有 3 倍。
+
+<Box kind="intuition" title="这些事件的共同点">
+
+都是“**小市值币 + 高杠杆 + HLP 会接盘**”。订单簿越薄，单个大户越容易推动价格；清算规则和 HLP 的仓位全部公开，攻击者能精确计算怎样让 HLP 接下亏损仓位。Hyperliquid 每次都靠降低杠杆、加持仓上限、调整清算规则来补洞。对存款人来说，HLP 的长期收益里，就包含了替平台承担这类“尾部风险”的报酬。这类操纵与其他 DeFi 安全事件放在一起的复盘见 [第 29 章](../../../protocols/29-security-lessons/)。
+
+</Box>
+
+## 用户金库与跟单
+
+除了 HLP，任何人都可以开一个**用户金库**，让别人把钱交给自己交易。
+
+<Box kind="asof" date="2026-12" source="Hyperliquid 文档 For vault leaders、For vault depositors">
+
+- 金库主理人（leader）必须始终持有至少 **5%** 的份额，自己也承担风险；
+- 主理人拿走存款人盈利的 **10%** 作为业绩分成；
+- 存款锁定 **1 天**；主理人至少存 100 USDC，开金库要付 **1 万 USDC** 的“gas 费”；
+- 文档已把这种金库标为“旧版”：只能交易验证者运营的永续市场；新的金库模型建在 HyperEVM 上（15.7 节）。
+
+</Box>
+
+用户金库的业绩全部在链上公开，看起来很透明，但要注意：
+
+- **过去的收益不代表未来**，排行榜上的高收益很多来自短期高杠杆，回撤可能很大；
+- 主理人可以随时改变策略；锁定期内你取不出来；
+- 你看到的“年化”通常是短期结果按年放大，要看最大回撤和交易历史。
+
+## 自测
+
+**1.** HLP 的存款人赚的钱，主要来自谁？
+
+<Reveal>
+
+主要来自吃单的交易者付出的买卖价差（HLP 做市），以及被后备清算的交易者留下的维持保证金（清算金库）；另有少量利息和手续费分成。亏损则来自被更快的交易者挑走报价、接下平不掉的清算仓位、被人设计针对。
+
+</Reveal>
+
+**2.** 2025-03-12 的 ETH 巨鲸为什么要主动把保证金提走？
+
+<Reveal>
+
+他的仓位太大，在订单簿上平仓会有巨大滑点。提走保证金让仓位跌到强平线，触发清算；订单簿接不住，清算金库按接近标记价的价格整个接管。他等于把滑点成本转嫁给了 HLP，自己锁定了浮盈。
+
+</Reveal>
+
+**3.** JELLY 事件里验证者的处理“保护了 HLP 存款人”。为什么还会引起批评？
+
+<Reveal>
+
+因为少数验证者（当时基金会的 5 个控制过半质押）几分钟内就下架了一个市场、指定了结算价，这说明 Hyperliquid 的规则在关键时刻可以由少数人改写，和“去中心化、规则即代码”的承诺有冲突；被强制按 0.0095 结算的交易者也没有选择权。
+
+</Reveal>
+
+<Box kind="summary">
+
+HLP 是社区共同拥有、无业绩分成、锁定 4 天的协议金库，在订单簿上做市、接管后备清算、出借 USDC，赚吃单方的价差和清算留下的维持保证金，亏在被挑走报价、接下平不掉的仓位和被针对；截至 2026-12 累计盈利约 1.42 亿美元、TVL 约 1.35 亿美元；2025 年的 ETH 巨鲸、JELLY、POPCAT 事件都是“小盘或巨仓 + 高杠杆 + HLP 接盘”，每次都以降杠杆、加上限、改规则收场，JELLY 还暴露了验证者可以直接改写市场。用户金库则是主理人持股至少 5%、抽成 10% 的跟单。
+
+</Box>
+
+## 来源与延伸阅读
+
+- Hyperliquid 文档，“Protocol vaults”与“For vault leaders”：[hyperliquid.gitbook.io/hyperliquid-docs/hypercore/vaults/protocol-vaults](https://hyperliquid.gitbook.io/hyperliquid-docs/hypercore/vaults/protocol-vaults)、[vaults/for-vault-leaders](https://hyperliquid.gitbook.io/hyperliquid-docs/hypercore/vaults/for-vault-leaders)
+- Cointelegraph：ETH 巨鲸事件与杠杆下调（2025-03，[cointelegraph.com/news/hyperliquid-4-million-loss-leverage-eth-trader](https://cointelegraph.com/news/hyperliquid-4-million-loss-leverage-eth-trader)）；POPCAT 事件（2025-11，[cointelegraph.com/news/hyperliquid-hlp-popcat-attack-3m-wipeout](https://cointelegraph.com/news/hyperliquid-hlp-popcat-attack-3m-wipeout)）
+- The Block，JELLY 下架（2025-03-26）：[theblock.co/news/defi/2025-03-26-hyperliquid-delists-jellyjelly-…](https://www.theblock.co/news/defi/2025-03-26-hyperliquid-delists-jellyjelly-memecoin-amid-whale-manipulation-fiasco-348314)
+- The Block，“Hyperunit 巨鲸”平掉全部 ETH 仓位、亏约 2.5 亿美元（2026-01-31）：[theblock.co/news/markets/2026-01-31-infamous-hyperunit-whale-…](https://www.theblock.co/news/markets/2026-01-31-infamous-hyperunit-whale-exits-entire-eth-position-for-250-million-loss-left-with-53-in-account-arkham-387927)
+- CoinGecko，“Hyperliquid HLP vault analysis”：[coingecko.com/learn/hyperliquid-hlp-vault-analysis](https://www.coingecko.com/learn/hyperliquid-hlp-vault-analysis)

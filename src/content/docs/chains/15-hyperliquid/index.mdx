@@ -5,8 +5,74 @@ sidebar:
   order: 0
 ---
 import BlockHeader from "~/components/BlockHeader.astro";
-import { Aside } from "@astrojs/starlight/components";
+import Flow from "~/components/diagram/Flow.astro";
+import Box from "~/components/Box.astro";
 
 <BlockHeader height={15} />
 
-<Aside type="note" title="写作中">本章正在编写，敬请期待。</Aside>
+你在 Hyperliquid 上开过永续合约：下单不用在钱包里点确认、不付 gas，挂单撤单一眨眼就完成，界面和币安差不多；可它又说自己是“一条链”，每笔成交都能在区块浏览器里查到。你可能还领过 HYPE 空投、把 USDC 存进过 HLP 金库，或者在 2025 年 10 月 10 日那晚看着仓位被“自动减仓”。
+
+这一章回答一个问题：**一条链怎样把整个订单簿交易所搬到链上？** 答案是：不在别人的链上写合约，而是**专门为交易所造一条链**。共识协议 HyperBFT 负责“大家对同一串操作达成一致”；HyperCore 把订单簿、保证金、清算直接写进链的规则里；HyperEVM 再在同一份状态旁边挂一台以太坊兼容的计算机。本章把这些部件一个一个拆开，再讲清它的钱从哪里来、风险在哪里。
+
+## 本章地图
+
+<Flow
+  width={500} height={1000}
+  caption="15.1 先看全貌；15.2 讲最底层的共识与验证者；15.3 讲订单簿怎样在链上撮合（理解后面一切的基础）；15.4、15.5 讲永续合约的价格、资金费、保证金与清算；15.6 讲替你做对手盘、接管清算的 HLP；15.7 讲 HyperEVM 与“谁都能上新币、上新市场”的 HIP；15.8 讲 HYPE 代币与手续费去向；15.9 汇总风险并与其他交易所对比。"
+  nodes={[
+    { id: "s1", x: 140, y: 0, w: 220, label: "15.1 设计思路", sub: "为什么要专门造一条链", tone: "accent" },
+    { id: "s2", x: 140, y: 115, w: 220, label: "15.2 HyperBFT", sub: "共识、验证者、集中度" },
+    { id: "s3", x: 140, y: 230, w: 220, label: "15.3 链上订单簿", sub: "撮合、排序、手续费、无 gas", tone: "def" },
+    { id: "s4", x: 0, y: 360, w: 230, label: "15.4 价格与资金费", sub: "预言机价、标记价", tone: "def" },
+    { id: "s5", x: 270, y: 360, w: 230, label: "15.5 保证金与清算", sub: "强平价、三道防线", tone: "def" },
+    { id: "s6", x: 140, y: 490, w: 220, label: "15.6 HLP 与金库", sub: "谁在做你的对手盘", tone: "accent" },
+    { id: "s7", x: 140, y: 620, w: 220, label: "15.7 HyperEVM 与 HIP", sub: "双区块、上币、USDC 进出" },
+    { id: "s8", x: 140, y: 750, w: 220, label: "15.8 HYPE 代币", sub: "空投、回购、质押" },
+    { id: "s9", x: 140, y: 880, w: 220, label: "15.9 风险与现状", sub: "集中、桥、操纵、对比", tone: "warn" },
+  ]}
+  edges={[
+    { from: "s1", to: "s2" },
+    { from: "s2", to: "s3" },
+    { from: "s3", to: "s4" },
+    { from: "s3", to: "s5" },
+    { from: "s4", to: "s5" },
+    { from: "s5", to: "s6" },
+    { from: "s6", to: "s7" },
+    { from: "s7", to: "s8" },
+    { from: "s8", to: "s9" },
+  ]}
+/>
+
+## 本章各节
+
+1. [设计思路：把交易所搬上链](01-design/)：为什么不在以太坊上写合约；CEX 体验 + 链上透明；系统结构图（HyperBFT → HyperCore + HyperEVM，共享一份状态）；与以太坊、Solana 路线对比
+2. [HyperBFT：共识与验证者](02-hyperbft/)：HotStuff 家族的投票；0.2 秒确认从哪来；27 个活跃验证者；基金会占近一半质押；没有罚没；诚实评估去中心化程度
+3. [HyperCore 订单簿：撮合、排序与手续费](03-orderbook/)：价格-时间优先；区块内“撤单先于吃单”；挂单与吃单、费率表；为什么下单不付 gas、怎样防刷单；API 钱包（含组件 **链上订单簿撮合器**）
+4. [价格与资金费：标记价、预言机价、每小时结算](04-funding/)：验证者喂价；三选一取中位数的标记价；资金费公式与 0.5% 上限（含组件 **资金费率模拟**）
+5. [保证金与清算：从强平价到自动减仓](05-liquidation/)：初始/维持保证金、最大杠杆；强平价公式；订单簿 → 清算金库 → ADL 三道防线；2025-10-10（含组件 **保证金与强平价计算器**、**清算瀑布**）
+6. [HLP 与金库：谁在做你的对手盘](06-hlp-vaults/)：HLP 做市 + 接管清算；赚谁的钱、亏在哪；ETH 巨鲸、JELLY、POPCAT 等事件；用户金库与跟单
+7. [HyperEVM 与 HIP：一条链上的两台机器](07-hyperevm-hips/)：双区块；Core 与 EVM 互转、预编译读取、CoreWriter 写入；HIP-1/2/3/4；USDC 怎样进出
+8. [HYPE 代币：空投、回购与质押](08-hype/)：创世空投 31%；供应分配；援助基金把手续费换成 HYPE 并销毁；质押收益；没有风投轮
+9. [风险、现状与对比](09-risks/)：验证者集中、闭源节点、桥、预言机与操纵、HLP 损失、监管与前端；交易量与持仓量；与 CEX 和其他链上永续对比
+
+<Box kind="intuition" title="这一章和前后章节的关系">
+
+HyperBFT 属于 [第 9 章](../../foundations/09-consensus-theory/)讲过的 BFT 投票家族（[9.4 节](../../foundations/09-consensus-theory/04-quorum/)的法定人数、[9.6 节](../../foundations/09-consensus-theory/06-sybil-vs-consensus/)的“PoS + HyperBFT”）；HyperEVM 就是 [第 10 章](../10-ethereum/)的 EVM；“区块内撤单先于吃单”在 [12.7 节](../12-mev-pbs/07-other-chains/)预告过；ETHBEAT 把 Hyperliquid 列为 L3 的口径在 [13.7 节](../13-scaling-l2/07-l2-map/)；另一条“把 L1 做快”的链是 [第 14 章 Solana](../14-solana/)。
+
+往后：跨链桥与预言机的一般原理在 [第 17 章](../17-bridges-oracles/)；代币经济在 [第 19 章](../../protocols/19-tokens-tokenomics/)；订单簿与 AMM 的对比在 [第 20 章](../../protocols/20-dex/)；**资金费率、清算、ADL 的通用原理在 [第 21 章 永续合约](../../protocols/21-perpetuals/)**（本章只讲 Hyperliquid 的具体做法）；质押在 [第 24 章](../../protocols/24-staking-restaking/)。
+
+</Box>
+
+<Box kind="asof" date="2026-12" source="见各节时效框与来源">
+
+Hyperliquid 变化很快：2025 年上线 HyperEVM（2 月）、原生 USDC（9 月）、HIP-3 建造者永续（10 月）；2026 年活跃验证者增加到 27 个、预测市场 HIP-4 上线（5 月）、资金费上限从每小时 4% 下调到 0.5%。网上很多资料还是旧数字；本章以 2026-12 为准，旧值会注明。
+
+</Box>
+
+## 前置知识
+
+- [第 9.4 节](../../foundations/09-consensus-theory/04-quorum/)：法定人数与“超过 2/3”。
+- [第 10 章](../10-ethereum/)：账户、EVM、gas（本章处处拿来对比）。
+- [第 12 章](../12-mev-pbs/)：排序权与 MEV。
+- [第 13.1 节](../13-scaling-l2/01-why-slow/)：链为什么慢、两条扩容路线。
+- 如果你从没交易过永续合约：先知道“做多 = 赌涨、做空 = 赌跌、杠杆 = 用少量保证金撬动更大仓位”就够了，其余本章会讲。
