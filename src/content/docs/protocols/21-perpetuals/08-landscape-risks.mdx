@@ -1,0 +1,166 @@
+---
+title: 21.8　现状与风险：2026-12 的链上永续
+description: 截至 2026-12-21，DeFiLlama 统计的链上永续持仓量（衍生品类）约 91.5 亿美元，Hyperliquid 一家约 52.8 亿、占近六成，另有 HIP-3 上的 trade[XYZ] 约 22.8 亿；之后是 Aster、Variational、Lighter。按 24 小时成交，Hyperliquid 约占 44%。2026-11 链上期货成交约 7,380 亿美元，约占全部期货成交的 14.9%。过去一年半里 GMX v1 被盗停用、Drift 被盗后关停、Perpetual Protocol v2 停运、BitMEX 关闭。2026-05 美国 CFTC 批准了第一个境内永续合约。风险清单：高杠杆与清算连锁、标记价与预言机、平台与合约、ADL、资金费成本、薄市场、中心化干预、监管。
+sidebar:
+  label: 21.8　现状与风险
+  order: 8
+---
+import Box from "~/components/Box.astro";
+import Reveal from "~/components/Reveal.astro";
+import Flow from "~/components/diagram/Flow.astro";
+
+这一节给一张 2026-12 的快照。数字天天在变，更重要的是看懂**用什么口径、去哪里查**。背景：2026-12-21（UTC 中午）BTC 约 45,100 美元、ETH 约 1,500 美元，市场处在下行期。
+
+## 按持仓量：谁的仓位最多
+
+**持仓量**（OI）比成交量更难刷：刷量只需要来回成交，持仓却要真的押保证金放在那里。
+
+<Box kind="asof" date="2026-12" source="本书读取：DeFiLlama 公开接口 overview/open-interest（2026-12-22 读取，字段 total24h 即 2026-12-21 的持仓量，按“父协议”合并、只算 Derivatives 类别，共 100 余个协议）；Hyperliquid 官方 info 接口 metaAndAssetCtxs（对照）。实时数据：defillama.com/open-interest">
+
+| 协议 | 架构 | 持仓量 | 份额 |
+|---|---|---|---|
+| Hyperliquid | 订单簿（自建链） | 52.8 亿 | 57.7% |
+| Aster | 订单簿 + 预言机池 | 7.9 亿 | 8.7% |
+| Variational | 询价（RFQ），金库做市 | 5.6 亿 | 6.1% |
+| Lighter | 订单簿（ZK rollup） | 4.7 亿 | 5.2% |
+| GRVT | 订单簿（混合） | 2.5 亿 | 2.8% |
+| Antarctic | 订单簿 + LP 池 | 2.3 亿 | 2.6% |
+| edgeX | 订单簿 | 1.5 亿 | 1.7% |
+| GMX（各链合计） | 预言机池 | 1.2 亿 | 1.3% |
+| dYdX v4 | 订单簿（应用链） | 0.47 亿 | 0.5% |
+| Jupiter Perps | 预言机池 | 0.40 亿 | 0.4% |
+
+金额单位为美元。表里选列的是主要协议，不是完整排名（例如第 7 名 QFEX 约 1.6 亿未列）。
+
+- 衍生品类合计约 **91.5 亿美元**；30 天前约 97.9 亿，少了约 6.6%。持仓量是某一天的**存量**，拿“今天”和“30 天前那天”比是对的；成交量是**流量**，不能这样比：DeFiLlama 的 change_1m 字段是单日对单日（20.9 节因此用 30 天合计 total30d 比较成交量）。
+- Hyperliquid HIP-3 上由建造者部署的市场（第 15.7 节）不在上表里：DeFiLlama 把其中最大的 **trade[XYZ]**（约 22.8 亿）归在“Interface”类。算上它，Hyperliquid 生态的持仓量约 75.6 亿。
+- 2026-12-22 本书从 Hyperliquid 官方接口直接加总主市场的持仓量约 58 亿（价格与时点不同），数量级一致。
+
+</Box>
+
+## 按成交量：谁最活跃
+
+<Box kind="asof" date="2026-12" source="Castle Labs，Perp DEX rankings（2026-12-21，成交量取自 CoinMarketCap 衍生品交易所的 24 小时数据）；CoinDesk Data，Exchange Review November 2026">
+
+| 协议 | 24 小时成交 | 份额 |
+|---|---|---|
+| Hyperliquid | 55 亿 | 44% |
+| Lighter | 18 亿 | 15% |
+| Variational | 13.7 亿 | 11% |
+| Aster | 11.6 亿 | 9.4% |
+| edgeX | 9.8 亿 | 8% |
+
+- 成交量由各平台自报，可能包含为了积分、空投而刷出来的交易。2025-10 DeFiLlama 曾因 Aster 的成交量与 Binance 几乎完全同步、无法核实而暂时下架它的数据，数周后恢复（The Block、DL News）。
+- 和 CEX 比：2026-11 链上期货（DEX futures）成交约 **7,380 亿美元**，约占全部期货成交的 **14.9%**（CoinDesk Data，21.1 节）。
+
+</Box>
+
+对照两张表：Lighter、edgeX 的成交量份额明显高于持仓量份额，说明同样的仓位翻手更频繁（或者有更多刷量）；Aster、GRVT 则反过来。**看排名先问口径。**
+
+## 2025–2026：关停与事故
+
+| 日期 | 事件 | 结果 |
+|---|---|---|
+| 2025-07-09 | GMX v1 的 GLP 被盗约 4,200 万美元（21.4 节） | 扣除约 500 万美元白帽赏金后归还其余；v1 交易停用 |
+| 2025-10-10 | 全市场约 190 亿美元清算（第 15.5 节） | Hyperliquid 首次全仓 ADL；dYdX 链停约 8 小时 |
+| 2025-12-25 | Perpetual Protocol 宣布 v2 停运 | 最后一个知名 vAMM 系永续停运 |
+| 2026-01-19 | Paradex 数据库迁移出错，BTC 报价一度为 0，引发大量清算 | 链被回滚 |
+| 2026-04-01 | Drift 被盗约 2.8 亿美元（各家 2.7–2.95 亿）：管理权限被接管，不是程序漏洞 | 改名 Velocity，2026-12-31 下线 |
+| 2026-07-15 | Ostium 链下基础设施被入侵，伪造的 BTC 报价被提交上链（第三方分析：签名者密钥被盗用）；初报约 1,800 万美元，官方事后报告约 2,375 万 | 暂停交易，07-23 恢复 |
+| 2026-09-23 | BitMEX（永续的发明者）永久关闭 | 所有仓位提前强制结算 |
+| 2026-11-16 | Lighter 上一个做市商账户的 API 密钥泄露，约 1,040 万–1,550 万美元被转走 | 暂停提现；称协议与合约未受影响 |
+
+这张表里，真正的“合约漏洞”只有 GMX v1 一例；更多是**密钥与运维**（Drift、Lighter、Paradex）、**预言机**（Ostium）和**商业上的关停**（Perpetual Protocol、BitMEX、Velocity）。这些案件的复盘在[第 29 章](../../29-security-lessons/)。
+
+<Box kind="asof" date="2026-12" source="The Block（2025-07-09、2026-01-19、2026-07-15、2026-07-23、2026-07-30 Ostium 事后报告）；dYdX 事故报告（2025-10-16）；Perpetual Protocol 公告（2025-12-25）；Drift / Velocity 公告与 Bankless（2026-12-14）；Cointelegraph、Bankless（2026-11-16，Lighter）">
+
+日期与金额均来自上列报道和官方公告。金额有分歧的（Drift、Lighter、Ostium）写出了范围或初报与事后报告两个数。
+
+</Box>
+
+## 监管一句话
+
+<Box kind="asof" date="2026-12" source="CFTC 新闻稿 9240-26（2026-05-29）与《关于上市永续合约的政策声明》（联邦公报 2026-06-03）">
+
+2026-05-29，美国商品期货交易委员会（CFTC）批准 Kalshi 上市 BTC 永续合约 BTCPERP，这是美国境内第一个获批的永续合约，并同时发布了关于上市永续合约的政策声明。多数链上永续的用户条款仍然限制美国等地区的用户（据第三方整理，以各平台条款为准）。
+
+</Box>
+
+## 风险清单
+
+只讲机制，不构成任何建议。把前面各节的风险收在一起：
+
+1. **高杠杆**：杠杆越高，强平距离越短，而且维持保证金让它比“1/杠杆”更短（21.3 节）。40 倍时 BTC 约 1.3% 的波动就够了。
+2. **清算连锁**：一批多单被清算 → 清算单市价卖出 → 价格进一步下跌 → 更多多单被清算（下图）。这就是“插针”和 2025-10-10 那种几小时清算上百亿的来源。
+3. **标记价与预言机**：清算按标记价，标记价来自预言机和指数；小币的价格源可能被操纵（21.5 节、第 17.6 节），预言机定价池尤其如此。
+4. **平台与合约**：交易所倒闭、被盗、停机、关停（上表）。链上不等于没有平台风险，密钥和运维同样是单点。
+5. **ADL**：赚得最多、杠杆最高时，可能被强制减仓（21.5 节）；做对冲的人会被拆掉一条腿（21.7 节）。
+6. **资金费成本**：平坦区里做多一年约付 11% 的名义价值，牛市里可能高得多（21.2 节）。
+7. **薄市场**：小币订单簿浅、滑点大，容易被大户推动；预言机池的 OI 上限也可能让你开不了或平不了想要的仓位。
+8. **中心化干预**：验证者或团队可以在关键时刻下架市场、指定结算价（第 15.6 节的 JELLY）。
+9. **对 LP 来说**：交易者整体赚钱、有毒订单流、池中币价下跌、锁定期（21.6 节）。
+
+<Flow
+  width={500} height={300}
+  caption="清算连锁的正反馈：价格下跌触发清算，清算单在市场上卖出，又把价格砸得更低，触发下一批清算。打断它的办法是：标记价参考外部价格（不被单个订单簿拖着走）、分批清算、由后备金库接管而不是砸向订单簿（第 15.5 节）、以及交易者自己降低杠杆。"
+  nodes={[
+    { id: "a", x: 0, y: 0, w: 230, label: "价格下跌", sub: "一根大阴线", tone: "warn" },
+    { id: "b", x: 270, y: 0, w: 230, label: "多单跌破维持保证金", sub: "批量触发清算" },
+    { id: "c", x: 270, y: 117, w: 230, label: "清算单市价卖出", sub: "吃掉买盘" },
+    { id: "d", x: 0, y: 117, w: 230, label: "价格被砸得更低", sub: "下一批多单进入清算", tone: "warn" },
+    { id: "x", x: 125, y: 234, w: 250, label: "打断：外部标记价、分批、后备接管", tone: "ghost" },
+  ]}
+  edges={[
+    { from: "a", to: "b" },
+    { from: "b", to: "c" },
+    { from: "c", to: "d" },
+    { from: "d", to: "a" },
+  ]}
+/>
+
+## 往后
+
+- 借贷协议也有清算，但对手方、触发方式和罚金都不一样：[第 22 章](../../22-lending/)会和本章对比。
+- Ethena 的 USDe 怎样用永续对冲维持 1 美元，和其他稳定币有何不同：[第 23 章](../../23-stablecoins/)。
+- 预测市场与“预测市场上的永续”：[第 25 章](../../25-prediction-markets/)。
+- 各家永续协议的图鉴：[第 27 章](../../27-protocol-atlas/)。
+
+## 自测
+
+**1.** 为什么比较永续交易所时，持仓量往往比成交量更可靠？持仓量能用 DeFiLlama 的“今天 vs 30 天前”来比较吗？
+
+<Reveal>
+
+成交量可以靠来回对敲刷出来，持仓量要真的押保证金、承担价格风险，刷起来贵得多。持仓量是某一时点的存量，比较两个时点的数值是合理的；成交量是流量，DeFiLlama 的 change_1m 字段是单日对单日，不能代表 30 天的变化（20.9 节因此用 30 天合计 total30d 比较成交量）。
+
+</Reveal>
+
+**2.** 2025–2026 年的事故表里，哪些不是智能合约漏洞？这对“链上就没有平台风险”的说法意味着什么？
+
+<Reveal>
+
+Drift（安全委员会的管理权限被接管）、Lighter（用户账户的 API 密钥泄露）、Paradex（数据库迁移出错）是密钥与运维问题，Ostium 是链下基础设施被入侵、伪造报价上链，Perpetual Protocol、BitMEX、Velocity 是商业关停。说明链上交易所同样有中心化的单点：密钥、运维、预言机和团队决策，“链上”不等于“没有平台风险”。
+
+</Reveal>
+
+**3.** 用一句话解释“清算连锁”，并说出两种打断它的设计。
+
+<Reveal>
+
+价格下跌触发清算，清算单市价卖出又把价格砸低，触发下一批清算，形成正反馈。打断它的设计：标记价参考外部交易所价格、不被单个订单簿拖着走；大仓位分批清算；由后备金库整仓接管而不是砸向订单簿；（以及交易者自己降低杠杆）。
+
+</Reveal>
+
+<Box kind="summary">
+
+截至 2026-12-21，DeFiLlama 衍生品类持仓量约 91.5 亿美元，Hyperliquid 约 52.8 亿占近六成（另有 HIP-3 的 trade[XYZ] 约 22.8 亿），其后是 Aster、Variational、Lighter，前排几乎全是订单簿；按 24 小时成交 Hyperliquid 约占 44%，2026-11 链上期货约占全部期货成交的 14.9%；过去一年半 GMX v1 停用、Drift（Velocity）关停、Perpetual Protocol v2 停运、BitMEX 关闭，事故多数出在密钥、运维和预言机而非合约本身；美国 2026-05 批准了第一个境内永续；风险清单是高杠杆、清算连锁、标记价与预言机、平台、ADL、资金费、薄市场、中心化干预和（对 LP）对赌风险。
+
+</Box>
+
+## 来源与延伸阅读
+
+- DeFiLlama，Open Interest：[defillama.com/open-interest](https://defillama.com/open-interest)
+- Castle Labs，Perp DEX rankings：[castlelabs.io/research/perp-dex-rankings](https://castlelabs.io/research/perp-dex-rankings)
+- CoinDesk Data，“Exchange Review: November 2026”：[coindesk.com/research/exchange-review-2026-november](https://www.coindesk.com/research/exchange-review-2026-november)
+- CFTC，“CFTC Approves BTCPERP Contract Submitted by KalshiEX, LLC”（2026-05-29）：[cftc.gov/PressRoom/PressReleases/9240-26](https://www.cftc.gov/PressRoom/PressReleases/9240-26)
+- The Block，DeFiLlama 下架 Aster 成交量数据（2025-10）：[theblock.co/post/373458](https://www.theblock.co/post/373458)

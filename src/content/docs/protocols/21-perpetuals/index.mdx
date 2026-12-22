@@ -5,8 +5,71 @@ sidebar:
   order: 0
 ---
 import BlockHeader from "~/components/BlockHeader.astro";
-import { Aside } from "@astrojs/starlight/components";
+import Flow from "~/components/diagram/Flow.astro";
+import Box from "~/components/Box.astro";
 
 <BlockHeader height={21} />
 
-<Aside type="note" title="写作中">本章正在编写，敬请期待。</Aside>
+你在 Hyperliquid 上开过永续，也许还用过 GMX、Jupiter Perps、dYdX、Lighter 或 Aster。第 15 章讲了 Hyperliquid 怎样把订单簿、资金费、清算搬到链上。这一章退后一步，讲**所有永续合约共通的原理**，再比较各家的不同设计。
+
+核心问题：**没有到期日的合约，怎样让价格贴住现货？** 短答案：靠资金费。永续比现货贵时多头付钱给空头，这让“买现货 + 空永续”的套利者有钱可赚，他们一进场，永续被压低、现货被抬高，价差就收拢了。围绕这个核心，还有三件事要搞懂：杠杆与强平价的数学；谁当你的对手方（订单簿上的做市商、LP 池，还是虚拟的公式）；行情跳得太快、有人穿仓时，损失由谁来扛（保险基金、ADL）。
+
+本章只讲机制，**不构成任何投资建议**，不推荐开仓、加杠杆或做 LP。
+
+## 本章地图
+
+<Flow
+  width={500} height={650}
+  caption="21.1 从现货、期货讲到永续；21.2 讲资金费为什么能把价格拉回现货（套利者的角度）；21.3 讲杠杆、保证金和强平价的通用数学。之后分两路：左边是架构（21.4 订单簿、预言机定价池、vAMM）和“LP 当对手方”的盈亏（21.6）；右边是清算、保险基金与 ADL（21.5）和基差交易（21.7）。21.8 给出 2026-12 的现状与风险清单。"
+  nodes={[
+    { id: "s1", x: 125, y: 0, w: 250, label: "21.1 从期货到永续", sub: "到期交割、基差、名义价值", tone: "accent" },
+    { id: "s2", x: 125, y: 115, w: 250, label: "21.2 资金费", sub: "套利者怎样把价格拉回", tone: "def" },
+    { id: "s3", x: 125, y: 230, w: 250, label: "21.3 杠杆与保证金", sub: "强平价、全仓与逐仓", tone: "def" },
+    { id: "s4", x: 0, y: 355, w: 230, label: "21.4 三种架构", sub: "订单簿、预言机池、vAMM" },
+    { id: "s5", x: 270, y: 355, w: 230, label: "21.5 清算与 ADL", sub: "保险基金、减仓排序" },
+    { id: "s6", x: 0, y: 470, w: 230, label: "21.6 LP 当对手方", sub: "GLP、JLP、HLP 赚谁的钱" },
+    { id: "s7", x: 270, y: 470, w: 230, label: "21.7 基差交易", sub: "delta 中性、Ethena" },
+    { id: "s8", x: 125, y: 590, w: 250, label: "21.8 现状与风险", sub: "排名、份额、风险清单", tone: "muted" },
+  ]}
+  edges={[
+    { from: "s1", to: "s2" },
+    { from: "s2", to: "s3" },
+    { from: "s3", to: "s4" },
+    { from: "s3", to: "s5" },
+    { from: "s4", to: "s6" },
+    { from: "s5", to: "s7" },
+    { from: "s6", to: "s8" },
+    { from: "s7", to: "s8" },
+  ]}
+/>
+
+## 本章各节
+
+1. [从期货到永续](01-futures-to-perps/)：现货、期货与到期收敛；BitMEX 2016 年的发明；多空、名义价值、保证金；为什么永续是加密市场成交最多的品类
+2. [资金费：把价格拉回现货的那只手](02-funding/)：谁付钱给谁；套利者“现货多 + 永续空”怎样把溢价压下去；通用公式与钳制；Binance 与 Hyperliquid 对比；资金费为什么大多为正（本书抽样 2019–2026）
+3. [杠杆与保证金的通用数学](03-leverage-margin/)：杠杆、初始与维持保证金；强平价的多空两式；“10 倍跌 10% 爆仓”为什么不对；全仓与逐仓；币本位合约
+4. [链上永续的三种架构](04-architectures/)：订单簿（Hyperliquid、dYdX、Lighter）、预言机定价池（GMX、Jupiter）、vAMM（Perpetual Protocol）与混合设计；对比表（含组件 **三种架构对比**）
+5. [清算、保险基金与 ADL](05-liquidation-adl/)：清算引擎与罚金；保险基金与社会化损失；ADL 的排序与成交价；各家对比；预言机操纵与价格冲击费、OI 上限（含组件 **清算瀑布与 ADL 排序**）
+6. [LP 当对手方：赚谁的钱，亏在哪里](06-lp-counterparty/)：GLP、GM、JLP、HLP 的收入来源；“交易者整体亏钱”的证据与口径；LP 的风险；和第 20 章 AMM LP 的对比
+7. [基差交易与资金费套利](07-basis-trade/)：delta 中性的数学；收益与五种风险；Ethena USDe 的机制与规模（含组件 **资金费套利模拟**）
+8. [现状与风险：2026-12 的链上永续](08-landscape-risks/)：持仓量与成交量排名；链上与 CEX 的份额；2025–2026 的关停与事故；监管一句话；风险清单
+
+<Box kind="intuition" title="这一章和前后章节的关系">
+
+Hyperliquid 的具体实现在[第 15 章](../../chains/15-hyperliquid/)：三种价格与每小时资金费在 [15.4 节](../../chains/15-hyperliquid/04-funding/)，强平价、三道防线和 2025-10-10 的 ADL 在 [15.5 节](../../chains/15-hyperliquid/05-liquidation/)，HLP 在 [15.6 节](../../chains/15-hyperliquid/06-hlp-vaults/)。本章引用这些结论，不再重讲，数字口径与第 15 章一致。预言机与 Mango 式操纵在 [17.5](../../chains/17-bridges-oracles/05-oracles/)、[17.6 节](../../chains/17-bridges-oracles/06-oracle-manipulation/)；x·y = k、LP 与无常损失在[第 20 章](../20-dex/)；协议怎样分收入在 [18.6 节](../18-chains-and-protocols/06-revenue/)。
+
+往后：借贷协议的清算与本章的对比在[第 22 章](../22-lending/)；Ethena 用永续对冲做稳定币的细节在[第 23 章](../23-stablecoins/)；预测市场在[第 25 章](../25-prediction-markets/)；各家永续协议的图鉴在[第 27 章](../27-protocol-atlas/)；永续协议被盗与操纵的复盘在[第 29 章](../29-security-lessons/)。
+
+</Box>
+
+<Box kind="asof" date="2026-12" source="见各节时效框与来源">
+
+本章的资金费统计、持仓量来自本书 2026-12-21/22 从 Binance、Hyperliquid、DeFiLlama 公开接口读取的数据（方法与样本数写在各节）；成交量与份额取自 CoinDesk Data、Castle Labs；协议机制取自各家官方文档；其余事实来自主流媒体，单一来源的标注“据报道”。价格快照沿用 2026-12-21 UTC 中午：BTC 约 45,100 美元、ETH 约 1,500 美元。所有例子里的仓位、池子和参数都是虚构的。
+
+</Box>
+
+## 前置知识
+
+- [第 15 章](../../chains/15-hyperliquid/)：Hyperliquid 的订单簿、资金费、清算与 HLP。
+- [第 20.2 节](../20-dex/02-constant-product/)：x·y = k 怎样定价。
+- [第 17.6 节](../../chains/17-bridges-oracles/06-oracle-manipulation/)：预言机操纵。
