@@ -60,7 +60,7 @@ export const CHAINS: Chain[] = [
   {
     id: "eth", name: "以太坊",
     values: {
-      finality: C(768, "chainspect", "2 个 epoch，约 12.8 分钟（第 11 章）"),
+      finality: C(768, "chainspect", "最短值：2 个 epoch，约 12.8 分钟；一笔交易实际约 13–19 分钟，平均约 16 分钟（11.3 节）"),
       validators: C(616000, "ch11", "活跃验证者数（每个是一个签名密钥），不是运营者数；一家机构可以跑成千上万个", "约 61.6 万"),
       nakamoto: C(6, "chainspect", "按质押实体合并（如 Lido 等）"),
       tps: C(22.1, "chainspect"),

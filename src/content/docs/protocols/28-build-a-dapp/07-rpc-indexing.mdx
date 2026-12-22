@@ -1,0 +1,214 @@
+---
+title: 28.7　RPC 与索引：从链上读数据
+description: RPC 节点是链的问讯处：用一问一答的 JSON 格式读余额、试跑合约、查事件、转发交易。公共节点有限流，也可能落后。想知道“某人的全部历史”，要靠索引器把事件整理成数据库。新区块可能被重组撤销，所以显示要分“已打包”和“已最终确认”。用二十行 Python 读链，用几行代码从事件重建存钱罐的账本。
+sidebar:
+  label: 28.7　RPC 与索引
+  order: 7
+---
+import Box from "~/components/Box.astro";
+import Reveal from "~/components/Reveal.astro";
+import Flow from "~/components/diagram/Flow.astro";
+
+## RPC：链的问讯处
+
+链的数据存在成千上万台节点里。网页和钱包自己不是节点，要读数据就去问一台节点。问答的格式叫 **JSON-RPC**：你发一小段文字“方法名加参数”，它回一段结果。
+
+常用的就这几个（以太坊）：
+
+| 方法 | 问什么 | 花钱吗 |
+|---|---|---|
+| `eth_blockNumber` | 现在到第几个区块了 | 否 |
+| `eth_getBalance` | 某地址有多少 ETH | 否 |
+| `eth_call` | 假装调用一次合约，把结果给我 | 否 |
+| `eth_getLogs` | 某合约在这些区块里发过哪些事件 | 否 |
+| `eth_getTransactionReceipt` | 某笔交易的回执 | 否 |
+| `eth_sendRawTransaction` | 请转发这笔**已经签好**的交易 | 转发免费，上链要手续费 |
+
+`eth_call` 最值得记住：节点在**自己电脑上**试跑合约，跑完就扔，不广播、不改变任何东西。读余额、报价、交易前的模拟，全靠它。
+
+## 用 Python 问一次
+
+不用安装任何库。把 `RPC` 换成一个公共节点的网址（可以在 [chainlist.org](https://chainlist.org/) 找到）就能运行：
+
+```python
+import json, urllib.request
+
+RPC = "RPC 网址"
+
+def call(method, *params):
+    # 一问：方法名 + 参数，打包成 JSON
+    body = {"jsonrpc": "2.0", "id": 1,
+            "method": method, "params": params}
+    req = urllib.request.Request(
+        RPC, json.dumps(body).encode(),
+        {"Content-Type": "application/json",
+         "User-Agent": "example"})
+    # 一答：取出 result
+    with urllib.request.urlopen(req) as r:
+        return json.load(r)["result"]
+
+# 最新的区块，和已经最终确认的区块
+latest = call("eth_getBlockByNumber", "latest", False)
+final = call("eth_getBlockByNumber", "finalized", False)
+
+# 数字都是十六进制文字，要转换
+n = int(latest["number"], 16)
+f = int(final["number"], 16)
+fee = int(latest["baseFeePerGas"], 16) / 1e9
+
+print("最新区块", n)
+print("已最终确认到", f, "，差", n - f, "块")
+print("base fee", round(fee, 3), "gwei")
+```
+
+本书 2026-12-22 对以太坊主网运行，得到：最新和最终确认相差 77 个区块，约 15 分钟（正常在 64 到 96 块之间来回变）；base fee 约 0.4 gwei。这段代码只读，不需要钱包，也不需要任何密钥。
+
+## 节点从哪来
+
+| 选择 | 好处 | 坏处 |
+|---|---|---|
+| 公共节点 | 免费、不用注册 | 限流；常不提供久远的历史；可能突然关掉 |
+| 付费服务商 | 稳定、快、有历史数据 | 要付钱；它知道你的 IP 和查询的地址 |
+| 自己跑节点 | 不用相信任何人 | 要一台机器、大硬盘和人来照看 |
+
+两个实际的坑：
+
+- **访问密钥不要写进网页。** 网页的代码谁都能看到，密钥会被人拿去用，账单算你的。正确做法是放在自己的后端转发，或者在服务商那里限制只允许你的域名使用。
+- **节点会落后。** 服务商背后常有很多台机器，两次提问可能碰到不同的机器，第二次的答案反而更旧。所以 [28.6 节](../06-frontend-wallet/)的代码在读余额时，指明了区块号。
+
+## 为什么还需要索引器
+
+合约只记**现在**的状态。想知道“Alice 过去一年的每次存取”“今天一共存了多少”，合约答不上来，RPC 也没有这种问法。
+
+答案藏在事件里：每次存取都发过一条。于是有人写程序，从第一个区块开始把事件一条条读下来，存进普通的数据库，再供网页查询。这就是**索引器**。
+
+<Flow
+  width={500} height={430}
+  caption="索引器的工作。它从 RPC 逐块读取合约的事件，写进自己的数据库，前端再来查。右边的虚线是最容易漏掉的一步：链重组时，要把作废区块里的记录撤掉。"
+  nodes={[
+    { id: "c", x: 0, y: 0, w: 230, label: "合约发出事件", sub: "Deposited、Withdrawn", tone: "def" },
+    { id: "r", x: 0, y: 120, w: 230, label: "RPC 节点", sub: "eth_getLogs" },
+    { id: "i", x: 0, y: 240, w: 230, label: "索引程序", sub: "逐块读，算余额", tone: "accent" },
+    { id: "d", x: 0, y: 360, w: 230, h: 64, label: "数据库", sub: "谁、何时、多少" },
+    { id: "f", x: 310, y: 360, w: 190, h: 64, label: "前端", sub: "“你的历史记录”" },
+    { id: "x", x: 310, y: 240, w: 190, label: "区块被重组", sub: "撤销这些记录", tone: "warn" },
+  ]}
+  edges={[
+    { from: "c", to: "r" },
+    { from: "r", to: "i", label: "一条条读" },
+    { from: "i", to: "d" },
+    { from: "d", to: "f", label: "查询" },
+    { from: "x", to: "i", dashed: true },
+  ]}
+/>
+
+核心只有几行。接着 28.6 节的 `reader` 和 `jar`：
+
+```js
+// 取出从部署到“已最终确认”的全部事件
+const logs = await reader.getContractEvents({
+  ...jar,
+  fromBlock: 部署时的区块号,
+  toBlock: "finalized",
+});
+
+// 从零开始，一条条加减
+const book = new Map();
+for (const { eventName, args } of logs) {
+  const d = eventName === "Deposited"
+    ? args.amount   // 存入：加
+    : -args.amount; // 取回：减
+  book.set(args.who, (book.get(args.who) ?? 0n) + d);
+}
+// book 应当和合约里的 balanceOf 一模一样
+```
+
+两个小符号：`0n` 是“大整数 0”，合约里的金额太大，普通数字装不准，所以用带 `n` 的整数；`?? 0n` 是“如果还没有记录，就当作 0”，相当于 Python 的 `book.get(who, 0)`。
+
+最后一句是一条很好的检查：**事件加加减减的结果，必须等于合约里的状态。** 对不上，不是索引漏了，就是合约忘了发事件。（真实项目要分段去取，一次问太多区块会被节点拒绝。）
+
+不想自己写，有现成的：
+
+| 方案 | 是什么 | 适合 |
+|---|---|---|
+| 自己写加数据库 | 完全自己控制 | 简单的合约、有人维护 |
+| The Graph | 写一份“子图”说明要收集哪些事件，由索引网络运行 | 不想管服务器的 dApp |
+| 服务商的现成接口 | 直接问“这个地址有哪些代币” | 钱包、常见查询 |
+| Dune | 别人已经索引好，你用 SQL 查 | 做分析、做图表，不适合给网页实时供数 |
+
+## 基础设施公司各管哪一段
+
+[18.7 节](../../18-chains-and-protocols/07-protocol-map/)的地图里有几个“不锁钱，但每笔交易都离不开”的名字，现在能对号入座了：
+
+| 名字 | 是哪一块 | 干什么 |
+|---|---|---|
+| Alchemy | RPC 加现成接口 | 给开发者租节点，多条链 |
+| Infura | RPC | 同上；MetaMask 默认用它连接网络，也可以换 |
+| The Graph | 索引器 | 去中心化的索引网络 |
+| MetaMask | 钱包 | 以太坊系最常见的钱包之一 |
+| Phantom | 钱包 | 从 Solana 起家，现在也支持以太坊、Base、比特币等 |
+
+它们一旦出故障，许多 dApp 会同时“打不开”，但链本身照常出块。
+
+## 刚打包的，还可能被撤回
+
+新区块偶尔会被另一条分支取代，这叫**重组**（[8.6 节](../../../foundations/08-bitcoin-blocks-mining/06-longest-chain/)）。被挤掉的交易通常会重新排队再进块，但有可能不再成功，或者顺序变了。
+
+所以“成功”要分层次：
+
+| 状态 | 以太坊大约多久 | 界面怎么写 | 可以据此做什么 |
+|---|---|---|---|
+| 已广播 | 几秒 | “等待打包” | 什么都别做 |
+| 已打包 | 12 秒左右 | “已打包” | 更新显示 |
+| 已最终确认 | 约 13–19 分钟，平均约 16 分钟（[11.3 节](../../../chains/11-ethereum-pos/03-gasper/)） | “完成” | 发货、放行跨链、记账 |
+
+不同的链时间差很多：Solana 在一秒以内（[14.5 节](../../../chains/14-solana/05-consensus/)），L2 则有“排序器说好了”和“主网确认了”两层（[13.6 节](../../../chains/13-scaling-l2/06-sequencer-stages/)）。
+
+**乐观更新**：为了显得快，有的网页在你点完确认后立刻改数字，不等上链。可以这样做，但要满足两条：标明“处理中”；失败或重组时，能改回来。
+
+<Box kind="asof" date="2026-12-22" source="本书用以太坊公共 RPC 实测（只读）；MetaMask 帮助中心（默认 RPC 为 Infura）；Phantom 帮助中心（支持的网络）；The Graph 文档">
+
+- 公共节点对历史的限制是真的：本书向一个公共节点查询 20 万个区块之前的事件，被要求提供付费凭证；查最近 3 个区块则正常返回。
+- 从事件重建账本的代码，本书在本地虚拟机上跑过，结果和合约里的 balanceOf 一致。
+- Phantom 支持的网络 2026 年增减过几次，以官方帮助页为准。
+
+</Box>
+
+## 自测
+
+**1.** 你刚存完钱，页面显示“成功”，刷新后余额却是旧的，再刷新又对了。最可能是什么原因？
+
+<Reveal>
+
+网站背后有好几台节点，进度不一。第一次读到的是还没跟上的那台，第二次读到的是跟上的。钱没有问题。正确的做法是读余额时指明“至少是回执里的那个区块”，或者比较区块号，发现变旧就重读。
+
+</Reveal>
+
+**2.** 索引器崩溃了三个小时，恢复后从最新区块继续读。会有什么后果？应该怎么做？
+
+<Reveal>
+
+中间三小时的事件全部漏掉，历史缺一段，用事件算出来的余额也会错，而且不会自己变好。正确做法是把“读到第几个区块”存下来，恢复后从那里继续；再定期拿结果和合约的状态核对。
+
+</Reveal>
+
+**3.** 一家网店收 USDC，看到交易“已打包”就立刻寄出一台电脑。风险在哪？
+
+<Reveal>
+
+刚打包的区块还可能被重组，付款可能消失或失败，而电脑已经寄出。金额大时应等到最终确认（以太坊约 13–19 分钟，平均约 16 分钟）。卖一杯咖啡，等一两个区块就够了：损失小，被攻击的动机也小。
+
+</Reveal>
+
+<Box kind="summary">
+
+RPC 节点用一问一答的格式让网页读链和转发交易，`eth_call` 可以免费试跑合约；节点会限流、会落后，访问密钥不能写进网页；合约只记现在，历史要靠索引器从事件整理，事件加减的结果应当等于合约状态，重组时还要能撤销；界面要区分“已打包”和“已最终确认”，大事等后者。
+
+</Box>
+
+## 来源与延伸阅读
+
+- ethereum.org，“JSON-RPC API”（全部方法与参数）：[ethereum.org/en/developers/docs/apis/json-rpc/](https://ethereum.org/en/developers/docs/apis/json-rpc/)
+- The Graph 文档，子图入门：[thegraph.com/docs](https://thegraph.com/docs/en/subgraphs/quick-start/)；Dune 文档：[dune.com/docs](https://dune.com/docs)
+- MetaMask 帮助中心，“How does MetaMask connect to a blockchain network?”：[support.metamask.io](https://support.metamask.io/more-web3/learn/how-does-metamask-connect-to-a-blockchain-network/)；Phantom 支持的网络：[help.phantom.com](https://help.phantom.com/hc/en-us/articles/41372840389651)
+- ethereum.org，“Nodes as a service”：[ethereum.org/en/developers/docs/nodes-and-clients/nodes-as-a-service/](https://ethereum.org/en/developers/docs/nodes-and-clients/nodes-as-a-service/)

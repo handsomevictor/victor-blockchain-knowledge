@@ -41,7 +41,7 @@ import Flow from "~/components/diagram/Flow.astro";
 
 <Flow
   width={460} height={820}
-  caption="一笔交易的一生。第 3–5 步可能只要几秒；被打包后（约 12 秒一个区块）就有了回执；再过约两个“纪元”（64 个时隙，约 13 分钟）区块被最终确认，就再也不会被改写（第 11 章）。"
+  caption="一笔交易的一生。第 3–5 步可能只要几秒；被打包后（约 12 秒一个区块）就有了回执；再过两到三个“纪元”（约 13–19 分钟，平均约 16 分钟）区块被最终确认，就再也不会被改写（第 11 章）。"
   nodes={[
     { id: "a", x: 110, y: 0, w: 240, label: "① 钱包组装交易", sub: "nonce、费用、gas limit、data", tone: "accent" },
     { id: "b", x: 110, y: 110, w: 240, label: "② 私钥签名", sub: "第 6 章" },
@@ -50,7 +50,7 @@ import Flow from "~/components/diagram/Flow.astro";
     { id: "e", x: 110, y: 440, w: 240, label: "⑤ 被打包进区块", sub: "出块者按小费等挑选（第 12 章）" },
     { id: "f", x: 110, y: 550, w: 240, label: "⑥ 全网节点用 EVM 执行", sub: "更新世界状态", tone: "def" },
     { id: "g", x: 110, y: 660, w: 240, label: "⑦ 回执与日志", sub: "成功/失败、用掉的 gas、事件", tone: "def" },
-    { id: "h", x: 110, y: 764, w: 240, label: "⑧ 最终确认", sub: "约 13 分钟后不可逆", tone: "accent" },
+    { id: "h", x: 110, y: 764, w: 240, label: "⑧ 最终确认", sub: "约 13–19 分钟后不可逆", tone: "accent" },
   ]}
   edges={[
     { from: "a", to: "b" }, { from: "b", to: "c" }, { from: "c", to: "d" }, { from: "d", to: "e" },
@@ -190,7 +190,7 @@ $50{,}000 \times 2\ \text{gwei} = 100{,}000\ \text{gwei} = 0.0001\ \text{ETH}$�
 
 <Box kind="summary">
 
-一笔交易的一生：钱包组装（nonce、费用、gas limit、data）→ 签名 → 交给 RPC 节点 → 内存池 → 被打包 → 全网用 EVM 执行 → 回执（成功/失败、gas、日志）→ 约 13 分钟后最终确认；合约调用合约是原子的，msg.sender 是直接调用者；失败也会上链、扣 gas、nonce 加一；截至 2026-12 有 0–4 五种交易类型；节点由执行客户端（算）和共识客户端（定）组成。
+一笔交易的一生：钱包组装（nonce、费用、gas limit、data）→ 签名 → 交给 RPC 节点 → 内存池 → 被打包 → 全网用 EVM 执行 → 回执（成功/失败、gas、日志）→ 约 13–19 分钟后最终确认（平均约 16 分钟，见 11.3 节）；合约调用合约是原子的，msg.sender 是直接调用者；失败也会上链、扣 gas、nonce 加一；截至 2026-12 有 0–4 五种交易类型；节点由执行客户端（算）和共识客户端（定）组成。
 
 </Box>
 

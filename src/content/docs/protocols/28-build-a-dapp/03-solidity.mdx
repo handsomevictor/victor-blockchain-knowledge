@@ -1,0 +1,232 @@
+---
+title: 28.3　用 Solidity 写合约
+description: 把共享存钱罐写成四十行 Solidity：状态变量是永久的账本，映射是“地址 → 数字”的表，事件是写给链下看的日志，自定义错误说明为什么拒绝。逐段用白话解释。取回函数的顺序必须是检查、记账、转账；把后两步对调，收款方的合约就能在账还没改时再次进来取钱，这叫重入。组件可以切换三个版本，亲眼看不变量怎样被破坏。
+sidebar:
+  label: 28.3　Solidity 合约
+  order: 3
+---
+import Box from "~/components/Box.astro";
+import Reveal from "~/components/Reveal.astro";
+import Flow from "~/components/diagram/Flow.astro";
+import Widget from "~/components/Widget.astro";
+import JarSandbox from "~/widgets/jarsim/JarSandbox.svelte";
+
+## 完整的合约
+
+[Solidity](../../../chains/10-ethereum/03-evm/) 是写以太坊合约最常用的语言。下面就是整个存钱罐，去掉空行和注释只有 29 行。先扫一眼，不用看懂，后面逐段讲。
+
+```solidity
+// SPDX-License-Identifier: MIT
+pragma solidity 0.9.0;
+
+contract Jar {
+  // 状态变量：永久存在链上
+  mapping(address => uint256) public balanceOf;
+  uint256 public total;
+
+  // 事件：写给链下看的日志
+  event Deposited(address indexed who, uint256 amount);
+  event Withdrawn(address indexed who, uint256 amount);
+
+  // 自定义错误：失败时说明原因
+  error ZeroAmount();
+  error NotEnough(uint256 have, uint256 want);
+  error SendFailed();
+
+  // 存入：随交易附带的 ETH 就是存款
+  function deposit() external payable {
+    if (msg.value == 0) revert ZeroAmount();
+    balanceOf[msg.sender] += msg.value;
+    total += msg.value;
+    emit Deposited(msg.sender, msg.value);
+  }
+
+  // 取回：只能取自己名下的
+  function withdraw(uint256 amount) external {
+    // ① 检查
+    if (amount == 0) revert ZeroAmount();
+    uint256 have = balanceOf[msg.sender];
+    if (amount > have) {
+      revert NotEnough(have, amount);
+    }
+    // ② 记账
+    balanceOf[msg.sender] = have - amount;
+    total -= amount;
+    emit Withdrawn(msg.sender, amount);
+    // ③ 转账
+    (bool ok, ) =
+      msg.sender.call{value: amount}("");
+    if (!ok) revert SendFailed();
+  }
+}
+```
+
+## 逐段看
+
+### 开头两行
+
+第一行是开源许可声明。第二行说“请用 0.9.0 版编译器”。写死版本，是为了让别人拿同样的源码、同样的编译器，编译出一模一样的字节码。
+
+`contract Jar { … }` 就是“一份合约，名叫 Jar”。如果你写过 Python，可以当成一个 `class`：花括号里是它的数据和函数。不同的是，部署之后它只有一个实例，永远活在链上。
+
+### 状态变量：本子
+
+- `mapping(address => uint256) public balanceOf`：一张表，左边是地址，右边是数字。像 Python 的字典，但没写过的键默认是 0，也列不出“有哪些键”。
+- `uint256`：0 到 2²⁵⁶ − 1 的整数。金额单位是 **wei**，1 ETH = 10¹⁸ wei。合约里没有小数。算出负数或超过上限时，Solidity 会自动回滚。
+- `public`：让编译器自动送一个同名的查询函数。**它不代表“谁都能改”，也没有“私密”的反面**：哪怕写成 `private`，链上的数据任何人都读得到。
+
+### 事件：给链下看的小票
+
+`emit Deposited(…)` 往交易回执里写一条日志。合约自己读不到，但索引器和网页靠它知道发生了什么（28.7 节）。`indexed` 的意思是“这一项要能搜索”，这样就能只查某个人的记录。
+
+### 自定义错误：说清楚为什么拒绝
+
+`revert NotEnough(have, amount)` 表示：立刻停下，撤销这笔交易做过的一切改动，并告诉外面“你有多少、你要多少”。前端可以把它翻译成“你名下只有 1.5 ETH”。
+
+老代码里常见的是 `require(条件, "文字")`，意思一样：条件不成立就回滚。自定义错误更省 gas，还能带上数字。
+
+### 存入
+
+`payable` 表示这个函数可以收 ETH；没写它的函数，附带 ETH 就会被拒绝。
+
+两个自动就有的变量：`msg.sender` 是调用者的地址，`msg.value` 是这次附带的 ETH。**它们由 EVM 填，调用者没法冒充。** ETH 在函数开始运行时就已经到账了，所以函数里只需要记账。
+
+如果有人不调用 `deposit()`，直接往合约地址转 ETH 呢？合约没写“接收普通转账”的函数，这笔交易会回滚，钱退回。
+
+### 取回：三步，顺序不能换
+
+1. **检查**（checks）：金额是不是 0？够不够？
+2. **记账**（effects）：先把名下的数字减掉。
+3. **转账**（interactions）：最后才把 ETH 付出去。
+
+最后两行的 `msg.sender.call{value: amount}("")` 是“给调用者付这么多 ETH”。它可能失败（例如对方合约拒收），失败时返回 `false`，所以要检查 `ok`，失败就整笔回滚。
+
+英文资料把这个顺序叫 **checks-effects-interactions**，简称 CEI。为什么记账一定要在转账前面？这是下面的主题。
+
+## 重入：在账改好之前，又进来一次
+
+关键的事实：**给一个合约付 ETH，会运行那个合约的代码。** 收款的不一定是人，也可能是一段程序；收到钱的那一刻，它有机会做事，包括再次调用你。
+
+假如写成先转账、后记账：
+
+```solidity
+// 错误示范：顺序反了
+(bool ok, ) =
+  msg.sender.call{value: amount}("");
+if (!ok) revert SendFailed();
+// 对方在上一行里就能再次进来，
+// 而这时账还没改
+balanceOf[msg.sender] = have - amount;
+total -= amount;
+emit Withdrawn(msg.sender, amount);
+```
+
+<Flow
+  width={500} height={420}
+  caption="顺序写反时的重入。攻击者名下只有 1 ETH。合约先付钱，攻击者的合约在收到钱的瞬间再次调用取回；此时账上还写着 1，检查又通过，再付一次……直到罐子空了，才轮到第一次记账。"
+  nodes={[
+    { id: "a", x: 0, y: 0, w: 205, label: "第 1 次取 1 ETH", sub: "检查：名下 1，通过", tone: "accent" },
+    { id: "b", x: 295, y: 0, w: 205, label: "先付 1 ETH", sub: "账还没改，仍写着 1", tone: "warn" },
+    { id: "c", x: 295, y: 120, w: 205, label: "攻击者的合约收到钱", sub: "它的代码开始运行" },
+    { id: "d", x: 0, y: 120, w: 205, label: "第 2 次取 1 ETH", sub: "检查：名下还是 1，通过", tone: "accent" },
+    { id: "e", x: 0, y: 240, w: 205, label: "再付 1 ETH", sub: "……重复，直到取空", tone: "warn" },
+    { id: "f", x: 0, y: 360, w: 500, h: 56, label: "最后才记账：名下改成 0", sub: "为时已晚，别人的存款已经付出去了" },
+  ]}
+  edges={[
+    { from: "a", to: "b" },
+    { from: "b", to: "c" },
+    { from: "c", to: "d", label: "又调用" },
+    { from: "d", to: "e" },
+    { from: "e", to: "f" },
+  ]}
+/>
+
+<Box kind="definition" title="重入（reentrancy）">
+
+一个函数还没执行完，就被外部合约再次调用进来。如果这时数据处在“改了一半”的状态，第二次调用就会依据错误的数据做事。
+
+</Box>
+
+类比：柜员先把现金递给你，再去改你的存折。你接过现金，在他低头写字之前说“再取一次”，他翻开存折，上面还是原来的数。
+
+三道防线，通常一起用：
+
+- **顺序对**：先记账后转账。再次进来时，账上已经是新数字，检查自然过不去。
+- **加锁**：函数开始时锁上，结束时打开，中途再进来就拒绝。常用 OpenZeppelin 库里现成的重入锁。
+- **跨函数也要想到**：攻击者可以从 `withdraw` 里进来，去调用另一个函数。锁要覆盖所有会动账的函数。
+
+## 动手：三个版本的罐子
+
+<Widget title="合约沙盘" desc="左边是合约存储里的数字，右边实时检查两条不变量，下面是执行过程和事件。先随便存取几次，再点“摆好演示”，在三个版本里各做一次重入取回。">
+  <JarSandbox client:visible />
+</Widget>
+
+可以试试：
+
+1. 正文版本：让 Alice 取比自己名下更多的钱。看错误信息，再看所有数字有没有变。
+2. 切到“有漏洞”，点“摆好演示：5 / 4 / 1”，再点“攻击者重入取回”。攻击者名下 1 ETH，拿走 10 ETH。注意 total 变成 0，可 Alice 和 Bob 名下还写着 5 和 4：**两条不变量同时亮红**。
+3. 接着让 Alice 取 1 ETH：账上有，罐子里没有，付不出来。
+4. 切回“正文版本”，重复第 2 步。看执行过程里，第 2 层在哪一步被拦下。
+5. 点“陌生人强塞 0.5”。钱多了，哪条不变量都没坏。
+
+## 每个动作要多少 gas
+
+这些是把上面的合约编译后，在本地的以太坊虚拟机里实际执行得到的：
+
+| 操作 | gas | 为什么 |
+|---|---|---|
+| 罐子的第一笔存入 | 67,159 | 两个存储格子从 0 变成非 0，最贵 |
+| 另一个人第一次存 | 50,059 | 只有他名下那格从 0 变成非 0 |
+| 同一个人再存 | 32,959 | 只是改数字 |
+| 取一部分 | 40,220 | 改两格，再加一次转账 |
+| 取超过名下的 | 23,787 | 失败，但走到检查那一步的钱照付 |
+
+（每笔都含 21,000 的基础费，见 [10.4 节](../../../chains/10-ethereum/04-gas/)。Glamsterdam 升级后新占存储会更贵。）
+
+<Box kind="asof" date="2026-12-22" source="Solidity 0.9.0 发布说明（2026-12-08）；本书用官方 npm 包 solc 0.9.0 编译，用 @ethereumjs/vm 10.2.0（Osaka 规则）在本地执行">
+
+- 编译器：solc 0.9.0，打开优化器（runs = 200）。把 `pragma` 改成 0.8.39 同样能编译。0.9.0 刚发布两周，很多项目仍在用 0.8 系列。
+- 验证过：存、取、取光、金额为 0、超额、直接转账、gas 不足、硬塞 ETH、三个版本的重入，结果都和正文一致。
+- 沙盘组件是用 TypeScript 重写的模型。本书让它和真正编译出来的三份合约跑同样的随机操作序列（三轮、共约 3,000 步），逐步比对各人余额、total、合约里的 ETH、钱包余额、错误名和事件，全部一致。
+- 这份代码**没有经过审计**，只用于学习。
+
+</Box>
+
+## 自测
+
+**1.** `balanceOf` 写成 `private` 的话，别人还能知道 Alice 存了多少吗？
+
+<Reveal>
+
+能。`private` 只表示别的**合约**不能直接用这个变量，编译器也不再送查询函数。但链上的存储和每一笔交易都是公开的，任何人都能读出来，或者把 Deposited、Withdrawn 事件加加减减算出来。链上没有“私密数据”，除非先加密再放上去。
+
+</Reveal>
+
+**2.** 有漏洞的版本里，攻击者名下 1 ETH，罐子里一共 10 ETH，每次取 1 ETH。如果他名下是 3 ETH、每次取 3 ETH，罐子里一共 10 ETH，最多能拿走多少？
+
+<Reveal>
+
+付第 1、2、3 次之后，罐子里剩 $10 - 9 = 1$ ETH，不够再付 3，停下。所以拿走 9 ETH，其中 6 ETH 是别人的。沙盘里可以用小一点的数验证：先“摆好演示”，让攻击者再存 1 ETH（名下变成 2，罐子里共 11），每次取 2 ETH，付 5 次后只剩 1 ETH，拿走 10 ETH，其中 8 ETH 是别人的。
+
+</Reveal>
+
+**3.** 正文版本先记账后转账。如果转账失败了（对方拒收），账不是已经减掉了吗？钱会不会凭空消失？
+
+<Reveal>
+
+不会。`ok` 是 `false` 时执行 `revert SendFailed()`，整笔交易撤销，减掉的账也恢复原样，事件也不会留下。交易的原子性保证了“钱”和“账”要么都改，要么都不改。唯一的损失是手续费。
+
+</Reveal>
+
+<Box kind="summary">
+
+一份合约 = 状态变量（永久的账本）+ 函数（规则）+ 事件（给链下的小票）+ 错误（为什么拒绝）；`msg.sender` 和 `msg.value` 由 EVM 填，不能冒充；付 ETH 会运行收款合约的代码，所以取款必须按“检查 → 记账 → 转账”的顺序写，反过来就会被重入：名下 1 ETH 能取空整个罐子；防护是顺序正确，再加一把重入锁；真实的重入大案见第 29 章。
+
+</Box>
+
+## 来源与延伸阅读
+
+- Solidity 文档，“Security Considerations”（重入、检查-记账-交互顺序）：[docs.soliditylang.org](https://docs.soliditylang.org/en/latest/security-considerations.html)
+- Solidity 0.9.0 发布页与变更清单（2026-12-08）：[github.com/argotorg/solidity](https://github.com/argotorg/solidity/releases/tag/v0.9.0)
+- OpenZeppelin Contracts，重入锁源码（注释说明 6.0 版将改用临时存储版本）：[github.com/OpenZeppelin](https://github.com/OpenZeppelin/openzeppelin-contracts/blob/master/contracts/utils/ReentrancyGuard.sol)
+- 重入的历史案例 The DAO：[10.7 节](../../../chains/10-ethereum/07-upgrades/)、[第 29 章](../../29-security-lessons/)

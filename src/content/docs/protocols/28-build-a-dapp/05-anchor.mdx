@@ -1,0 +1,322 @@
+---
+title: 28.5　用 Solana Anchor 再写一遍
+description: 同一个共享存钱罐，用 Rust 和 Anchor 框架写成 Solana 程序。最大的不同是程序不带数据：罐子的合计放在一个账户里，每个人的份额各放一个账户，地址都由程序推算出来（PDA）。调用时要把用到的账户全部列出来，由 Anchor 的约束逐个检查。逐项对照 Solidity，并计算两个账户的免租押金。
+sidebar:
+  label: 28.5　Solana Anchor
+  order: 5
+---
+import Box from "~/components/Box.astro";
+import Reveal from "~/components/Reveal.astro";
+import Flow from "~/components/diagram/Flow.astro";
+
+规则和 [28.2 节](../02-shared-jar/)一字不差，换一条链重写。看完你会发现：**规则部分几乎一样，不同的是“数据放哪、谁来检查”。**
+
+## 先摆好账户
+
+Solana 的程序只有代码，不带数据，数据要放在别的账户里（[14.2 节](../../../chains/14-solana/02-accounts/)）。所以动手前先决定：需要哪几个账户？
+
+<Flow
+  width={500} height={300}
+  caption="同一个罐子在 Solana 上的样子。程序账户只有代码。罐子账户存 total，也装着大家的 SOL。每个存款人各有一个“成员账户”，记自己名下的数字。三个账户的地址都由程序推算出来（PDA），所有者都是这个程序。"
+  nodes={[
+    { id: "p", x: 135, y: 0, w: 230, h: 64, label: "jar 程序", sub: "只有代码", tone: "accent" },
+    { id: "j", x: 0, y: 200, w: 155, h: 80, label: "罐子账户", sub: "total ＋ 所有的 SOL", tone: "def" },
+    { id: "a", x: 172, y: 200, w: 155, h: 80, label: "Alice 的\n成员账户", sub: "名下多少", tone: "def" },
+    { id: "b", x: 345, y: 200, w: 155, h: 80, label: "Bob 的\n成员账户", sub: "名下多少", tone: "def" },
+  ]}
+  edges={[
+    { from: "p", to: "j" },
+    { from: "p", to: "a", label: "都归程序所有" },
+    { from: "p", to: "b" },
+  ]}
+/>
+
+以太坊把所有人的数字放在一张 `mapping` 里；Solana 把这张表**拆开，一人一个账户**。为什么？
+
+1. **能并行**：Alice 和 Bob 改的是不同的账户，验证者可以同时处理（[14.3 节](../../../chains/14-solana/03-sealevel/)）。（我们的罐子账户大家都要改，还是要排队；这是为了简单付出的代价。）
+2. **押金分得清**：谁的数据，谁付存放的押金。
+
+地址怎么定？用 **PDA**：拿固定的原料去算。罐子的原料是 `"jar"`，成员账户的原料是 `"member"` 加上用户的地址。谁都能算出来，但没有人有它的私钥。
+
+## 第一部分：三个指令
+
+[Anchor](https://www.anchor-lang.com/docs) 是 Solana 上最常用的开发框架，语言是 Rust。它替你做掉大量重复的检查。
+
+```rust
+use anchor_lang::prelude::*;
+use anchor_lang::system_program::{
+  transfer, Transfer,
+};
+
+// 程序自己的地址
+declare_id!("程序地址");
+
+#[program]
+pub mod jar {
+  use super::*;
+
+  // 建罐子：整个程序只需做一次
+  pub fn init_jar(_ctx: Context<InitJar>) -> Result<()> {
+    Ok(())
+  }
+
+  // 存入
+  pub fn deposit(
+    ctx: Context<Deposit>,
+    amount: u64,
+  ) -> Result<()> {
+    require!(amount > 0, JarError::ZeroAmount);
+    // 请系统程序把用户的 SOL 转进罐子
+    transfer(
+      CpiContext::new(
+        System::id(),
+        Transfer {
+          from: ctx.accounts.user.to_account_info(),
+          to: ctx.accounts.jar.to_account_info(),
+        },
+      ),
+      amount,
+    )?;
+    ctx.accounts.member.amount += amount;
+    ctx.accounts.jar.total += amount;
+    emit!(Deposited {
+      who: ctx.accounts.user.key(),
+      amount,
+    });
+    Ok(())
+  }
+
+  // 取回
+  pub fn withdraw(
+    ctx: Context<Withdraw>,
+    amount: u64,
+  ) -> Result<()> {
+    // ① 检查
+    require!(amount > 0, JarError::ZeroAmount);
+    require!(
+      ctx.accounts.member.amount >= amount,
+      JarError::NotEnough
+    );
+    // ② 记账
+    ctx.accounts.member.amount -= amount;
+    ctx.accounts.jar.total -= amount;
+    // ③ 转账：罐子归本程序所有，可以直接扣
+    ctx.accounts.jar.sub_lamports(amount)?;
+    ctx.accounts.user.add_lamports(amount)?;
+    emit!(Withdrawn {
+      who: ctx.accounts.user.key(),
+      amount,
+    });
+    Ok(())
+  }
+}
+```
+
+逐段看：
+
+- `#[program]` 下面的每个 `pub fn`，就是一条可以被调用的指令，相当于 Solidity 的 `external` 函数。
+- `ctx` 是“这次调用带来的东西”。`ctx.accounts.user` 是调用者，`ctx.accounts.jar` 是罐子账户。
+- `amount` 是参数，单位 **lamport**，1 SOL = 10⁹ lamports。**它只是一个数字**，不像以太坊的 `msg.value` 那样自带钱，所以存入时要自己动手把 SOL 转过来。
+- 存入用到一次**跨程序调用**（CPI）：你的钱包账户归系统程序管，只有它能扣款，所以要请它转账。用户签过这笔交易，这份签名会一路传下去。
+- 取回时不用请别人：罐子账户归本程序所有，程序可以直接减少它的 lamports。
+- `require!(条件, 错误)` 就是“不满足就失败，全部撤销”。
+- 结尾的 `Ok(())` 表示“顺利结束”，`?` 表示“这一步出错就到此为止”。
+
+顺序仍然是检查、记账、转账。
+
+加减法有一个和 Solidity 不同的地方：Rust 的发布版**默认不检查溢出**，减过头会绕成一个巨大的数。Anchor 的项目模板在 Cargo.toml 里打开了 `overflow-checks = true`，溢出就失败，不要关掉它。也可以改用 `checked_add`、`checked_sub`，自己处理失败的情况。
+
+## 第二部分：账户清单和约束
+
+Solana 的交易必须事先列出要用的每个账户。这带来一个以太坊没有的问题：**清单是调用者填的，他可以填假的。** 例如取回时，把 Bob 的成员账户填进去。
+
+所以每个账户都要验明正身。Anchor 让你把检查写成**约束**，放在 `#[account(…)]` 里：
+
+```rust
+// 建罐子时，要带哪些账户
+#[derive(Accounts)]
+pub struct InitJar<'info> {
+  #[account(
+    init,                        // 新建账户
+    payer = user,                // 押金谁出
+    space = 8 + Jar::INIT_SPACE, // 多少字节
+    seeds = [b"jar"],            // PDA 的原料
+    bump
+  )]
+  pub jar: Account<'info, Jar>,
+  #[account(mut)]
+  pub user: Signer<'info>,
+  pub system_program: Program<'info, System>,
+}
+
+// 存入时，要带哪些账户
+#[derive(Accounts)]
+pub struct Deposit<'info> {
+  #[account(mut, seeds = [b"jar"], bump)]
+  pub jar: Account<'info, Jar>,
+  #[account(
+    init_if_needed, // 第一次存才新建
+    payer = user,
+    space = 8 + Member::INIT_SPACE,
+    seeds = [b"member", user.key().as_ref()],
+    bump
+  )]
+  pub member: Account<'info, Member>,
+  #[account(mut)]
+  pub user: Signer<'info>,
+  pub system_program: Program<'info, System>,
+}
+
+// 取回时，要带哪些账户
+#[derive(Accounts)]
+pub struct Withdraw<'info> {
+  #[account(mut, seeds = [b"jar"], bump)]
+  pub jar: Account<'info, Jar>,
+  #[account(
+    mut,
+    seeds = [b"member", user.key().as_ref()],
+    bump
+  )]
+  pub member: Account<'info, Member>,
+  #[account(mut)]
+  pub user: Signer<'info>,
+}
+
+// 罐子账户里存什么：合计
+#[account]
+#[derive(InitSpace)]
+pub struct Jar {
+  pub total: u64,
+}
+
+// 每人一个账户：名下多少
+#[account]
+#[derive(InitSpace)]
+pub struct Member {
+  pub amount: u64,
+}
+
+// 事件和错误
+#[event]
+pub struct Deposited {
+  pub who: Pubkey,
+  pub amount: u64,
+}
+
+#[event]
+pub struct Withdrawn {
+  pub who: Pubkey,
+  pub amount: u64,
+}
+
+#[error_code]
+pub enum JarError {
+  #[msg("金额不能是 0")]
+  ZeroAmount,
+  #[msg("你名下没有这么多")]
+  NotEnough,
+}
+```
+
+关键的几条：
+
+| 写法 | 检查什么 | 少了它会怎样 |
+|---|---|---|
+| `Signer<'info>` | 这个账户真的签过名 | 任何人都能冒充你 |
+| `Account<'info, Member>` | 所有者是本程序，而且类型是 Member | 拿一个伪造的账户，里面写“名下一百万” |
+| `seeds = [b"member", user.key()…]` | 地址正是由**这个用户**推算出来的那个 | 填 Bob 的成员账户，取走 Bob 的钱 |
+| `mut` | 声明要改动它 | 数据改动不会保存；改余额会直接失败 |
+| `init`、`payer`、`space` | 新建账户、谁付押金、多大 | |
+
+**一条规则：账户没检查，等于让陌生人替你填数据库的主键。** Solana 上很多漏洞都属于这一类。
+
+`<'info>` 是 Rust 标记“这个引用活多久”的写法，读的时候可以直接跳过。
+
+## 空间和押金
+
+`space = 8 + INIT_SPACE`：前面的 8 字节是 Anchor 写在账户开头的“类型标签”，用来区分罐子和成员；后面是一个 `u64`，8 字节。一共 16 字节。
+
+押金按 14.2 节的公式：
+
+$$
+\begin{aligned}
+(128 + 16) \times 2575 &= 370{,}800 \text{ lamports} \\
+&\approx 0.00037 \text{ SOL}
+\end{aligned}
+$$
+
+第一次存款的人要多付这笔，按 1 SOL 约 58 美元算，约 2 美分。它是押金：如果程序提供“关闭账户”的功能，可以退回。我们的例子为了短，没有写这个功能。
+
+罐子账户自己也压着 370,800 lamports。所以 Solana 版的第二条不变量是：
+
+$$
+\text{罐子的 lamports} \ \ge \ \text{押金} + \text{total}
+$$
+
+## 逐项对照
+
+| | Solidity（以太坊） | Anchor（Solana） |
+|---|---|---|
+| 数据放哪 | 合约自己的存储 | 单独的账户 |
+| 每人的份额 | `mapping` 里一行 | 一人一个 PDA 账户 |
+| 谁在调用 | `msg.sender`，自动给出 | `Signer`，要自己声明并核对 |
+| 带来的钱 | `msg.value`，自动到账 | 只有数字，要自己转 |
+| 会碰哪些数据 | 运行时才知道 | 交易里事先列全 |
+| 最主要的检查 | 调用者是谁、顺序对不对 | 每个账户是不是该来的那个 |
+| 重入 | 要自己防 | 运行时禁止“绕一圈再回来” |
+| 存储的代价 | 一次性手续费，不退 | 押金，关户可退 |
+| 计算量 | gas | 计算单元（CU），默认每条指令上限 20 万 |
+| 默认能否升级 | 不能 | 能，直到放弃升级权限 |
+
+关于**重入**：Solana 允许程序直接调用自己，但不允许 A 调 B、B 再调回 A。而且转 SOL 只是改数字，不会运行收款人的代码。所以上一节那种攻击在这里做不成。但这不代表更安全，只是**最容易犯的错换了一种**：从“顺序错”变成“账户没查清”。
+
+关于**计算单元**：它和 gas 一样衡量干了多少活，但普通交易的基础费按签名数算，不按 CU 算（[14.6 节](../../../chains/14-solana/06-fees/)）。省 CU 的意义主要是：优先费更便宜，也更容易挤进拥挤的区块。
+
+<Box kind="asof" date="2026-12-22" source="Anchor v1.2.2 变更日志与文档；crates.io；Solana 官方文档（CPI 规则）；本书用 cargo 与 solana-program-test 3.1 验证，用公共 RPC 查询 16 字节账户的押金">
+
+- **版本**：Anchor 1.0 起是正式稳定版，本例用 1.2.2；2.0 还是候选版本，写法会变。官方仓库已从 coral-xyz 迁走，前端包也改名为 `@anchor-lang/core`，老教程里的包名要替换。
+- **本书怎么验证的**：代码通过了 `cargo check`；并用 solana-program-test 在内存里把程序当作普通 Rust 代码运行，执行了存、取、超额、金额为 0、冒用 Bob 的成员账户、往罐子里硬塞 SOL，结果都符合规则，每一步都断言了两条不变量。
+- **没有做的**：没有编译成链上格式（SBF），没有部署到任何网络，也没有测量计算单元。
+- 唯一的改动：`declare_id!` 里的地址换成了“程序地址”四个字。真项目里运行 `anchor keys sync` 会自动填好。还要在 Cargo.toml 里给 anchor-lang 打开 `init-if-needed` 选项。
+- 代码没有经过审计。
+
+</Box>
+
+## 自测
+
+**1.** 假如 Withdraw 里删掉 member 的 `seeds` 约束，只留 `mut`。Mallory 能做什么？
+
+<Reveal>
+
+Mallory 调用取回时，把 Bob 的成员账户填进清单，自己签名。程序检查“这个成员账户名下够不够”，够；然后把 SOL 付给签名者 Mallory。Bob 的钱就没了。`seeds` 里包含 `user.key()`，正是为了保证“成员账户属于签名的这个人”。
+
+</Reveal>
+
+**2.** 为什么 Anchor 的 `deposit` 需要 `amount` 参数，Solidity 的 `deposit()` 却不用？
+
+<Reveal>
+
+以太坊的交易可以直接附带 ETH，合约用 `msg.value` 读到，钱在函数运行前就到账了。Solana 的指令不能附带 SOL，只能告诉程序“转多少”，再由程序请系统程序去转。
+
+</Reveal>
+
+**3.** 如果有 1,000 个人各存过一次，成员账户一共压着多少 SOL 的押金？
+
+<Reveal>
+
+$370{,}800 \times 1{,}000 = 370{,}800{,}000$ lamports = 0.3708 SOL，由各人自己出。以太坊版没有押金，但每人第一次存款时付了约 2 万 gas 的“新占格子”费用，而且不退。
+
+</Reveal>
+
+<Box kind="summary">
+
+Solana 版的规则和 Solidity 版一样，不同在数据：程序只有代码，合计放罐子账户，每人的份额各放一个由程序推算出来的账户（PDA）；调用者要列出全部账户，所以程序必须逐个核对，Anchor 用 `Signer`、`Account`、`seeds` 这些约束来做；押金 (128 + 16) × 2575 = 370,800 lamports；最常见的错误从“顺序写反被重入”变成“账户没查清被冒用”。
+
+</Box>
+
+## 来源与延伸阅读
+
+- Anchor 文档，程序结构与账户约束：[anchor-lang.com/docs](https://www.anchor-lang.com/docs/references/account-constraints)；PDA：[anchor-lang.com/docs/basics/pda](https://www.anchor-lang.com/docs/basics/pda)；空间计算：[references/space](https://www.anchor-lang.com/docs/references/space)
+- Anchor 1.2.2 变更日志（2026-10-22）：[github.com/otter-sec/anchor](https://github.com/otter-sec/anchor/blob/v1.2.2/CHANGELOG.md)；项目模板（`overflow-checks`）：[template.rs](https://github.com/otter-sec/anchor/blob/v1.2.2/cli/src/template.rs)
+- Solana 文档，跨程序调用与重入规则：[solana.com/docs/core/cpi](https://solana.com/docs/core/cpi)
+- “Sealevel Attacks”，常见的账户检查漏洞与正确写法：[github.com/coral-xyz/sealevel-attacks](https://github.com/coral-xyz/sealevel-attacks)

@@ -1,0 +1,225 @@
+---
+title: 28.4　编译、部署、升级与价格新鲜度
+description: 编译把源码变成两样东西：给机器执行的字节码，和给外界看的说明书 ABI。调用合约就是发一串字节：前 4 字节是函数选择器，后面每个参数占 32 字节。部署是一笔没有收款人的交易。先上测试网，再决定合约能不能升级。最后补上第 17 章留下的问题：读 Chainlink 价格时，怎样检查它够不够新。
+sidebar:
+  label: 28.4　编译与部署
+  order: 4
+---
+import Box from "~/components/Box.astro";
+import Reveal from "~/components/Reveal.astro";
+import Flow from "~/components/diagram/Flow.astro";
+import Widget from "~/components/Widget.astro";
+import AbiEncoder from "~/widgets/abienc/AbiEncoder.svelte";
+
+## 编译：一份源码，两样产物
+
+<Flow
+  width={500} height={400}
+  caption="编译器把源码变成字节码和 ABI。字节码随部署交易上链，由全网节点执行；ABI 是一份说明书，不上链，由前端和钱包拿着，用来把“存入 0.5 ETH”翻译成一串字节，再把返回的字节翻译回来。"
+  nodes={[
+    { id: "s", x: 140, y: 0, w: 220, label: "Jar.sol 源码", sub: "人读的", tone: "accent" },
+    { id: "b", x: 0, y: 130, w: 220, h: 64, label: "字节码", sub: "826 字节，机器执行" },
+    { id: "a", x: 280, y: 130, w: 220, h: 64, label: "ABI", sub: "有哪些函数、参数和事件", tone: "def" },
+    { id: "c", x: 0, y: 300, w: 220, h: 64, label: "链上的合约", sub: "得到一个合约地址" },
+    { id: "f", x: 280, y: 300, w: 220, h: 64, label: "前端、钱包、索引器", sub: "靠 ABI 会“说话”", tone: "def" },
+  ]}
+  edges={[
+    { from: "s", to: "b", label: "编译" },
+    { from: "s", to: "a" },
+    { from: "b", to: "c", label: "部署交易" },
+    { from: "a", to: "f" },
+    { from: "f", to: "c", label: "调用" },
+  ]}
+/>
+
+<Box kind="definition" title="ABI（Application Binary Interface，应用二进制接口）">
+
+合约的“菜单”：列出每个函数的名字、参数类型、返回什么，以及有哪些事件和错误。**没有 ABI，你看到的只是一串字节；有了它，钱包才能显示“withdraw，0.5 ETH”。**
+
+</Box>
+
+## 调用合约，就是寄一串字节
+
+[10.5 节](../../../chains/10-ethereum/05-transaction-lifecycle/)说过，交易里有个 data 字段。它的格式很死板：
+
+1. **前 4 字节：函数选择器**。把 `withdraw(uint256)` 这几个字做 Keccak-256 哈希，取前 4 字节，得到 `2e1a7d4d`。合约靠它知道你要调哪个函数。
+2. **后面：参数**。每个参数占满 32 字节，不够就补 0。数字和地址靠右放，左边补 0。
+3. **长度不固定的东西**（例如文字）：先放一个“位置”，内容排到后面去，靠左放。
+
+所以“取回 0.5 ETH”一共 $4 + 32 = 36$ 字节。亲手拼一下：
+
+<Widget title="ABI 编码器" desc="选一个例子，或自己写函数签名和参数。每个格子是一个字节：红色是选择器，彩色是参数的真正内容，灰色是补的 0。地址用名字占位，不显示真地址。">
+  <AbiEncoder client:visible />
+</Widget>
+
+可以试试：
+
+1. 选“取回 0.5 ETH”，把函数名的 `w` 改成大写。选择器全变了：对合约来说，这是另一个函数。
+2. 把 `uint256` 改成 `uint`。选择器不变，因为计算前会换成全名。
+3. 选“无限授权”，看那 32 个 `ff`。钱包弹窗里看到一长串 f，就是它（[10.6 节](../../../chains/10-ethereum/06-erc-standards/)）。
+4. 参数填 `1.5`、负数，或把类型写成 `uint7`，看提示。
+
+<Box kind="pitfall" title="4 个字节不是身份证">
+
+4 字节只有约 43 亿种可能，不同的函数名完全可能撞出同一个选择器，有人会故意去凑。所以钱包显示的函数名只是“猜的翻译”，**交易寄给哪个合约，才决定这串字节会被怎样执行**。看弹窗时，先看地址，再看函数名。
+
+</Box>
+
+## 部署：一笔没有收款人的交易
+
+把字节码放进一笔交易，收款人留空，发出去。网络看到“没有收款人”，就明白这是要新建合约：执行一段初始化代码，把剩下的字节码存进一个新账户，合约从此有了地址。
+
+我们的罐子部署花 **231,872 gas**。大头是三项：基础费 21,000，新建合约 32,000，每字节 200 gas 的存放费（$826 \times 200 = 165{,}200$）。
+
+部署之后通常还要做一步：把源码交给区块浏览器**验证**。它会重新编译一遍，和链上的字节码比对，一致才打勾。没打勾的合约，你就不知道它到底在干什么。
+
+**先上测试网。** 测试网是规则相同、币不值钱的练习场，测试币可以免费领。以太坊应用开发现在推荐用 Sepolia。
+
+<Box kind="asof" date="2026-12-22" source="ethereum.org 网络页面；以太坊基金会博客（2025-03-18）；Ethereum Magicians 论坛（2026-05-27）；EIP-8037（状态：Last Call）；Foundry v1.11.0（2026-12-17）与 Hardhat 3.25.0（2026-12-09）发布页">
+
+- **测试网**：ethereum.org 仍把 Sepolia 列为应用开发的默认测试网；Hoodi 给验证者和质押用；Holesky 已停用。基金会 2025 年曾计划让 Sepolia 在 2026 年 9 月前后退役、由新测试网接替；2026 年 5 月的新提议把退役改到 2027 年二、三季度，尚未定案。动手前请先看官网现状。
+- **工具**：主流是 Foundry（测试也用 Solidity 写）和 Hardhat 3（测试可以用 TypeScript 或 Solidity）。只想在浏览器里玩，用 Remix，不用安装任何东西。
+- **部署会变贵**：Glamsterdam 主网暂定 2027-01-26（[10.7 节](../../../chains/10-ethereum/07-upgrades/)）。其中 EIP-8037 把新占的链上空间改成每字节 1,530 gas。只算存放 826 字节代码这一项，就从约 16.5 万涨到约 126 万 gas。提案里的例子是一个 24 kB 的大合约，从约 495 万涨到约 3,778 万，约 8 倍。
+
+</Box>
+
+## 能改，还是不能改
+
+合约部署后，代码就不变了。想留条后路，就用**代理合约**：用户永远调用代理，代理把活儿转给另一份代码，管理员可以换掉那份代码（原理图见 [18.5 节](../../18-chains-and-protocols/05-upgrades-permissions/)）。
+
+| | 不可变 | 可升级（代理） |
+|---|---|---|
+| 发现漏洞 | 修不了，只能劝大家取走 | 能修 |
+| 管理员的钥匙被偷 | 没有钥匙可偷 | 坏人换上新代码，搬空一切 |
+| 用户要相信什么 | 代码 | 代码 **加上** 管理员 |
+| 新的出错方式 | 少 | 多：新旧版本的数据格子错位、忘了初始化 |
+| 适合 | 小而简单、想清楚了的规则 | 大而复杂、还要演进的协议 |
+
+我们的罐子只有四十行，规则不会变，选不可变。
+
+如果一定要能升级，最低限度是：钥匙交给**多签**而不是一个人，升级前过一道**时间锁**，让用户有时间离开。
+
+Solana 相反，程序**默认可以升级**，部署者握着“升级权限”，要主动放弃才变成不可变。所以看 Solana 协议时，更要问一句升级权限在谁手里。
+
+## 用到价格时：先看它几点更新的
+
+[17.5 节](../../../chains/17-bridges-oracles/05-oracles/)留了一个问题：合约怎样检查预言机的价格够不够新？
+
+假设存钱罐要加一条规则“存款不超过 1 万美元”，就得知道 ETH 的价格。Chainlink 的价格合约提供 `latestRoundData()`，一次返回五个数，其中有用的是两个：`answer`（价格）和 `updatedAt`（最后更新的时间）。
+
+```solidity
+// SPDX-License-Identifier: MIT
+pragma solidity 0.9.0;
+
+// Chainlink 价格合约的“菜单”，只写用到的
+interface AggregatorV3Interface {
+  function latestRoundData()
+    external view
+    returns (
+      uint80 roundId,
+      int256 answer,
+      uint256 startedAt,
+      uint256 updatedAt,
+      uint80 answeredInRound
+    );
+}
+
+contract PriceReader {
+  // immutable：部署时定下，之后不能改
+  AggregatorV3Interface public immutable feed;
+  uint256 public immutable maxAge; // 秒
+
+  error BadPrice();
+  error StalePrice(uint256 age);
+
+  constructor(address feed_, uint256 maxAge_) {
+    feed = AggregatorV3Interface(feed_);
+    maxAge = maxAge_;
+  }
+
+  function price() public view returns (uint256) {
+    // 五个返回值，只取要用的两个
+    (, int256 answer, , uint256 updatedAt, ) =
+      feed.latestRoundData();
+    // ① 价格必须是正数
+    if (answer <= 0) revert BadPrice();
+    // ② 离上次更新不能太久
+    uint256 age = block.timestamp - updatedAt;
+    if (age > maxAge) revert StalePrice(age);
+    return uint256(answer);
+  }
+}
+```
+
+读法：先问“这个数正常吗”，再问“它是什么时候的”。两关都过才用，否则整笔交易回滚。
+
+**`maxAge` 填多少？** 看这个价格源的**心跳**：价格不动时，它最久多长时间也会更新一次。例如心跳 1 小时，就填 3,600 秒加一点余量，比如 4,500 秒（余量是为了容忍上链时的拥堵）。
+
+- 填太短：行情平静时价格本来就不更新，你的合约会无缘无故停摆。
+- 填太长：预言机真坏了，你还在用几小时前的价格。
+- 每个价格源的心跳不同，**不能一个数通吃**。
+
+用一个假的价格合约试过，`maxAge` = 4,500 时：
+
+| 价格 | 上次更新距今 | 结果 |
+|---|---|---|
+| 1,500 美元 | 60 秒 | 通过 |
+| 1,500 美元 | 4,500 秒 | 通过（正好在界上） |
+| 1,500 美元 | 4,501 秒 | 拒绝：StalePrice(4501) |
+| 0 或负数 | 刚刚 | 拒绝：BadPrice |
+| 正数 | `updatedAt` 是 0（从没更新过） | 拒绝：StalePrice，因为“距今”是几十年 |
+| 正数 | 更新时间晚于当前区块 | 拒绝：相减得负数，自动回滚 |
+
+还有三件容易漏的事：
+
+- **小数位**：价格是整数，常见的美元价格源有 8 位小数，1,500 美元写成 150,000,000,000。位数要查 `decimals()`，不要猜。
+- **在 L2 上**：排序器停机时，价格可能看起来不旧，用户却没法操作。Chainlink 另有一个“排序器是否在线”的数据源，恢复后应再等一段宽限期。
+- **拒绝之后怎么办**：借贷协议如果价格过期就全部停住，连还款、补抵押都不行，反而害人。通常只停“会增加风险”的操作。
+
+拉取式预言机（如 Pyth）的道理一样：用它的 `getPriceNoOlderThan(编号, 最多几秒)`，太旧就直接回滚，不要用带 `Unsafe` 字样、不检查时间的那个。
+
+<Box kind="pitfall" title="老教程里的检查，有一项过时了">
+
+很多文章让你检查 `answeredInRound >= roundId`。Chainlink 文档已把 `answeredInRound` 标为弃用，真正要看的是 `updatedAt`。另外，新鲜不等于正确：检查时间挡不住“刚刚更新、但是错的”价格，那是 [17.6 节](../../../chains/17-bridges-oracles/06-oracle-manipulation/)的主题。
+
+</Box>
+
+## 自测
+
+**1.** 调用 `transfer(address,uint256)` 的 data 一共多少字节？其中地址那一格，前面补了几个 0 字节？
+
+<Reveal>
+
+$4 + 32 + 32 = 68$ 字节。以太坊地址是 20 字节，一格 32 字节，所以前面补 12 个 0 字节。
+
+</Reveal>
+
+**2.** 某价格源的心跳是 24 小时。有人把 `maxAge` 设成 3,600 秒，会怎样？
+
+<Reveal>
+
+行情平静时，价格可能十几个小时才更新一次，这是正常的。但合约会认为它过期而拒绝，依赖它的功能大部分时间都用不了。应设成 86,400 秒加一点余量；如果业务需要更新鲜的价格，就该换一个心跳更短的价格源。
+
+</Reveal>
+
+**3.** 一个协议说：“我们的合约开源，并且已验证。”又说：“合约可升级，由团队的一把私钥控制。”第一句话还有多大价值？
+
+<Reveal>
+
+你能看清**今天**的规则，但那把私钥随时能换成另一份代码。开源验证告诉你现在是什么样，权限告诉你它能变成什么样，两个都要看。
+
+</Reveal>
+
+<Box kind="summary">
+
+编译得到字节码（上链执行）和 ABI（链下的说明书）；调用就是寄一串字节：4 字节选择器加每个 32 字节的参数；部署是一笔没有收款人的交易，先上测试网、再验证源码；不可变只需相信代码，可升级还要相信管理员，至少要有多签和时间锁；读预言机价格要检查两件事：大于 0，并且 `block.timestamp - updatedAt` 不超过“心跳加余量”。
+
+</Box>
+
+## 来源与延伸阅读
+
+- Solidity 文档，“Contract ABI Specification”：[docs.soliditylang.org](https://docs.soliditylang.org/en/latest/abi-spec.html)
+- Chainlink 文档，“Check the timestamp of the latest answer”：[docs.chain.link](https://docs.chain.link/data-feeds/overview#check-the-timestamp-of-the-latest-answer)；接口说明（`answeredInRound` 已弃用）：[API Reference](https://docs.chain.link/data-feeds/api-reference)；L2 排序器状态：[L2 Sequencer Feeds](https://docs.chain.link/data-feeds/l2-sequencer-feeds)
+- Pyth，合约接口与“不早于”检查：[github.com/pyth-network](https://github.com/pyth-network/pyth-crosschain/blob/main/target_chains/ethereum/sdk/solidity/IPyth.sol)
+- ethereum.org，网络与测试网：[ethereum.org/en/developers/docs/networks/](https://ethereum.org/en/developers/docs/networks/)；Sepolia 的退役计划：[基金会博客](https://blog.ethereum.org/2025/03/18/hoodi-holesky)、[2026-05 的新提议](https://ethereum-magicians.org/t/sepolia-testnet-replacement-sunsetting/28647)；EIP-8037：[eips.ethereum.org/EIPS/eip-8037](https://eips.ethereum.org/EIPS/eip-8037)
+- Foundry：[getfoundry.sh](https://www.getfoundry.sh/)；Hardhat：[hardhat.org](https://hardhat.org/)；Remix：[remix.ethereum.org](https://remix.ethereum.org/)

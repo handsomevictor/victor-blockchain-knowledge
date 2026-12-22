@@ -5,8 +5,71 @@ sidebar:
   order: 0
 ---
 import BlockHeader from "~/components/BlockHeader.astro";
-import { Aside } from "@astrojs/starlight/components";
+import Flow from "~/components/diagram/Flow.astro";
+import Box from "~/components/Box.astro";
 
 <BlockHeader height={28} />
 
-<Aside type="note" title="写作中">本章正在编写，敬请期待。</Aside>
+你用过上百个 dApp：点“连接钱包”，点“确认”，等几秒，数字变了。这一章把它拆开，看看里面到底有什么。
+
+办法是**亲手搭一个最小的**：一个共享存钱罐。谁都能存 ETH 进去，存了多少就只能取回多少。规则一句话说完，但一个完整 dApp 该有的东西它都有：合约、网页、钱包弹窗、读链、索引，还有怎样把它写错。
+
+你不需要会编程。每段代码都有中文注释，再用大白话讲一遍。**目标不是成为工程师，而是看懂：每一块在干什么，谁能在哪一块动手脚。**
+
+## 本章地图
+
+<Flow
+  width={500} height={690}
+  caption="28.1 看全景；28.2 把例子的规则说清楚；28.3、28.4 用 Solidity 写出来、放上链；28.5 用 Solana 的 Anchor 再写一遍；28.6 做网页、接钱包；28.7 读链和索引；28.8 上线前要做什么、花多少钱。"
+  nodes={[
+    { id: "s1", x: 125, y: 0, w: 250, label: "28.1 一个 dApp 有几块", sub: "谁给谁发了什么", tone: "accent" },
+    { id: "s2", x: 125, y: 115, w: 250, label: "28.2 例子：共享存钱罐", sub: "规则和不变量", tone: "accent" },
+    { id: "s3", x: 0, y: 245, w: 230, h: 64, label: "28.3 Solidity 合约", sub: "四十行代码、重入" },
+    { id: "s5", x: 270, y: 245, w: 230, h: 64, label: "28.5 Solana Anchor", sub: "同一个罐子再写一遍", tone: "def" },
+    { id: "s4", x: 0, y: 370, w: 230, h: 64, label: "28.4 编译、部署、查价", sub: "ABI、升级、价格新鲜度" },
+    { id: "s6", x: 125, y: 490, w: 250, label: "28.6 前端与钱包", sub: "连接、签名、授权", tone: "warn" },
+    { id: "s7", x: 0, y: 620, w: 230, h: 64, label: "28.7 RPC 与索引", sub: "读链、确认数", tone: "muted" },
+    { id: "s8", x: 270, y: 620, w: 230, h: 64, label: "28.8 上线与成本", sub: "清单、费用、AI 工具", tone: "muted" },
+  ]}
+  edges={[
+    { from: "s1", to: "s2" },
+    { from: "s2", to: "s3" },
+    { from: "s2", to: "s5" },
+    { from: "s3", to: "s4" },
+    { from: "s4", to: "s6" },
+    { from: "s5", to: "s6" },
+    { from: "s6", to: "s7" },
+    { from: "s6", to: "s8" },
+  ]}
+/>
+
+## 本章各节
+
+1. [一个 dApp 由哪几块组成](01-anatomy/)：五块零件、和普通网站的对照、每块坏了会怎样（含组件 **dApp 全链路演练**）
+2. [例子：共享存钱罐](02-shared-jar/)：先用白话写规则，再写“永远必须成立的等式”
+3. [用 Solidity 写合约](03-solidity/)：逐段读懂四十行代码；为什么必须先记账后转账（含组件 **合约沙盘**）
+4. [编译、部署与升级](04-compile-deploy/)：ABI 和函数选择器、测试网、能不能改、怎样检查预言机价格够不够新（含组件 **ABI 编码器**）
+5. [用 Solana Anchor 再写一遍](05-anchor/)：账户、PDA、签名者、约束、押金，与 Solidity 逐项对照
+6. [前端与钱包](06-frontend-wallet/)：连接不等于授权、三种弹窗、签名消息、approve 与 permit
+7. [RPC 与索引](07-rpc-indexing/)：怎样读链、为什么需要索引器、重组与确认数
+8. [上线前：清单、成本与工具](08-launch/)：测试、审计、权限、域名、部署要多少钱、AI 能帮多少
+
+<Box kind="intuition" title="这一章和前后章节的关系">
+
+引用但不重讲：密钥与地址在[第 5 章](../../foundations/05-keys-addresses-wallets/)，签名在[第 6 章](../../foundations/06-signatures/)；EVM、gas、交易、ERC-20 在[第 10 章](../../chains/10-ethereum/)；Solana 的账户、PDA、手续费在[第 14 章](../../chains/14-solana/)；预言机在 [17.5 节](../../chains/17-bridges-oracles/05-oracles/)；点一下 Swap 的九个环节在 [18.2 节](../18-chains-and-protocols/02-click-swap/)；可升级与权限在 [18.5 节](../18-chains-and-protocols/05-upgrades-permissions/)。
+
+往后：代码和网页写错、被攻破的真实大案，一案一案拆开看，在[第 29 章](../29-security-lessons/)；账户抽象、意图会怎样改变 dApp 的样子，在[第 30 章](../30-frontiers/)。
+
+</Box>
+
+<Box kind="asof" date="2026-12" source="见各节时效框与来源">
+
+工具版本（Solidity 0.9.0、Foundry 1.11、Hardhat 3.25、viem 2.58、Anchor 1.2.2、@solana/kit 8.7）按官方发布页核实于 2026-12-22。本章的合约都实际编译并执行过，方法写在各节末尾。代码里的地址一律写成“合约地址”这样的文字，不是真地址。**这些代码只用来学习，没有经过审计，不要拿去放真钱。**
+
+</Box>
+
+## 前置知识
+
+- [10.2 节](../../chains/10-ethereum/02-accounts-state/)到 [10.6 节](../../chains/10-ethereum/06-erc-standards/)：账户、gas、交易、approve。**最重要。**
+- [14.2 节](../../chains/14-solana/02-accounts/)：Solana 上“一切都是账户”。只看以太坊部分的话可以跳过。
+- 会一点 Python 更好，不会也能读。

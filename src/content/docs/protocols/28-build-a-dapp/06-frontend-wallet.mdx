@@ -1,0 +1,270 @@
+---
+title: 28.6　前端与钱包：连接、签名、授权
+description: 网页怎样和钱包说话：一个统一接口（EIP-1193）和一套报到机制（EIP-6963）。连接钱包只是把地址告诉网页，不等于授权转账。钱包弹窗有三种，风险完全不同：连接、签消息、发交易。用现行主流库 viem 写一段完整的“存入”，并对照 Solana 的写法；说明登录签名、approve 和 permit 各自给出了什么权力，以及前端能在哪里动手脚。
+sidebar:
+  label: 28.6　前端与钱包
+  order: 6
+---
+import Box from "~/components/Box.astro";
+import Reveal from "~/components/Reveal.astro";
+import Flow from "~/components/diagram/Flow.astro";
+
+## 网页和钱包怎样认识
+
+网页自己拿不到你的私钥，也不该拿到。它只能**请**钱包帮忙，钱包再来问你。
+
+- **说什么话**：以太坊钱包都提供同一个入口，叫 provider，只有一个主要函数 `request(…)`。这是 **EIP-1193** 规定的。请求的内容像点菜：`eth_requestAccounts`（请告诉我地址）、`eth_sendTransaction`（请签名并发出这笔交易）。
+- **怎么找到对方**：以前所有钱包插件都抢同一个位置（`window.ethereum`），装了两个就打架。**EIP-6963** 改成报到制：网页喊一声“有哪些钱包”，每个钱包各自回答名字、图标和入口，网页列出来让你挑。
+- **Solana** 用另一套，叫 **Wallet Standard**，思路相同：钱包自己报到，并说明自己支持哪些功能。
+
+## 三种弹窗，风险完全不同
+
+这是本节最重要的一张图。
+
+<Flow
+  width={500} height={414}
+  caption="钱包弹窗分三种。连接只交出地址；签消息不花钱、不上链，但有些消息本身就是授权；发交易会上链、扣手续费。危险程度看内容，不看弹窗大小：最容易被低估的是中间那种。"
+  nodes={[
+    { id: "p", x: 135, y: 0, w: 230, label: "网页向钱包提出请求", sub: "钱包弹窗来问你", tone: "accent" },
+    { id: "a", x: 0, y: 130, w: 150, h: 80, label: "连接", sub: "“允许看地址吗”" },
+    { id: "b", x: 175, y: 130, w: 150, h: 80, label: "签一条消息", sub: "不花钱、不上链", tone: "warn" },
+    { id: "c", x: 350, y: 130, w: 150, h: 80, label: "发一笔交易", sub: "上链、付手续费", tone: "def" },
+    { id: "a2", x: 0, y: 290, w: 150, h: 120, label: "交出地址\n和看余额的机会", sub: "动不了钱" },
+    { id: "b2", x: 175, y: 290, w: 150, h: 120, label: "登录：无害\npermit 授权：\n等于交出代币", sub: "要看内容", tone: "warn" },
+    { id: "c2", x: 350, y: 290, w: 150, h: 120, label: "转账、授权、\n调用合约", sub: "看地址、金额、函数", tone: "def" },
+  ]}
+  edges={[
+    { from: "p", to: "a" }, { from: "p", to: "b" }, { from: "p", to: "c" },
+    { from: "a", to: "a2" }, { from: "b", to: "b2" }, { from: "c", to: "c2" },
+  ]}
+/>
+
+<Box kind="pitfall" title="“连接钱包”不等于授权">
+
+连接之后，网页知道你的地址，能查你的公开余额，能**请求**你签名。光凭连接，它不能转走任何东西。
+
+反过来，点“断开连接”也**不会撤销**你以前给过的代币授权。那些授权记在代币合约里，要另外发交易撤销（[10.6 节](../../../chains/10-ethereum/06-erc-standards/)）。
+
+</Box>
+
+## 签消息：同样一支笔，签的东西差很远
+
+- **普通文字**（EIP-191）：钱包给你看一段话，在前面加一个固定的开头再签。这个开头保证它不可能同时是一笔合法交易。
+- **结构化数据**（EIP-712）：消息分成一栏一栏，例如“收款方、金额、截止时间”，并写明给哪个合约、哪条链用。钱包能逐栏显示，比一串乱码好得多。
+- **用以太坊登录**（SIWE，ERC-4361）：一种固定格式的普通文字，写着网站域名、你的地址、时间和一个一次性随机串。你签名，网站验证，就知道“地址的主人来了”。它代替的是密码，不涉及钱。随机串是为了防止别人拿旧签名冒充你再登录一次。
+
+签名为什么能证明身份，在[第 6 章](../../../foundations/06-signatures/)讲过。
+
+危险的是：**代币授权也可以用签消息完成。** `permit` 就是一份 EIP-712 消息，内容是“允许某某动用我多少代币”。它不花手续费，钱包余额毫无变化，但拿到签名的人在截止时间之前，随时可以提交上链（同一份签名只能用一次）。以 [ERC-2612](https://eips.ethereum.org/EIPS/eip-2612) 为例，截止时间只管“提交签名”：提交之后，这份额度和 approve 一样，会一直有效到用完或你撤销。
+
+还有一种更重的签名：**EIP-7702 授权**。它让你的账户挂上一段合约代码，签错等于交出整个账户（[10.6 节](../../../chains/10-ethereum/06-erc-standards/)）。正规的情形主要是钱包自己提示“升级为智能账户”（例如网页请求把几笔操作合成一笔时，见 [MetaMask 文档](https://docs.metamask.com/wallet/how-to/send-transactions/send-batch-transactions/)）。看不懂要挂上哪份代码，就拒绝。
+
+| 你想让合约动用代币 | approve | permit（ERC-2612、Permit2） |
+|---|---|---|
+| 你做什么 | 发一笔交易 | 签一条消息 |
+| 要手续费吗 | 要 | 你不用付，提交的人付 |
+| 链上看得到吗 | 立刻看得到 | 用之前看不到 |
+| 看弹窗时盯住 | 被授权者、数量 | 被授权者、数量、**截止时间** |
+
+我们的存钱罐收的是 ETH，不是代币，所以不需要任何授权：附带多少，合约就只能拿到多少。**如果一个只收 ETH 的页面要你签授权，那就是不对。**
+
+## 一段完整的“存入”
+
+下面是网页里真正干活的代码，用 JavaScript 和 **viem**（现在最常用的以太坊前端库之一）。做 React 网页的团队，常再加一层 wagmi，底下还是 viem。
+
+第一段：准备。
+
+```js
+import {
+  createPublicClient, createWalletClient,
+  custom, http,
+  parseAbi, parseEther, formatEther,
+} from "viem";
+import { sepolia } from "viem/chains";
+
+// 合约的地址和“菜单”（ABI）
+const jar = {
+  address: "合约地址",
+  abi: parseAbi([
+    "function deposit() payable",
+    "function withdraw(uint256 amount)",
+    "function balanceOf(address) view returns (uint256)",
+    "event Deposited(address indexed who, uint256 amount)",
+    "event Withdrawn(address indexed who, uint256 amount)",
+    "error ZeroAmount()",
+    "error NotEnough(uint256 have, uint256 want)",
+    "error SendFailed()",
+  ]),
+};
+
+// 负责“读”的：直接问 RPC 节点，用不到钱包
+const reader = createPublicClient({
+  chain: sepolia,
+  transport: http("RPC 网址"),
+});
+
+// EIP-6963：请装好的钱包报到
+const wallets = [];
+window.addEventListener(
+  "eip6963:announceProvider",
+  (e) => { wallets.push(e.detail); },
+);
+window.dispatchEvent(
+  new Event("eip6963:requestProvider"),
+);
+```
+
+第二段：点“存入”之后。
+
+```js
+async function deposit(eth) {
+  // 真实页面应该让用户从列表里挑
+  const { provider } = wallets[0];
+  const signer = createWalletClient({
+    chain: sepolia,
+    transport: custom(provider),
+  });
+
+  // 1. 连接：钱包弹窗，交出地址
+  const [me] = await signer.requestAddresses();
+
+  // 2. 模拟：让节点试跑，失败就停在这里
+  const { request } = await reader.simulateContract({
+    ...jar,
+    functionName: "deposit",
+    account: me,
+    value: parseEther(eth), // "0.5" → wei
+  });
+
+  // 3. 签名并广播：钱包弹窗，用户确认
+  const hash = await signer.writeContract(request);
+
+  // 4. 等它进块，拿回执
+  const receipt =
+    await reader.waitForTransactionReceipt({ hash });
+  if (receipt.status !== "success") {
+    throw new Error("交易失败，存款没有变");
+  }
+
+  // 5. 从“这个区块”读余额，避开旧数据
+  const mine = await reader.readContract({
+    ...jar,
+    functionName: "balanceOf",
+    args: [me],
+    blockNumber: receipt.blockNumber,
+  });
+  return formatEther(mine);
+}
+```
+
+三个没见过的写法：
+
+- `await`：等这一步做完再往下。
+- `...jar`：把 `jar` 里的东西（地址和 ABI）原样抄进来，省得每次重写。
+- `(e) => { … }`：一个没有名字的小函数，相当于 Python 的 `lambda`，意思是“有钱包报到时，就做花括号里的事”。
+
+五步正好是 [28.1 节](../01-anatomy/)的时序：连接、模拟、签名、等回执、重新读。
+
+注意读和写走两条路：
+
+| | 读（balanceOf） | 写（deposit） |
+|---|---|---|
+| 找谁 | `reader`，直接问节点 | `signer`，请钱包 |
+| 要签名、要手续费吗 | 不要 | 要 |
+| 多久 | 不到一秒 | 至少一个区块 |
+| 可能的结果 | 一个数字，可能是旧的 | 成功、回滚、拒签、一直不进块 |
+
+写操作有四种结局，每一种都要有话说。用户拒签时，钱包返回错误码 **4001**，这不是故障，写“已取消”就好。
+
+### 同一件事在 Solana 上
+
+```ts
+import { createClient } from "@solana/kit";
+import { solanaRpc } from "@solana/kit-plugin-rpc";
+import { walletSigner } from "@solana/kit-plugin-wallet";
+
+const client = createClient()
+  // 钱包（按 Wallet Standard 自动发现）
+  .use(walletSigner({ chain: "solana:devnet" }))
+  // 节点
+  .use(solanaRpc({
+    rpcUrl: "https://api.devnet.solana.com",
+  }));
+
+// 连接：真实页面应让用户挑
+const { wallets } = client.wallet.getState();
+await client.wallet.connect(wallets[0]);
+
+// 发一笔交易，里面装一条“存入”指令
+await client.sendTransaction([depositInstruction]);
+```
+
+`depositInstruction` 由程序的“菜单”生成。Solana 的菜单叫 **IDL**，相当于 ABI，Anchor 编译时自动产出。
+
+## 前端能在哪里动手脚
+
+[27.6 节](../../27-protocol-atlas/06-check-a-protocol/)留过一个问题：前端、钱包、合约各自能动什么手脚？现在可以回答了。
+
+| 前端可以做的坏事 | 你在钱包弹窗里能看出来吗 |
+|---|---|
+| 显示假余额、假收益率 | 看不出，弹窗不管页面上的数字 |
+| 把合约地址换成自己的 | **能**：地址和以前不同 |
+| 把“存入”换成“授权无限额度” | **能**：函数名是 approve，数量极大 |
+| 把“登录签名”换成 permit | **能**：出现 spender、value、deadline |
+| 把收款人换成自己 | **能**，前提是逐字核对 |
+
+合约端则相反：它无法知道自己是被哪个网页调用的。**钱包弹窗是你和一个坏掉的前端之间，最后一道关。**
+
+这不是理论。2025 年 2 月，交易所 Bybit 被盗约 15 亿美元：攻击者先控制了多签工具 Safe 一名开发者的电脑，往网页里植入代码。签名的人在页面上看到的是一笔正常转账，签下去的却是另一笔。合约没有漏洞，每个签名也都是真的。细节在[第 29 章](../../29-security-lessons/)。
+
+<Box kind="intuition" title="盲签">
+
+如果弹窗只显示一长串十六进制，而你照样点了确认，这叫**盲签**。硬件钱包屏幕小，尤其容易这样。对策是用能把内容翻译成人话、并模拟余额变化的钱包；翻译不出来的，就不签。
+
+</Box>
+
+<Box kind="asof" date="2026-12-22" source="npm 与 GitHub 发布页；EIP-1193、6963、191、712，ERC-4361、2612 原文；@solana/kit-plugin-wallet 说明文件；Solana 官方文档“Frontend”页与 solana-web3.js 仓库说明；NCC Group 与 The Block（Bybit）">
+
+- viem 2.58、wagmi 3.7、@solana/kit 8.7、@solana/kit-plugin-wallet 0.24。Solana 官方文档推荐新项目用 @solana/kit；旧的 @solana/web3.js 1.x 只做关键修复，3.x 版改为建在 kit 之上，供老项目过渡。插件包还没到 1.0，写法可能会变。
+- **验证方式**：以太坊那段代码，本书接到本地的以太坊虚拟机和一个模拟的钱包上跑过：连存两次，读回的余额正确；存 0 时在模拟那一步就被 ZeroAmount 拦下，没有弹出签名。Solana 那段只做了类型检查，没有发送交易。
+
+</Box>
+
+## 自测
+
+**1.** 你连接过一个可疑网站，但什么都没签。要不要转移资产？
+
+<Reveal>
+
+一般不用。只连接、没签任何东西，对方多知道的只有你的地址，光凭这个转不走资产。不放心可以在钱包里断开连接。但要回想清楚，当时有没有第二个弹窗。如果签过消息或发过交易，就去授权检查工具里看看有没有陌生的授权，有就撤销。
+
+</Reveal>
+
+**2.** 上面的代码第 2 步已经模拟成功了，为什么第 4 步还要检查 `receipt.status`？
+
+<Reveal>
+
+模拟用的是**当时**的链上状态。从模拟到进块之间，别人的交易可能改变了状态，或者 gas 不够，于是真正执行时失败。模拟只能减少白付的手续费，不能保证成功；是否成功以回执为准。
+
+</Reveal>
+
+**3.** 一个网站说“签名登录，免费”，弹窗里却出现 `Permit`、`spender`、`value`、`deadline`。它是什么？
+
+<Reveal>
+
+是一份代币授权，不是登录。登录消息（SIWE）里应该有网站域名、你的地址、一次性随机串和时间，不会有 spender（被授权者）和金额。“免费”是真的，因为手续费由骗子出；代价是他可以拿走 value 那么多的代币。拒绝。
+
+</Reveal>
+
+<Box kind="summary">
+
+网页通过统一接口请钱包办事：连接只交出地址，签消息不上链却可能是授权（permit），发交易才会上链付费；写一次“存入”是五步：连接、模拟、签名、等回执、从那个区块重新读；读走节点，写走钱包；前端能显示假数字、换地址、换函数，但它请求的内容必须经过钱包弹窗，所以弹窗是最后一道关，看不懂就不签；以前给过的授权不会再弹窗，要主动去查、去撤。
+
+</Box>
+
+## 来源与延伸阅读
+
+- 钱包接口：[EIP-1193](https://eips.ethereum.org/EIPS/eip-1193)（错误码 4001）、[EIP-6963](https://eips.ethereum.org/EIPS/eip-6963)（多钱包发现）；Solana：[Wallet Standard](https://github.com/wallet-standard/wallet-standard)
+- 签名：[EIP-191](https://eips.ethereum.org/EIPS/eip-191)、[EIP-712](https://eips.ethereum.org/EIPS/eip-712)、[ERC-4361（用以太坊登录）](https://eips.ethereum.org/EIPS/eip-4361)、[ERC-2612（permit）](https://eips.ethereum.org/EIPS/eip-2612)
+- viem 文档：[viem.sh](https://viem.sh/)；Solana Kit：[solanakit.com](https://www.solanakit.com/)、[solana.com/developers/docs/frontend](https://solana.com/developers/docs/frontend)；web3.js 各版本的定位：[github.com/solana-foundation/solana-web3.js](https://github.com/solana-foundation/solana-web3.js)
+- Bybit 事件技术分析：NCC Group，[nccgroup.com](https://www.nccgroup.com/research/in-depth-technical-analysis-of-the-bybit-hack/)；The Block，[theblock.co](https://www.theblock.co/post/343530)
