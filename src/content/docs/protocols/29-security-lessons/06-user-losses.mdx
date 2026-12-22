@@ -1,0 +1,208 @@
+---
+title: 29.6　普通用户最常见的丢法
+description: 普通人丢钱，很少因为合约漏洞，多半是签错、转错、说出助记词或信错了人。本节列出十种常见丢法各自的破绽，讲钱包弹窗按什么顺序读，为什么小额试转也没救下那 5,000 万美元，钱包本身出问题（COLDCARD 弱随机数、被改装的 Ledger）时怎么办，出事后按情况先做什么、找哪里报案，以及怎样识别“帮你追回资金”的二次诈骗。附弹窗识读练习。
+sidebar:
+  label: 29.6　普通用户怎么丢的
+  order: 6
+---
+import Box from "~/components/Box.astro";
+import Reveal from "~/components/Reveal.astro";
+import Flow from "~/components/diagram/Flow.astro";
+import Widget from "~/components/Widget.astro";
+import { Steps } from "@astrojs/starlight/components";
+import PopupQuiz from "~/widgets/popupquiz/PopupQuiz.svelte";
+
+大案的新闻看多了，容易以为危险都在协议那边。对普通人不是这样。
+
+<Box kind="asof" date="2026-12" source="Chainalysis（2026-12-17）；FBI IC3 2025 年报（PDF 原文）；Scam Sniffer 2025 年报（Cointelegraph，2026-01）；Tsuchiya 等，USENIX Security 2025（地址投毒）；Chainalysis（2026-08，暴力抢劫）">
+
+| 丢法 | 规模（各家口径不同，不能相加） |
+|---|---|
+| 投资诈骗（含“杀猪盘”） | 美国 2025 年报案 6.2 万件、约 72 亿美元 |
+| 个人钱包被盗 | 2026 年全球约 10.5 万人、13 亿多美元（下限） |
+| 签名钓鱼（以太坊系） | 2025 年 10.6 万人、约 8,385 万美元，人均约 790 |
+| 地址投毒（以太坊与 BSC） | 2022-07 至 2024-06：约 2.7 亿次尝试，6,633 次得手，至少 8,380 万 |
+| SIM 换绑 | 美国 2025 年报案 971 件、约 1,740 万（含非加密货币） |
+| 上门抢劫、绑架 | 2026 年上半年全球 46 起，其中法国 30 起；得手 3,000 多万 |
+
+</Box>
+
+最大的一行，是受害者**自己把钱转过去的**。任何钱包都拦不住你相信一个人。
+
+## 十种丢法，各自的破绽
+
+| 看起来是 | 其实是 | 该看什么 |
+|---|---|---|
+| “领空投” | 骗你授权代币 | 领东西不需要授权你已有的币 |
+| “签署服务条款” | permit，一种签名授权 | 弹窗里有没有代币名、被授权者、数量、有效期 |
+| “免 gas 升级账户” | EIP-7702 委托，交出整个地址 | 是钱包自己提示的，还是网页弹的；委托给谁 |
+| 转账记录里的“老地址” | 地址投毒，中间几位不同 | 从源头重新复制，核对整串 |
+| 突然多出来的陌生代币 | 诱饵，名字里常带网址 | 不点、不卖、不去它的网站 |
+| 客服私信你 | 假客服，要助记词或要你转账 | 正规客服一般不先私信，也不需要助记词 |
+| 网恋对象带你理财 | “杀猪盘”：先让你赚小钱，再让你投大钱 | 平台是对方推荐的；提现要先交“税” |
+| 手机突然没信号 | SIM 换绑：号码被移到别人的卡上 | 立刻联系运营商；重要账号别用短信验证 |
+| 搜索结果第一条 | 广告位上的假网站 | 用书签；第一次去，从两个独立来源核对域名 |
+| 浏览器扩展、会议软件 | 偷助记词的程序 | 来源、评价、是不是对方催你装的 |
+
+**为空投到处“撸”的人风险更高**：每多试一个陌生协议，就多一次授权、多一个假领取页面盯着你。用一个只放小钱的单独钱包去做（空投怎样筛人见 [19.4 节](../../19-tokens-tokenomics/04-airdrops/)）。
+
+还有一类不算“被骗”，是**项目方自己跑路**（rug pull）：流动性没锁，随时能抽走（[19.7 节](../../19-tokens-tokenomics/07-launch-listing/)）。SafeMoon 是走完司法程序的例子：对外说流动性池锁着、团队动不了，检方证明高管一直能动并挪走了几百万美元，首席执行官 2025-05 被定罪，2026-02 被判 100 个月。
+
+## 弹窗按什么顺序读
+
+[28.6 节](../../28-build-a-dapp/06-frontend-wallet/)讲过三种弹窗。看到弹窗时，按这个顺序问自己五个问题：
+
+<Flow
+  width={500} height={560}
+  caption="读弹窗的五步。任何一步答不上来或对不上，就先停下。第五步是给钱包的模拟结果留的：它告诉你签完之后，余额会怎样变。模拟也会出错，所以它是最后一道参考，不是通行证。"
+  nodes={[
+    { id: "a", x: 0, y: 0, w: 224, label: "① 是我自己点出来的吗", sub: "没点就弹出来的，关掉" },
+    { id: "b", x: 0, y: 110, w: 224, label: "② 它是哪一种", sub: "连接、签消息、还是交易" },
+    { id: "c", x: 0, y: 220, w: 224, label: "③ 给谁", sub: "收款地址、被授权者、委托给谁", tone: "accent" },
+    { id: "d", x: 0, y: 330, w: 224, label: "④ 给多少、多久", sub: "数量是不是“无限”，有没有期限", tone: "accent" },
+    { id: "e", x: 0, y: 440, w: 224, label: "⑤ 模拟结果和页面一致吗", sub: "少了什么，多了什么" },
+    { id: "n", x: 390, y: 215, w: 110, h: 66, label: "停下", sub: "拒绝不收钱", tone: "warn" },
+    { id: "y", x: 37, y: 520, w: 150, h: 38, label: "再签", tone: "def" },
+  ]}
+  edges={[
+    { from: "a", to: "b" }, { from: "b", to: "c" }, { from: "c", to: "d" }, { from: "d", to: "e" }, { from: "e", to: "y" },
+    { from: "a", to: "n", dashed: true }, { from: "b", to: "n", dashed: true }, { from: "c", to: "n", dashed: true }, { from: "d", to: "n", dashed: true }, { from: "e", to: "n", dashed: true },
+  ]}
+/>
+
+<Widget title="钱包弹窗识读练习" desc="12 个虚构的弹窗。先看页面说了什么，再看弹窗写了什么，选“签”“先停下查”或“拒绝”。答完会标出关键的那一行，并说明理由；最后有错题小结。">
+  <PopupQuiz client:visible />
+</Widget>
+
+## 为什么试转了 50 美元，还是丢了 5,000 万
+
+2025-12-19，一个人要转出约 5,000 万 USDT。他很谨慎：先转 50 美元试试，到账了。接着他从**转账记录**里复制地址，转出 49,999,950。钱去了别人那里。
+
+中间那几分钟里，攻击者造了一个头尾相同的地址，给他转了 0.005 USDT，于是这个假地址出现在记录的最上面。
+
+试转没有错，错在**第二次换了地址来源**。所以规则要说完整：
+
+- 试转和正式转账，**用同一次复制的同一个地址**，或者存进地址簿再用。
+- 不从转账记录里复制地址。
+- 核对整串，至少加看中间几位。
+
+看中间几位有多大用？以太坊地址每一位有 16 种可能。只看头 4 位和尾 4 位，造一个相似的平均要试
+
+$$
+16^{8} \approx 4.3 \times 10^{9} \text{ 次}
+$$
+
+43 亿次对普通显卡不算什么。中间再多看 4 位：
+
+$$
+16^{12} \approx 2.8 \times 10^{14} \text{ 次}
+$$
+
+难度变成 65,536 倍。你只多花三秒钟。
+
+## 钱包本身出了问题
+
+2026 年有两件事提醒我们：“硬件钱包 = 安全”太简单了。它要靠两个前提：**种子真的随机，设备真的没被动过。**
+
+**COLDCARD（2026-07）：种子不够随机。** 2021 年 3 月的一次固件改动，让部分型号生成种子时没有用上硬件随机数。厂商说，较新的型号只有约 72 位随机性，不是应有的 128 位；最老的 Mk2、Mk3 最严重，厂商初步估计约 40 位。40 位意味着
+
+$$
+2^{40} \approx 1.1 \times 10^{12} \text{ 种可能}
+$$
+
+一万亿种，电脑可以逐个试完，不需要碰你的设备。Chainalysis 估计损失约 1.16 亿美元。**升级固件不能修好旧种子**，必须生成新的，再把钱搬过去。厂商给的例外是：当初自己掷了 50 次以上骰子混进去的，不受影响。原理见 [5.5 节](../../../foundations/05-keys-addresses-wallets/05-mnemonic/)。
+
+**被改装的 Ledger（2026-10）：设备在路上被动过。** 东南亚一家**授权**经销商卖出的正品设备里被加了小零件，用户第一次设置时，屏幕上的助记词被读走并发送出去。Ledger 确认在一台受害者的设备里发现了植入物，称自家系统没有被攻破；第三方估计总损失 7,200 万–9,300 万美元，Ledger 没有确认。有报道说，这些设备的售价接近正价的一半。
+
+对应的习惯：优先从厂商官网直接买。授权经销商也不保险：这一案的卖家就是授权的，而且设备能通过 Ledger 的正品检测，因为检测的是芯片，不是外加的零件。便宜得反常的不买；收到时包装异常、或者**已经替你写好助记词**的，不用；大额资产可以用两家不同厂商的设备做多签。
+
+## 出事之后，先做什么
+
+先判断是哪一种，因为做法不同：
+
+| 情况 | 最先做的 | 不够的做法 |
+|---|---|---|
+| 签了可疑**授权交易**（approve、全部授权） | 把那种代币或 NFT 转到自己另一个钱包，然后撤销授权 | 只断开网站连接：授权还在 |
+| 签了可疑的 **permit 消息** | 把那种代币转走；有效期内别再往这个地址收这种币 | 在授权工具里没看到，就以为没事：对方提交之前，工具查不到 |
+| 签了可疑的 **EIP-7702 委托** | 停止往里转钱；清除委托，剩余资产搬到新钱包 | 只撤销代币授权 |
+| **助记词或私钥**可能泄露 | 在干净的设备上生成**新助记词**，把剩余资产全部搬走 | 改钱包密码、重装软件、撤销授权：钥匙已经在别人手里 |
+| 交易所**账号**被盗 | 用官方渠道冻结账号；改密码、换掉短信验证 | 在群里找“客服” |
+| **转错地址** | 如果是平台的地址，马上联系平台 | 相信能“撤回链上交易”的人 |
+
+然后按顺序做这几件事：
+
+<Steps>
+
+1. **停下。** 不再签任何东西，不再和对方联系。骗子常在这时扮成帮你的人。
+2. **转移。** 先救金额大、最容易被拿走的。电脑可能中毒的话，换一台设备操作。
+3. **留证据。** 交易哈希、对方地址、网址、聊天记录、时间，全部截图保存。不要删除聊天。
+4. **通知发行方和平台。** 被盗的是 USDT、USDC 或进了交易所，有时能冻结，越快越有希望。通常需要警方的报案材料。
+5. **报案。** 见下。
+6. **查原因。** 弄清是哪一步出的错，再继续用钱包。
+
+</Steps>
+
+**去哪里报案**（各国不同，以当地为准；域名请自己再核对一遍）：
+
+- **法国**：先去 [17cyber.gouv.fr](https://17cyber.gouv.fr/)，国家警察、宪兵和 [cybermalveillance.gouv.fr](https://www.cybermalveillance.gouv.fr/) 合办，全天有人，会告诉你该走哪个程序。网上报案平台 [THESEE](https://www.masecurite.interieur.gouv.fr/fr/demarches-en-ligne/thesee-arnaques-internet-plainte-en-ligne) 受理部分网络诈骗；它的官方页面写明，**假投资诈骗**不能在网上报，要去警察局或宪兵队当面报案，可以先网上预约。
+- **美国**：FBI 的 [ic3.gov](https://www.ic3.gov/)。
+- **其他欧盟国家**：Europol 有[各国网络报案入口的列表](https://www.europol.europa.eu/report-a-crime/report-cybercrime-online)。
+
+## “我能帮你追回来”
+
+受害者的名单会被转卖。几天或几个月后，会有“律师事务所”“区块链追踪公司”“政府部门”来找你，说钱找到了，先交一笔手续费。FBI 为此发过三次公告，要点是：
+
+- **执法机构办案不收受害者的钱。**
+- **私人公司没有权力发出扣押令。** 说能“强制收回”的，不可信。
+- 自称和政府合作、知道你的案情、要你用加密货币或礼品卡付费，都是警讯。
+
+FBI 的统计里，2025 年“追回资金”类诈骗的报案损失约 14 亿美元。正规的追踪公司确实存在，但它们一般服务机构和大额案件，也不承诺结果。
+
+## 别让人知道你有多少
+
+2026 年上半年，全球有记录的加密货币暴力抢劫、绑架 46 起，**其中 30 起在法国**。Chainalysis 认为，这和 2024 年以来的几次身份与税务资料泄露有关，三成左右的案子针对家人。
+
+能做的不多，但都有用：不在网上晒持仓；不把实名和链上地址连在一起（包括公开的域名式昵称）；和家人约好遇到情况怎么办。遇到暴力时，人比钱重要。
+
+## 自测
+
+**1.** 你发现昨天在一个假空投网站签了 USDC 的无限授权，目前 USDC 还在。顺序应该怎样？
+
+<Reveal>
+
+先把 USDC 转到自己的另一个钱包（对方动的是这个地址里的 USDC，转走就拿不到），再撤销授权，再检查有没有别的代币授权或 EIP-7702 委托。如果担心电脑中毒或助记词泄露，就整个换成新助记词的钱包。只点“断开连接”没有用。
+
+如果当时签的是 permit 消息，“撤销”不一定找得到东西可撤：对方提交上链之前，授权工具里看不到它。这时以转走为主，有效期内别再用这个地址收 USDC，过后再查一次授权。
+
+</Reveal>
+
+**2.** 助记词被拍照泄露后，为什么“把所有授权都撤销掉”不够？
+
+<Reveal>
+
+授权是“允许某个合约动我的某种币”。对方有助记词，就等于是你本人，不需要任何授权，可以直接转账，也可以重新授权。唯一有效的是换一套新的助记词，把资产搬过去。
+
+</Reveal>
+
+**3.** 只核对地址的头 4 位和尾 4 位，与再多核对中间 4 位相比，攻击者的工作量差多少倍？
+
+<Reveal>
+
+$16^{12} / 16^{8} = 16^{4} = 65{,}536$ 倍。
+
+</Reveal>
+
+<Box kind="summary">
+
+普通人多半是签错、转错、说出助记词或信错人，规模最大的是自己把钱转给骗子的投资诈骗；读弹窗依次问：是我点的吗、哪一种、给谁、给多少多久、模拟结果对得上吗；试转和正式转账要用同一次复制的地址；硬件钱包依赖“种子随机、设备没被动过”两个前提；出事后先分清是授权、委托还是助记词泄露，助记词泄露只能换新钱包；报案走官方渠道，“帮你追回”先收费的按诈骗处理。
+
+</Box>
+
+## 来源与延伸阅读
+
+- Scam Sniffer 2025 年报：[Cointelegraph](https://cointelegraph.com/news/crypto-phishing-losses-fell-83-percent-2025-wallet-drainers)；Tsuchiya 等，[Blockchain Address Poisoning（USENIX Security 2025）](https://www.usenix.org/conference/usenixsecurity25/presentation/tsuchiya)；The Block，[5,000 万美元地址投毒](https://www.theblock.co/post/383423/crypto-trader-loses-50-million-address-poisoning-attack-offers-1-million-bounty-for-return)
+- FBI，[2025 年网络犯罪报告（PDF）](https://www.ic3.gov/AnnualReport/Reports/2025_IC3Report.pdf)；[假追回公司（2023）](https://www.ic3.gov/PSA/2023/PSA230811)、[假律师事务所（2025 更新）](https://www.ic3.gov/PSA/2025/PSA250813)
+- 欧洲三大金融监管机构，[加密货币诈骗须知（英文 PDF，2025-12）](https://www.esma.europa.eu/sites/default/files/2026-01/Factsheet_on_crypto_fraud_and_scams_CY_EN.pdf)：受骗后的步骤与本节一致，有各成员国语言版
+- Coinkite，[COLDCARD 安全公告](https://blog.coinkite.com/coldcard-mk3-seed-generation-warning/)、[随机性估计的技术说明](https://blog.coinkite.com/entropy-technical-backgrounder)；Revoke.cash，[permit 签名能不能撤销](https://revoke.cash/learn/approvals/what-are-eip2612-permit-signatures)；BleepingComputer，[Ledger 确认植入物](https://bleepingcomputer.com/news/security/ledger-confirms-hardware-wallet-spy-implant-behind-crypto-thefts)；Tom's Hardware，[授权经销商与正品检测](https://www.tomshardware.com/tech-industry/cryptocurrency/ledger-to-review-sales-and-anti-tamper-policies-after-usd93-million-hardware-wallet-supply-chain-attack-rogue-lte-implants-reportedly-stole-users-recovery-phrases)
+- Chainalysis，[2026 年的暴力抢劫](https://www.chainalysis.com/blog/violent-crypto-wrench-attacks-2026/)；美国司法部，[SafeMoon 首席执行官定罪](https://www.justice.gov/usao-edny/pr/chief-executive-officer-digital-asset-company-found-guilty-multi-million-dollar-crypto)、[量刑（IRS 新闻稿）](https://www.irs.gov/node/156136)
+- 法国公共服务网，[17Cyber 说明](https://www.service-public.gouv.fr/particuliers/vosdroits/R52059)；法国内政部，[THESEE：哪些能在网上报案](https://www.masecurite.interieur.gouv.fr/fr/demarches-en-ligne/thesee-arnaques-internet-plainte-en-ligne)

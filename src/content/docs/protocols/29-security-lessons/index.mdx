@@ -5,8 +5,67 @@ sidebar:
   order: 0
 ---
 import BlockHeader from "~/components/BlockHeader.astro";
-import { Aside } from "@astrojs/starlight/components";
+import Flow from "~/components/diagram/Flow.astro";
+import Box from "~/components/Box.astro";
 
 <BlockHeader height={29} />
 
-<Aside type="note" title="写作中">本章正在编写，敬请期待。</Aside>
+前面二十八章，每讲一个协议，几乎都要补一句“它后来出过事”。这一章把这些事收在一起，一案一案地问同一个问题：**错在哪一步？**
+
+答案会让人意外。最大的几笔钱，大多不是因为有人破解了密码学，也不是因为合约写错了。常见的情形是：一个员工打开了一份假的面试作业，一个签名的人没看清自己签的是什么，或者一位用户从转账记录里复制了错误的地址。
+
+本章只讲**机制和防护**：哪一步出了错、当时有什么信号、怎样能拦住。不讲怎么攻击。
+
+## 本章地图
+
+<Flow
+  width={500} height={610}
+  caption="29.1 先看全景：钱在哪几层丢的。29.2 到 29.5 逐层拆案子。29.6 讲普通用户最常见的丢法，29.7 讲怎样防、丢了能不能追回。29.8 把所有大案放进一张可筛选的表，再收成五条教训。"
+  nodes={[
+    { id: "s1", x: 125, y: 0, w: 250, label: "29.1 钱在哪一层丢的", sub: "七层、三种口径、长尾", tone: "accent" },
+    { id: "s2", x: 0, y: 125, w: 230, h: 64, label: "29.2 合约写错了", sub: "重入、取整、少一个检查" },
+    { id: "s3", x: 270, y: 125, w: 230, h: 64, label: "29.3 规则能被钱推动", sub: "价格、投票、挤兑" },
+    { id: "s4", x: 0, y: 255, w: 230, h: 64, label: "29.4 签错了东西", sub: "桥、多签、盲签", tone: "warn" },
+    { id: "s5", x: 270, y: 255, w: 230, h: 64, label: "29.5 钥匙和人", sub: "内部人、供应链、假面试", tone: "warn" },
+    { id: "s6", x: 0, y: 390, w: 230, h: 64, label: "29.6 普通用户怎么丢的", sub: "弹窗识读、出事后做什么", tone: "def" },
+    { id: "s7", x: 270, y: 390, w: 230, h: 64, label: "29.7 怎样防", sub: "清单、追回、保险", tone: "def" },
+    { id: "s8", x: 125, y: 530, w: 250, h: 64, label: "29.8 大案总表与五条教训", sub: "筛选、分散的概率", tone: "accent" },
+  ]}
+  edges={[
+    { from: "s1", to: "s2" }, { from: "s1", to: "s3" },
+    { from: "s2", to: "s4" }, { from: "s3", to: "s5" },
+    { from: "s4", to: "s6" }, { from: "s5", to: "s7" },
+    { from: "s6", to: "s8" }, { from: "s7", to: "s8" },
+  ]}
+/>
+
+## 本章各节
+
+1. [全景：钱在哪一层丢的](01-where-money-is-lost/)：七层结构、各家统计为什么对不上、少数几起占大头（含组件 **被盗金额的分布**）
+2. [合约逻辑：代码写错了](02-contract-logic/)：The DAO、Parity、Vyper、GMX v1、Euler、Cetus、Balancer
+3. [价格、治理与经济设计](03-price-governance/)：Mango、Tectonic、Beanstalk、BonkDAO、Terra、Stream
+4. [桥与签名流程：签的不是看到的](04-bridges-signing/)：Kelp、Bybit、Drift、Binance
+5. [密钥、内部人与供应链](05-keys-insiders/)：Mt. Gox、FTX、被投毒的网页脚本、假面试
+6. [普通用户最常见的丢法](06-user-losses/)：钓鱼签名、地址投毒、假客服；出事后先做什么（含组件 **钱包弹窗识读练习**）
+7. [怎样防，丢了能不能追回](07-defence/)：用户清单、协议方清单、追回与保险
+8. [大案总表与五条教训](08-timeline/)：45 起一表看全；把钱分散有没有用（含组件 **大案图鉴**、**分散实验**）
+
+<Box kind="intuition" title="这一章和前后章节的关系">
+
+引用但不重讲：重入的原理和三道防线在 [28.3 节](../28-build-a-dapp/03-solidity/)，桥的两类失败在 [17.4 节](../../chains/17-bridges-oracles/04-bridge-hacks/)，预言机操纵在 [17.6 节](../../chains/17-bridges-oracles/06-oracle-manipulation/)，授权与 permit 在 [10.6 节](../../chains/10-ethereum/06-erc-standards/)，三种弹窗在 [28.6 节](../28-build-a-dapp/06-frontend-wallet/)，连锁反应在 [18.3 节](../18-chains-and-protocols/03-composability/)。
+
+往后：账户抽象、意图和量子计算机会怎样改变这张风险清单，在[第 30 章](../30-frontiers/)。
+
+</Box>
+
+<Box kind="asof" date="2026-12" source="见各节时效框与来源">
+
+所有案子的日期、金额、原因和结果核实于 2026-12-22。攻击是谁干的，一律写明是哪个机构的说法；还没有判决的，写“指控”。本章不构成投资建议，也不能代替法律意见。
+
+</Box>
+
+## 前置知识
+
+- [10.6 节](../../chains/10-ethereum/06-erc-standards/)：approve、permit。**最重要。**
+- [5.7 节](../../foundations/05-keys-addresses-wallets/07-what-is-a-wallet/)：私钥、助记词、多签。
+- 没读过第 17–28 章也能读：每个案子都会先用一两句话交代背景。

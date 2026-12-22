@@ -1,0 +1,154 @@
+---
+title: 29.5　密钥、内部人与供应链
+description: 三种“信错了人”。把钱交给平台：Mt. Gox 是被偷，FTX 是被挪用，用户看到的结果一样。把权限交给一把钥匙：Resolv、Ostium、Step、Lighter。把信任交给别人写的代码：BadgerDAO、Ledger Connect Kit、npm、Trust Wallet、CoW、Bonk.fun、Polymarket 的真网站里跑过坏代码。最后看假面试和行贿客服怎样打开第一道门。
+sidebar:
+  label: 29.5　密钥与内部人
+  order: 5
+---
+import Box from "~/components/Box.astro";
+import Reveal from "~/components/Reveal.astro";
+import Flow from "~/components/diagram/Flow.astro";
+
+链上协议常说“不需要信任”。实际上，信任只是换了地方：你信平台、信管理员的钥匙、信网页引用的每一段代码、信写代码的人的电脑。这一节看它们各自怎样辜负了信任。
+
+## 平台：被偷和被挪用，长得一模一样
+
+| 对比 | Mt. Gox（2014 倒闭） | FTX（2022 倒闭） |
+|---|---|---|
+| 原因 | 被黑客偷（美国起诉书的说法，两名被告尚未受审） | **被自己人挪用**：客户存款拿去填关联公司的亏空、投资、消费（陪审团认定诈骗成立） |
+| 多久 | 2011 到 2014 年 | 约三年 |
+| 规模 | 至少约 64.7 万枚 BTC | 检方说客户损失约 80 亿美元 |
+| 用户看到 | 账面余额正常，直到提不出来 | 账面余额正常，直到提不出来 |
+| 结局 | 2024 年起陆续还款，期限又推到 2027-10-31 | 创始人 2024-03 被判 25 年 |
+
+最后要看的是倒数第二行。**你在平台上看到的余额，是平台写给你看的一行数字**，不是币（[5.7 节](../../../foundations/05-keys-addresses-wallets/07-what-is-a-wallet/)）。币在不在，从这行数字里看不出来。
+
+现在许多平台发布“储备证明”，公开自己的链上地址。它有用，但只证明“这些地址里有这么多币”，不证明**欠客户多少**，也不证明**没有拿去借债**。两边都公开，才算完整。
+
+（FTX 申请破产的当天，还有约 4.77 亿美元被不明身份的人转走。混乱本身就是漏洞。）
+
+## 一把钥匙：谁拿到，谁就是主人
+
+有些权限太大，又只由一把钥匙看着：
+
+| 案子 | 那把钥匙能做什么 | 缺了哪道限制 |
+|---|---|---|
+| Resolv，2026-03，约 2,500 万 | 批准铸造稳定币；放在云服务里 | 合约没设铸造上限：存入十几万美元，铸出 8,000 万 |
+| Ostium，2026-07，2,375 万 | 给价格报告签名 | 合约只查“是谁签的”，不查时间和价格是否合理 |
+| Step Finance，2026-01，约 4,000 万 | 动用国库 | 高管的日常电脑能接触到签名权限；关停 |
+| Lighter 做市商，2026-11，约 1,040 万 | 一个 API 密钥 | 当时密钥能把余额转进公共池子，不用钱包签名 |
+
+共同点不是“钥匙没藏好”，而是**合约对钥匙言听计从**。钥匙总有丢的一天；要问的是，丢了之后，合约里还有没有上限、常识检查和延迟。
+
+<Box kind="intuition" title="第 6 章的那道题，2026 年又考了一次">
+
+Lighter 那一案的起因是 [6.4 节](../../../foundations/06-signatures/04-nonce/)讲过的错误：做市商自己写的签名代码，两次签名用了**同一个随机数 k**。签名是公开的，两个方程、两个未知数，旁人直接解出了密钥。2010 年的索尼、2013 年的安卓钱包、2026 年的做市商，同一道题。（[21.8 节](../../21-perpetuals/08-landscape-risks/)说的“API 密钥泄露”就是这样泄露的；平台事后追回并退还约 500 万。）
+
+</Box>
+
+合约能升级时，“能升级它的那把钥匙”就是最大的一把（[18.5 节](../../18-chains-and-protocols/05-upgrades-permissions/)、[14.2 节](../../../chains/14-solana/02-accounts/)）。
+
+## 供应链：真网站，坏代码
+
+你打开的是真网站，域名没错，合约也没错。可是网页是由几十块别人写的零件拼成的。
+
+<Flow
+  width={500} height={540}
+  caption="一个网页从写出来到你眼前，要经过的几道手。每一道都被攻破过一次以上。右边是发生过的案子。对你来说，最后看到的都是“我常用的那个网站”。"
+  nodes={[
+    { id: "a", x: 0, y: 0, w: 210, label: "开发者的账号", sub: "被钓鱼、没收回的权限", tone: "warn" },
+    { id: "b", x: 0, y: 120, w: 210, label: "公共代码包", sub: "成千上万的网站在用" },
+    { id: "c", x: 0, y: 240, w: 210, label: "第三方脚本、托管", sub: "统计、监控、加速" },
+    { id: "d", x: 0, y: 360, w: 210, label: "域名", sub: "注册商、注册局" },
+    { id: "e", x: 0, y: 480, w: 210, label: "你的浏览器", sub: "还有扩展", tone: "accent" },
+    { id: "a1", x: 260, y: 0, w: 240, label: "Ledger Connect Kit，2023", sub: "前员工的发布权限没收回", tone: "ghost" },
+    { id: "b1", x: 260, y: 120, w: 240, label: "npm，2025-09", sub: "18 个常用包，每周 20 多亿次下载", tone: "ghost" },
+    { id: "c1", x: 260, y: 240, w: 240, label: "BadgerDAO；Polymarket 两次", sub: "约 1.2 亿；约 300 万、270 万", tone: "ghost" },
+    { id: "d1", x: 260, y: 360, w: 240, label: "CoW Swap；Bonk.fun", sub: "伪造身份文件；团队账号被盗", tone: "ghost" },
+    { id: "e1", x: 260, y: 480, w: 240, label: "Trust Wallet 扩展，2025-12", sub: "2,520 个钱包，约 850 万", tone: "ghost" },
+  ]}
+  edges={[
+    { from: "a", to: "b" }, { from: "b", to: "c" }, { from: "c", to: "d" }, { from: "d", to: "e" },
+  ]}
+/>
+
+几个容易忽略的细节：
+
+- **BadgerDAO（2021）**：坏脚本悄悄待了约三周，只在用户点确认时把内容换成授权。授权攒够了才动手。所以“上周用过没事”说明不了什么。
+- **npm（2025-09）**：维护者收到一封冒充官方的邮件，在假网站上登录。坏代码会把网页里的收款地址换成攻击者的。因为几小时内就被发现，公开报道的实际损失很小。这次靠的是运气和速度。
+- **CoW Swap（2026-04）**：没有黑客技术，有人拿**伪造的身份文件**去芬兰的域名主管机构申请过户。
+- **Bonk.fun（2026-03）**：弹窗写的是“服务条款签名”，实际是授权。
+- **Polymarket（2026-06、10）**：坏在第三方供应商和监控脚本；第二次直接借用已登录的会话，用户连弹窗都没看到（[25.8 节](../../25-prediction-markets/08-risks-regulation/)）。
+- **Trust Wallet（2025-12）**：浏览器扩展会**自动更新**。发布密钥泄露后，坏版本以官方身份送进了用户的浏览器。
+
+对用户来说，结论有点反直觉：**书签能防假网站，防不了变坏的真网站。** 后者只能靠最后一道关：看弹窗，以及别把大钱放在天天上网的钱包里。
+
+## 内部人：不需要漏洞
+
+- **pump.fun（2024-05）**：入职约六周的开发者用内部权限转走约 200 万美元，后来认罪，判了六年（[26.8 节](../../26-meme-launchpads/08-risks-regulation/)）。
+- **Coinbase（2025-05 披露）**：犯罪者**花钱收买海外客服**，拿到 69,461 名客户的姓名、住址、证件照等，然后冒充官方打电话。没有密码和私钥泄露。公司拒付 2,000 万美元勒索，估计总代价 1.8 亿–4 亿美元，并承诺赔偿因此受骗的客户。
+- **Multichain（2023）**：号称多方共管，其实服务器和密钥都在首席执行官一人手里（[17.4 节](../../../chains/17-bridges-oracles/04-bridge-hacks/)）。
+
+第二条和你直接有关：**打电话的人知道你的姓名、住址、甚至持仓，不能证明他是客服。** 这些信息是可以买到的。
+
+## 第一道门：假面试
+
+上面很多大案的开头是同一个场景：有人找你谈工作。FBI 2026-12-17 的公告描述了其中一家假公司：有官网、有招聘帖、有视频面试，最后请你“做一道代码审查题”，题目里藏着恶意程序。Binance、DMM 案的公开调查里，都出现了类似的招聘手法。
+
+如果你在这个行业工作，或者只是被人邀请“帮忙试用一个软件”，该看的是：
+
+| 信号 | 为什么可疑 |
+|---|---|
+| 主动找上门，待遇好得出奇 | 正常招聘很少倒追陌生人 |
+| 要你在自己的电脑上下载并运行东西 | 这才是他们的目的；面试只是包装 |
+| 会议软件“要更新”、要装插件或测试版应用 | 用常见的网页版会议就能谈 |
+| 公司网站很新，查不到注册信息、旧新闻、真实客户 | FBI 建议用工商登记、域名年龄、第三方渠道核实 |
+| 催得急，或者要你保密 | 不给你时间找人商量 |
+
+FBI 的建议很具体：不在工作或个人电脑上运行来历不明的代码；联系方式自己另外查，不用对方给的；拿不准就先问公司的安全团队。对普通人，再加一条：**放钱的电脑，和用来“试试看”的电脑，不要是同一台。**
+
+<Box kind="asof" date="2026-12" source="美国司法部新闻稿（Mt. Gox 起诉，2023-06-09）；Cointelegraph（还款延期，2026-10）；NPR（FTX 判刑，2024-03-28）；Elliptic；Halborn、The Block（Resolv）；The Block、Galaxy（Ostium）；Unchained（Lighter）；Ledger、Trust Wallet 官方报告；Check Point（npm）；Domain Name Wire（CoW）；The Register、TechRadar（Coinbase）；FBI PSA261217（2026-12-17）">
+
+Mt. Gox 的两名被告只是被起诉，依法推定无罪。Lighter 案有研究者估计合计约 1,550 万美元（两个账户），平台没有确认。
+
+</Box>
+
+## 自测
+
+**1.** 一家交易所公布：“储备证明显示我们有 10 亿美元的币。”这能让你确定自己的钱安全吗？还缺什么？
+
+<Reveal>
+
+不能。还缺“欠客户多少”。如果欠 15 亿，10 亿的储备就是不够的。还要知道这些币有没有被抵押或借来充数，以及数据是哪一天的、由谁核对。
+
+</Reveal>
+
+**2.** Resolv 和 Ostium 都是“一把钥匙被盗”。如果只能给合约加一条检查，你会各加什么？
+
+<Reveal>
+
+Resolv：每笔（或每小时）铸造量的上限，并且铸出量要和存入的抵押相称。Ostium：价格必须是刚才的时间、和上一次报价或另一个来源的偏差不超过某个百分比，否则拒绝。两者都是让合约对钥匙保留一点怀疑。
+
+</Reveal>
+
+**3.** 有人打电话说是交易所客服，准确说出了你的住址和上个月的一笔提现，请你把币转到“安全账户”。怎么判断？
+
+<Reveal>
+
+当作诈骗处理。能说出你的信息，只说明这些信息泄露过（Coinbase 案就是客服被收买）。正规平台不会要求你把币转去别的地址。挂断，自己从书签打开平台，用站内渠道联系。
+
+</Reveal>
+
+<Box kind="summary">
+
+信任会换地方，不会消失：平台可能被偷（Mt. Gox）也可能挪用（FTX），用户看到的余额都一样正常；单把钥匙权限太大而合约言听计从，就会一丢全丢（Resolv、Ostium、Step，Lighter 做市商还重演了随机数重用）；真网站会因为开发者账号、代码包、第三方脚本、域名、扩展更新而变坏；内部人和被收买的客服不需要漏洞；很多大案的第一步是一场假面试，防法是不在放钱的电脑上运行陌生人给的东西。
+
+</Box>
+
+## 来源与延伸阅读
+
+- 美国司法部，[Mt. Gox 起诉新闻稿](https://www.justice.gov/opa/pr/russian-nationals-charged-hacking-one-cryptocurrency-exchange-and-illicitly-operating-another)；Cointelegraph，[还款推迟到 2027](https://cointelegraph.com/news/mt-gox-creditor-repayment-deadline-extended-2027)；NPR，[FTX 创始人判刑](https://www.npr.org/2024/03/28/1241210300/sam-bankman-fried-ftx-sentencing-crimes-crypto-mogul-greed)；Elliptic，[FTX 破产当天的转账](https://www.elliptic.co/insights/477-million-in-unauthorized-transfers-from-ftx/)
+- Halborn，[Resolv](https://www.halborn.com/blog/post/explained-the-resolv-hack-march-2026)；Galaxy，[Ostium](https://www.galaxy.com/insights/research/ostium-left-an-opening-for-exploiters-and-24m-went-out-the-door)；The Record，[Step Finance](https://therecord.media/step-finance-cryptocurrency-theft-shutdown)；Unchained，[Lighter](https://unchainedcrypto.com/lighter-reopens-withdrawals-hands-5-million-usdc-back-to-drained-trader/)
+- Ledger，[Connect Kit 事件报告](https://ledger.com/blog/security-incident-report)；Check Point，[npm 事件](https://blog.checkpoint.com/crypto/the-great-npm-heist-september-2025/)；Trust Wallet，[扩展 v2.68 事件](https://trustwallet.com/blog/announcements/trust-wallet-browser-extension-v268-incident-community-update)；Halborn，[BadgerDAO](https://halborn.com/blog/post/explained-the-badgerdao-hack-december-2021)；Domain Name Wire，[CoW 域名](https://domainnamewire.com/2026/04/17/domain-hijack-led-to-crypto-heist/)
+- The Register，[Coinbase 内部人事件](https://www.theregister.com/2025/05/21/coinbase_confirms_insider_breach_affects/)
+- FBI，[假公司招聘公告（2026-12-17）](https://www.ic3.gov/PSA/2026/PSA261217)

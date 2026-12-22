@@ -1,0 +1,172 @@
+---
+title: 29.4　桥与签名流程：签的不是看到的
+description: 桥和多签其实是同一个问题：一群签名的人（或机器）凭什么相信自己看到的？Kelp 的唯一验证者读到了假数据；Bybit 的签名人看着普通转账，签下的是更换钱包程序；Drift 的两名委员提前签了交出管理权的交易；Binance 的签名服务替攻击者签了字。2024 年以来最大的三起，公开调查都没有说钥匙被偷，问题出在签错了。
+sidebar:
+  label: 29.4　桥与签名
+  order: 4
+---
+import Box from "~/components/Box.astro";
+import Reveal from "~/components/Reveal.astro";
+import Flow from "~/components/diagram/Flow.astro";
+
+多签的承诺是：偷到一把钥匙没用，要凑够好几把。这个承诺基本兑现了。于是攻击者换了思路：**不偷钥匙，让拿钥匙的人自己签。**
+
+2024 年以来金额最大的三起，Binance、Bybit、Bitget，都属于这一类；DMM、Drift 也是。
+
+## 桥：证明者读到的是假话
+
+[17.4 节](../../../chains/17-bridges-oracles/04-bridge-hacks/)把桥的失败分成两类：钥匙被拿到、验证逻辑有漏洞。那里已经拆过 Ronin、Wormhole、Nomad、BNB 桥，这里只补两件事。
+
+**补一：Poly Network（2021）是第三种，权限接错了线。** 跨链消息可以让一个特权合约去执行任意函数，其中包括“更换见证人公钥”。攻击者发了一条消息，把见证人换成自己，从此他签的都算数。约 6.1 亿美元，两周内几乎全部归还。教训：能改规则的函数，不该和普通消息走同一扇门。
+
+**补二：Kelp（2026）说明“签名者诚实”也不够。**
+
+<Flow
+  width={500} height={470}
+  caption="Kelp DAO，2026-04-18（按 LayerZero 的说法）。验证者的程序没有被攻破，签名也是真的。它只是问了被掉包的节点，得到了一个假答案。而且全程只有它一个验证者，没有第二个来说“我没看到这件事”。"
+  nodes={[
+    { id: "a", x: 0, y: 0, w: 230, h: 64, label: "验证者的内部节点", sub: "两台被掉包，专对它说假话", tone: "warn" },
+    { id: "b", x: 270, y: 0, w: 230, h: 64, label: "验证者的外部节点", sub: "被流量淹没，连不上", tone: "muted" },
+    { id: "v", x: 125, y: 140, w: 250, h: 64, label: "唯一的验证者", sub: "读到：“那边已经销毁了”", tone: "accent" },
+    { id: "m", x: 125, y: 270, w: 250, h: 64, label: "以太坊上的桥合约", sub: "1 个签名就够：放行" },
+    { id: "o", x: 125, y: 400, w: 250, h: 64, label: "放出 116,500 枚 rsETH", sub: "约 2.9 亿美元，没有对应的销毁", tone: "warn" },
+  ]}
+  edges={[
+    { from: "a", to: "v" }, { from: "b", to: "v", dashed: true }, { from: "v", to: "m" }, { from: "m", to: "o" },
+  ]}
+/>
+
+责任怎么分，双方说法不同：LayerZero 起初说是 Kelp 自己选了只用 1 个验证者；Kelp 说这是文档里的默认设置。三周后 LayerZero 公开致歉，承认不该让自己的验证者为大额资金单独作证，此后不再支持这种配置，并把默认值改为 3 到 5 个。
+
+**默认设置就是大多数人的设置。** 一个产品的安全水平，看默认值比看“最多能做到多好”更准。
+
+## Bybit（2025-02）：页面和签名对不上
+
+这是理解“盲签”最好的案子。Bybit 把冷钱包放在 Safe 多签里，好几个人各用硬件钱包签名。
+
+<Flow
+  width={500} height={560}
+  caption="Bybit，2025-02-21（按 Safe、NCC Group 与 FBI 公开的材料）。合约没有漏洞，每个签名都是真的。唯一的破绽在硬件钱包的小屏幕上：那里显示的是难读的原始数据，和网页上写的不一样。"
+  nodes={[
+    { id: "a", x: 0, y: 0, w: 230, h: 64, label: "① 开发者的电脑", sub: "Safe 一名开发者中毒", tone: "warn" },
+    { id: "b", x: 270, y: 0, w: 230, h: 64, label: "② 官方网页", sub: "多了一段只针对 Bybit 的代码", tone: "warn" },
+    { id: "c", x: 270, y: 130, w: 230, h: 64, label: "③ 签名人看到的", sub: "冷钱包转热钱包，例行操作" },
+    { id: "d", x: 0, y: 130, w: 230, h: 64, label: "④ 硬件钱包收到的", sub: "委托调用一个陌生合约", tone: "accent" },
+    { id: "e", x: 125, y: 270, w: 250, h: 64, label: "⑤ 几个人都签了", sub: "都看同一个网页", tone: "accent" },
+    { id: "f", x: 125, y: 390, w: 250, h: 56, label: "⑥ 钱包的程序被换掉", sub: "主人变成了攻击者" },
+    { id: "g", x: 125, y: 500, w: 250, h: 56, label: "⑦ 约 15 亿美元被转走", sub: "平台借款补足客户资产", tone: "muted" },
+  ]}
+  edges={[
+    { from: "a", to: "b" }, { from: "b", to: "c", label: "显示" }, { from: "b", to: "d", label: "送去签" },
+    { from: "c", to: "e" }, { from: "d", to: "e" }, { from: "e", to: "f" }, { from: "f", to: "g" },
+  ]}
+/>
+
+“委托调用”（delegatecall）是什么？普通调用像请外面的师傅来做一件事；委托调用像**把自己家的钥匙和户口本交给他，让他以你的身份在你家里做事**。这一次，他做的事是把门锁换了。
+
+三道本来能拦住它的关：
+
+1. **换一个渠道核对。** 几个签名人看的是同一个网页，网页坏了，几双眼睛等于一双。应当有人用另一台设备、另一个软件，把待签内容重新解析一遍。
+2. **只允许已知的操作。** 冷钱包平时只做“转到自家热钱包”一件事，“委托调用陌生合约”应当直接被规则拒绝。
+3. **大额延迟。** 如果这笔操作要等 24 小时才生效，有很大机会被发现。
+
+之后，以太坊基金会 2026-05 接手推广“明文签名”（Clear Signing，标准号 ERC-7730），让硬件钱包把内容翻译成人话；Ledger 和 Trezor 都已支持，但要合约方先提供翻译说明，覆盖面还在扩大。
+
+## 同一个形状，七个案子
+
+| 案子 | 签名的人（或系统）以为在签 | 实际签下的 |
+|---|---|---|
+| DMM，2024-05，约 3.08 亿 | 员工发起的正常转账 | 被改过的转账请求 |
+| WazirX，2024-07，约 2.35 亿 | 例行转账 | 交出多签控制权（平台与托管方互相指责，见总表） |
+| Radiant，2024-10，约 5,000 万 | 页面和模拟都正常的操作 | 把借贷池的所有权交出去 |
+| Bybit，2025-02，约 15 亿 | 冷转热 | 换掉钱包的程序 |
+| Drift，2026-04，约 2.8 亿 | 误导性的签名请求 | 交出管理权 |
+| Bitget，2026-09，约 3.875 亿 | 审批系统看到的正常转账 | 内容被改过的转账 |
+| Binance，2026-10，约 63.4 亿 | 签名服务收到的“内部请求” | 转账，外加 EIP-7702 授权 |
+
+（美元，事发时价值。）下面细看最后两类里最有教益的两个。
+
+### Drift：没有日期的支票
+
+Solana 上的普通交易大约 30 秒不上链就作废（[14.6 节](../../../chains/14-solana/06-fees/)）。但有一种**持久 nonce** 交易，签好以后一直有效，等于一张没写日期的支票。它本来是给“几个人不在同一时区”的多签用的。
+
+| 时间（2026 年） | 发生了什么 |
+|---|---|
+| 2025 年秋起 | 一伙人自称量化交易公司，在几个国家的会议上当面结识 Drift 的贡献者，还真的存进 100 多万美元 |
+| 03-23 | 有人建好持久 nonce 账户；两名委员在不知情中预签了交易 |
+| 03-27 | Drift 例行更换安全委员会：新规则是 5 人中 2 人即可，**时间锁为 0**。旧签名作废 |
+| 03-30 | 攻击者又拿到了新委员的预签 |
+| 04-01 | 提交两笔预签交易，相隔几秒，管理权易手；接着上架一个自造的假代币当抵押，约 12 分钟提走 31 笔 |
+
+Drift 对用户的首批赔付约为损失的 1%，后继平台 Velocity 2026-12-31 关停（[21.4 节](../../21-perpetuals/04-architectures/)）。
+
+三个数字决定了结局：**2**（只要两个人）、**0**（没有时间锁）、**∞**（签名不过期）。任何一个不同，攻击都会困难得多。
+
+### Binance：没有人签，系统自己签了
+
+| 时间（UTC） | 发生了什么（Binance 初步报告） |
+|---|---|
+| 2026-06 | 一名运维工程师装了被掉包的开发工具；公司换了电脑和凭证，但攻击者已经知道他是谁、管什么 |
+| 09 | 另一名工程师参加了假的视频面试，下载“作业”，电脑中毒 |
+| 10-20 | 攻击者经由内部工具控制了更多同事的账号，找到一个部署权限 |
+| 10-29 17:15 起 | 在内部环境里部署自己的程序，直接向**内部签名服务**发请求，绕过正常提现流程 |
+| 20:05–23:56 | 大量资产从十条链的热钱包转出；以太坊上还签了 EIP-7702 授权 |
+| 10-30 00:10 | 清除授权 |
+
+官方没有说私钥泄露。约 63.4 亿美元，平台自己承担；约 28.5 亿被冻结或拦截（初步数）。FBI 把它归因于朝鲜的 TraderTraitor。
+
+EIP-7702 的部分最值得普通人注意。签了它，这个地址就由一段外来的代码接管（[10.6 节](../../../chains/10-ethereum/06-erc-standards/)）。所以**光暂停提现不够**：转钱的已经不是提现系统，而是链上那段代码，后来转进这个地址的钱也会被扫走，直到授权被清除。
+
+<Box kind="intuition" title="把七个案子压成一句话">
+
+签名只证明“这把钥匙同意了”，不证明“拿钥匙的人明白自己同意了什么”。所以安全不能只数钥匙，还要问：**每个签名人是从哪里得知自己在签什么的？这些渠道互相独立吗？** 如果都看同一个网页，5-of-9 也只是 1-of-1（[17.4 节](../../../chains/17-bridges-oracles/04-bridge-hacks/)的“独立性”）。
+
+</Box>
+
+<Box kind="asof" date="2026-12" source="LayerZero 事故声明（2026-04）与致歉（The Block，2026-05-09）；NCC Group、FBI PSA250226（Bybit）；BlockSec、The Block（Drift）；Binance 官方初步报告（2026-11-03）、TRM Labs、The Record（FBI 点名 Binance，并提到 Kelp）；TechCrunch（美日韩联合声明，2025-01-14）；TRM Labs、BleepingComputer（Bitget）；以太坊基金会博客（2026-05-12，Clear Signing）">
+
+- Binance 与 Bitget 的调查仍在继续，上面是截至 2026-12-22 公开的初步结论。
+- 这些案子里，除了 Bitget 还只是怀疑，其余都被归因于与朝鲜有关的团伙，但说话的人不同：Bybit、Binance、DMM 由 FBI 等执法机构公开点名；WazirX、Radiant 见美日韩 2025-01 的联合声明；Kelp 先是 LayerZero 的初步判断，The Record 转述 FBI 也归于同一团伙；Drift 是 Drift 与安全公司的判断。
+
+</Box>
+
+## 自测
+
+**1.** 一个协议说：“我们用 6-of-9 多签，还有硬件钱包，很安全。”根据本节，你会追问哪三个问题？
+
+<Reveal>
+
+（1）九个人是不是都通过同一个网页看待签内容？有没有第二个独立的渠道解析一遍？（2）管理员操作有没有时间锁，多长？（3）签名会不会过期，能签的操作有没有白名单（例如禁止委托调用陌生合约）？
+
+</Reveal>
+
+**2.** Drift 的 03-27 那次更换委员会，本来让攻击者之前骗到的签名作废了。为什么没救成？
+
+<Reveal>
+
+因为新配置更容易攻破：5 人里只要 2 人，时间锁是 0。攻击者三天内又骗到了新委员的预签。如果当时设了时间锁，管理权转移要等几天才生效，团队就有机会看到并取消。
+
+</Reveal>
+
+**3.** 你的钱包误签了一份恶意的 EIP-7702 授权。为什么“先把新买的币转进来再说”是坏主意？
+
+<Reveal>
+
+这个地址已经由外来代码接管，新转进来的币可能立刻被扫走。应当先停止往里转，在一台干净的设备上清除授权；更稳妥的是把剩下的资产转到一个全新助记词的钱包，旧地址不再使用（[29.6 节](../06-user-losses/)）。
+
+</Reveal>
+
+<Box kind="summary">
+
+桥和多签的共同问题是“签名者凭什么相信自己看到的”：Kelp 唯一的验证者读了被掉包的节点，Bybit 几个签名人看着同一个被改过的网页签下了更换钱包程序，Drift 两名委员预签了不会过期的交权交易且没有时间锁，Binance 的内部签名服务替攻击者签出转账和 EIP-7702 授权；钥匙一把没丢也能丢几十亿；防线是独立渠道核对、操作白名单、时间锁、大额限速，以及会过期的签名。
+
+</Box>
+
+## 来源与延伸阅读
+
+- LayerZero，[Kelp 事件声明](https://layerzero.network/blog/kelpdao-incident-statement)；The Block，[Kelp 的反驳](https://www.theblock.co/post/398204/kelp-dao-shifts-blame-layerzero)、[LayerZero 致歉](https://theblock.co/post/400629/layerzero-issues-public-apology-for-kelp-dao-exploit-response-admits-fault-in-single-verifier-setup)；CertiK，[Poly Network](https://www.certik.com/blog/poly-network-exploit)
+- NCC Group，[Bybit 案技术分析](https://nccgroup.com/sg/research-blog/in-depth-technical-analysis-of-the-bybit-hack)；FBI，[关于 Bybit 的公告](https://www.ic3.gov/PSA/2025/PSA250226)
+- BlockSec，[Drift 案分析](https://blocksec.com/blog/drift-protocol-incident-multisig-governance-compromise-via-durable-nonce-exploitation)；The Block，[六个月的骗局](https://www.theblock.co/post/396361)、[赔付约 1%](https://www.theblock.co/news/ecosystems/2026-10-02-drift-opens-exploit-recovery-claims-initial-payouts-just-over-1-user-losses-417581)
+- Binance，[初步调查结果](https://www.binance.com/en/blog/community/3229153443759566763)；TRM Labs，[链上分析](https://www.trmlabs.com/resources/blog/north-korea-steals-usd-6-36-billion-from-binance-in-the-largest-hack-in-history)；The Record，[FBI 的归因](https://therecord.media/fbi-blames-tradertraitor-for-binance-hack)；TechCrunch，[美日韩联合声明](https://techcrunch.com/2025/01/14/north-korea-stole-over-659m-in-crypto-heists-during-2024-deploys-fake-job-seekers/)
+- TRM Labs，[Bitget](https://www.trmlabs.com/resources/blog/bitget-loses-usd-3516-million-in-hot-wallet-breach-in-likely-north-korea-attack)；BleepingComputer，[Bitget 调查结果](https://bleepingcomputer.com/news/security/bitget-hacked-via-zero-day-in-third-party-security-products)
+- 以太坊基金会，[Clear Signing（2026-05-12）](https://blog.ethereum.org/2026/05/12/clear-signing-announcement)

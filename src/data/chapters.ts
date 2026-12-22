@@ -54,7 +54,7 @@ export const chapters: Chapter[] = [
   { ...c(26, "protocols", "meme-launchpads", "Meme 发射台", "pump.fun 上一个新币的价格曲线是怎么设计的？"), ready: true },
   { ...c(27, "protocols", "protocol-atlas", "项目图鉴", "各条链上最大的协议分别是谁，各自做什么？"), ready: true },
   { ...c(28, "protocols", "build-a-dapp", "做一个 dApp", "一个 Web3 应用由哪些部分组成，怎么搭起来？"), ready: true },
-  c(29, "protocols", "security-lessons", "安全与历史教训", "那些被盗的大案，分别错在哪一步？"),
+  { ...c(29, "protocols", "security-lessons", "安全与历史教训", "那些被盗的大案，分别错在哪一步？"), ready: true },
   c(30, "protocols", "frontiers", "前沿", "量子计算机、账户抽象和 intents 会怎样改变这一切？"),
 ];
 

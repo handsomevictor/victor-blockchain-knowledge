@@ -1,0 +1,150 @@
+---
+title: 29.1　全景：钱在哪一层丢的
+description: 把一笔链上操作拆成七层，每一层都丢过钱。2026 年被盗金额创了纪录，Chainalysis 说超过 100 亿美元，其中一起就占了六成多。各家统计对不上，是因为数的东西不同。本书用 DeFiLlama 的公开数据自己算：2021 年以来 1,232 起，最大的 8 起占了一半，中位数只有约 82 万美元；起数最多的是合约代码，金额最大的是人和网页（主要因为 Binance 一起）。
+sidebar:
+  label: 29.1　钱在哪一层丢的
+  order: 1
+---
+import Box from "~/components/Box.astro";
+import Reveal from "~/components/Reveal.astro";
+import Flow from "~/components/diagram/Flow.astro";
+import Widget from "~/components/Widget.astro";
+import LossCurve from "~/widgets/losscurve/LossCurve.svelte";
+
+## 七层，每一层都丢过钱
+
+你在网页上点一次“存入”，请求要穿过好几层，才会变成链上的一笔账。
+
+<Flow
+  width={500} height={560}
+  caption="一次操作经过的层。左边一列是必经之路；右边三个方框是合约还要依赖的东西。任何一层出错，钱都可能丢，而且上面几层出错时，下面的合约会照常执行：它看到的是一笔签名有效的交易。"
+  nodes={[
+    { id: "u", x: 0, y: 0, w: 230, label: "① 你和你的钱包", sub: "助记词、地址、判断", tone: "accent" },
+    { id: "f", x: 0, y: 120, w: 230, label: "② 网页与供应链", sub: "域名、脚本、扩展" },
+    { id: "s", x: 0, y: 240, w: 230, label: "③ 签名流程与多签", sub: "看到的 = 签下的？", tone: "warn" },
+    { id: "c", x: 0, y: 360, w: 230, label: "④ 合约代码", sub: "规则有没有写错" },
+    { id: "m", x: 0, y: 490, w: 230, label: "钱", sub: "转走了，通常撤不回来", tone: "muted" },
+    { id: "p", x: 290, y: 240, w: 210, h: 64, label: "⑤ 价格与治理", sub: "谁能推动价格和投票" },
+    { id: "b", x: 290, y: 355, w: 210, h: 64, label: "⑥ 跨链桥", sub: "另一条链说的是真的吗" },
+    { id: "k", x: 290, y: 470, w: 210, h: 64, label: "⑦ 密钥与内部人", sub: "谁拿着管理员的钥匙", tone: "warn" },
+  ]}
+  edges={[
+    { from: "u", to: "f" }, { from: "f", to: "s" }, { from: "s", to: "c" }, { from: "c", to: "m" },
+    { from: "p", to: "c" }, { from: "b", to: "c" }, { from: "k", to: "c" },
+  ]}
+/>
+
+后面几节就按这七层走。先记住一件事：**合约没有漏洞，不等于钱安全。** 第 ①、②、③、⑦ 层出事时，合约一行都没写错。
+
+## 到底被偷了多少：看谁在数
+
+<Box kind="asof" date="2026-12" source="Chainalysis《2027 Crypto Crime Report》被盗资金部分（2026-12-17）；TRM Labs（Korea JoongAng Daily 2026-12-16、crypto.news 转述，数据截至 12-07）；DeFiLlama api.llama.fi/hacks（本书读取，2026-12-22 16:38 UTC）；FBI IC3 2025 年报（The Block 等转述，2026-04）；Scam Sniffer 2025 年报（Cointelegraph，2026-01）">
+
+| 谁统计的 | 数的是什么 | 数字 |
+|---|---|---|
+| Chainalysis | 平台被盗 ＋ 个人钱包被盗，全部公链 | 2026 年 1 月到 12 月初超过 **100 亿**美元；2025 年 43.4 亿 |
+| TRM Labs | 黑客攻击 | 2026 年近 90 亿（截至 12-07） |
+| DeFiLlama | 公开报道过的单起事件，含几千美元的小案 | 2026 年 386 起有金额，约 89.3 亿；2025 年约 27.2 亿 |
+| FBI（IC3） | 美国人报案的损失，**主要是诈骗** | 2025 年涉及加密货币约 113.7 亿，18 万多件 |
+| Scam Sniffer | 以太坊系链上的签名钓鱼 | 2025 年约 0.84 亿，10.6 万人 |
+
+</Box>
+
+这几个数字不能相加，也不能互相反驳。它们数的是不同的东西：
+
+- **范围不同**：算不算个人钱包？算不算诈骗（自己转出去的）？
+- **价格不同**：按事发时的币价，还是现在的。
+- **会改**：Chainalysis 在 2025-12 说当年是 34 亿，一年后写成 43.4 亿。这类统计会随着认出新案子、新地址而上调。
+- **都偏低**：没人发现的、没报案的，不在里面。
+
+**看到“今年被盗 X 亿”，先问三件事：谁数的、数什么、到哪天。**
+
+2026 年之所以是纪录，主要因为一起：10-29 Binance 热钱包被盗约 63 亿美元，约占 Chainalysis 年度总数的 65%。去掉它，2026 年按 DeFiLlama 还剩约 26 亿。要公平比较，2025 年也得去掉最大的 Bybit，剩约 13 亿：2026 年仍约是两倍。Chainalysis 这样剔除后，也说 2026 年更多（多 5 亿多美元）。
+
+## 少数几起占了大头
+
+你学过统计，应该一眼认出这是**长尾分布**：绝大多数案子很小，少数几起极大。描述它时，平均数和中位数会给出完全不同的印象。
+
+<Widget title="被盗金额的分布" desc="数据是本书从 DeFiLlama 公开接口读取的 1,232 起事件（2021-01 至 2026-12-22，有金额的）。换一个年份，或者把最大的几起拿掉，看平均数和中位数各变多少。">
+  <LossCurve client:visible />
+</Widget>
+
+可以试试：
+
+1. 看默认的全部年份：平均每起约 1,741 万，中位数只有约 82 万。**“平均一起”并不存在**，它是被几个巨案拉上去的。
+2. 把“去掉最大的”拉到 1：总额少了 64 亿，平均数掉了三成，中位数纹丝不动。
+3. 选 2026 年：一起就超过一半。再选 2023 年，没有这种巨案，曲线明显平一些。
+4. 看底下的类别表：**起数最多的是合约代码（37%），金额最大的是人和网页（48%）**。换成 2023 年，再看排名有没有变。
+
+金额第一这个位置，几乎全靠 Binance 一起。去掉它，最大的变成“密钥与权限”（约 35%），“人和网页”退到约 26%。**一条结论如果拿掉一个数据点就翻过来，它就不够牢。**
+
+<Box kind="intuition" title="这对你意味着什么">
+
+- 看“今年比去年安全吗”，不能只看总额：总额几乎由一两起决定，像掷骰子。中位数和起数更稳。
+- 看“哪一类最危险”，要说清是**按起数**还是**按金额**。协议的开发者该盯起数（代码错得最频繁）；把钱放在大平台的人该盯金额（大钱丢在人和流程上）。
+- 2026 年的起数（386）是 2025 年（146）的 2.6 倍，中位数却从约 87 万降到约 50 万：小案变多了。Chainalysis 认为，更强的 AI 工具让找漏洞变便宜是原因之一；另外，记录得更勤也会让起数变多，两者分不开。
+
+</Box>
+
+<Box kind="math" title="这份数据怎么来的，有哪些毛病">
+
+- 读取 `api.llama.fi/hacks`，共 1,434 条；去掉 2021 年以前的 134 条和没有金额的 68 条，剩 1,232 条。只留年份、类别、金额，没有名字和地址。
+- 不用 2020 年及以前的数据，因为早年记录稀疏，还有一条争议很大的 35 亿美元旧案（LuBian 矿池），它一条就能改变所有结论。
+- 类别是把 DeFiLlama 的 13 类归并成 6 类。一起案子往往横跨几类（Bybit 被归在“社会工程”，按本章的分层算“签名流程”），所以占比只看大概。
+- 没有去重，可能有个别重复；金额是第三方估计，常被后来的官方报告修正。
+- “归还金额”那一栏本书没有用：它把“平台自己掏钱赔”和“从黑客手里追回”混在了一起。
+
+</Box>
+
+## 归因：谁干的，谁说的
+
+本章常出现一句话：“某机构归因于朝鲜。”按 Chainalysis 的统计，2026 年与朝鲜有关的团伙偷了近 80 亿美元，占各类平台损失的约 86%；TRM 说是 74.1 亿、83%。两家算法不同，方向一致。
+
+读这类说法要分三档：
+
+1. **执法机构公开点名**：例如 FBI 对 Bybit、Binance。它通常不公布全部证据。
+2. **安全公司的判断**：根据链上资金走向和恶意程序的特征推断，常带“高度可信”“很可能”。
+3. **当事方自己的怀疑**：例如 Bitget 的负责人说“很可能”，此时还没有定论。
+
+本章每次都写明是哪一档。
+
+## 自测
+
+**1.** 新闻说：“2026 年平均每起黑客事件损失 2,314 万美元，比 2025 年的 1,860 万更严重。”用本节的组件，你会怎样补充？
+
+<Reveal>
+
+平均数被 Binance 一起拉高了。2026 年的中位数约 50 万，比 2025 年的约 87 万还低。更准确的说法是：2026 年小案变多，同时出现了一起史无前例的大案。两年各去掉最大的一起，平均是约 669 万对 907 万，2026 年仍更低。
+
+</Reveal>
+
+**2.** FBI 说 2025 年美国人因加密货币损失 113.7 亿，Chainalysis 说全球被盗 43.4 亿。全球怎么会比美国还少？
+
+<Reveal>
+
+两边数的不是同一件事。FBI 数的是报案损失，大头是投资诈骗，受害者自己把钱转给了骗子；Chainalysis 这个数字只算“被盗”，不含诈骗（诈骗它另有一份统计）。
+
+</Reveal>
+
+**3.** 为什么第 ② 层（网页）出事时，合约审计帮不上忙？
+
+<Reveal>
+
+审计检查的是第 ④ 层。网页被换掉后，用户签下的是一笔格式正确、签名有效的交易，只是内容不是他以为的那个。合约没有办法知道你“以为”自己在签什么，只能照章执行。
+
+</Reveal>
+
+<Box kind="summary">
+
+链上的钱会在七层里丢：用户与钱包、网页与供应链、签名流程、合约代码、价格与治理、跨链桥、密钥与内部人，其中好几层出事时合约一行都没写错；各家统计对不上是因为范围、价格和截止日不同；2026 年 Chainalysis 口径超过 100 亿美元，Binance 一起占约 65%；2021 年以来的 1,232 起里，最大的 8 起占一半，中位数约 82 万而平均约 1,741 万，起数最多的是合约代码，金额最大的是人和网页（去掉 Binance 则是密钥与权限）。
+
+</Box>
+
+## 来源与延伸阅读
+
+- Chainalysis，[2026 年被盗资金（2027 Crypto Crime Report）](https://www.chainalysis.com/blog/2027-crypto-crime-report-stolen-funds/)；The Block，[2025-12 时的 2025 年数字](https://www.theblock.co/amp/post/382477/crypto-hack-2025-chainalysis)
+- DeFiLlama，[被盗事件数据库](https://defillama.com/hacks)（可实时查看，数字会变）
+- TRM Labs 年度数字：[Korea JoongAng Daily，2026-12-16](https://www.koreajoongangdaily.com/korea/north-korea-drove-83-of-crypto-theft-in-2026-report-says/13025063)；[TRM 关于 Binance 的分析](https://www.trmlabs.com/resources/blog/north-korea-steals-usd-6-36-billion-from-binance-in-the-largest-hack-in-history)
+- Immunefi，[2026 Hacks Breakdown](https://immunefi.com/research/2026-hacks-breakdown/)（同样基于 DeFiLlama，截至 10 月，中位数约 50 万，可与本节对照）
+- The Block，[FBI IC3 2025 年报：加密货币相关损失](https://www.theblock.co/post/397134/fbi-says-crypto-related-fraud-losses-hit-record-11-4-billion-in-2025-with-seniors-bearing-the-brunt)；Cointelegraph，[Scam Sniffer 2025 年报](https://cointelegraph.com/news/crypto-phishing-losses-fell-83-percent-2025-wallet-drainers)
+- Elliptic，[LuBian 旧案与美国的没收诉讼](https://www.elliptic.co/insights/15-billion-seized-by-us-originates-from-iranchina-bitcoin-miner-theft)
