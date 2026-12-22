@@ -1,0 +1,172 @@
+---
+title: 25.8　风险与监管
+description: 预测市场的风险不只是“猜错”：有内幕信息的人、能直接影响结果的人、规则歧义、预言机与投票、前端被植入恶意脚本、资金锁定、抵押品和合约，都可能让你在猜对时也拿不到钱。监管上最大的争论是它算金融衍生品还是赌博：美国 CFTC 主张联邦专属管辖并在 2026-12 定稿新规则，多个州反对，上诉法院判决互相冲突，最高法院尚未决定是否受理；法国、西班牙、新加坡等地已封锁部分平台。
+sidebar:
+  label: 25.8　风险与监管
+  order: 8
+---
+import Box from "~/components/Box.astro";
+import Reveal from "~/components/Reveal.astro";
+import Flow from "~/components/diagram/Flow.astro";
+
+## 猜对了，也可能拿不到钱
+
+从“我觉得会发生”到“钱回到手里”，中间有好几关：
+
+<Flow
+  width={500} height={620}
+  caption="一份合约从买入到兑付要过的关。左边是流程，右边是每一关可能出的问题。只有第一关是“猜得对不对”，其余都和你的判断无关。"
+  nodes={[
+    { id: "a", x: 0, y: 0, w: 210, label: "① 判断事件", tone: "accent" },
+    { id: "b", x: 0, y: 110, w: 210, label: "② 下单买入", tone: "def" },
+    { id: "c", x: 0, y: 220, w: 210, label: "③ 持有等待", tone: "def" },
+    { id: "d", x: 0, y: 330, w: 210, label: "④ 判定结果", tone: "def" },
+    { id: "e", x: 0, y: 440, w: 210, label: "⑤ 赎回 1 美元", tone: "def" },
+    { id: "f", x: 0, y: 550, w: 210, label: "⑥ 换成法币", tone: "def" },
+    { id: "a1", x: 270, y: 0, w: 230, label: "对手知道得更多", sub: "内幕、更快的消息", tone: "warn" },
+    { id: "b1", x: 270, y: 110, w: 230, label: "价差、手续费、恶意网页", sub: "签了不该签的东西", tone: "warn" },
+    { id: "c1", x: 270, y: 220, w: 230, label: "资金锁定、想卖没人接", sub: "争议期间更严重", tone: "warn" },
+    { id: "d1", x: 270, y: 330, w: 230, label: "规则歧义、投票被左右", sub: "25.5 节", tone: "warn" },
+    { id: "e1", x: 270, y: 440, w: 230, label: "合约漏洞、抵押品脱锚", sub: "pUSD → USDC.e → USDC", tone: "warn" },
+    { id: "f1", x: 270, y: 550, w: 230, label: "地区限制、平台冻结", sub: "本页后半", tone: "warn" },
+  ]}
+  edges={[
+    { from: "a", to: "b" }, { from: "b", to: "c" }, { from: "c", to: "d" }, { from: "d", to: "e" }, { from: "e", to: "f" },
+    { from: "a1", to: "a", dashed: true }, { from: "b1", to: "b", dashed: true }, { from: "c1", to: "c", dashed: true },
+    { from: "d1", to: "d", dashed: true }, { from: "e1", to: "e", dashed: true }, { from: "f1", to: "f", dashed: true },
+  ]}
+/>
+
+## 内幕信息与操纵结果
+
+股票的内幕交易大家都懂。预测市场的麻烦更大，因为**很多问题的答案，本来就有人提前知道**：谁会被任命、军事行动哪天开始、视频里会说哪个词。
+
+有人认为内幕者入场能让价格更快反映真相；反对者指出，普通人是在和已经看过答案的人对赌，而且会诱使掌握机密的人泄密。
+
+**操纵结果**比内幕更直接：如果押注的收益大于改变事件本身的成本，就有人会去改变事件。题目越小、越容易被一个人左右，风险越高。
+
+<Box kind="asof" date="2026-12" source="CFTC 新闻稿 9217-26（2026-04-23）；半岛电视台（2026-12-19）；法国 ANJ 公告（2026-07-17）；The Block（2026-03-24）">
+
+- **美国首例内幕案**：2026-04-23，美国司法部和 CFTC 分别起诉一名陆军士兵，指控他利用参与行动得知的机密，押注马杜罗下台，获利 40 多万美元。2026-12-18，纽约联邦陪审团裁定一项**电信欺诈**罪名成立，另外四项（包括商品欺诈、滥用政府机密信息）**不成立**；量刑定在 2027-06-25。本人作证说不认为自己违法。
+- **法国气象案**：2026-05-04，巴黎检方就押注天气的可疑交易立案调查，怀疑气象传感器可能被动过手脚。
+- **平台规则**：2026-03 Polymarket 与 Kalshi 同时收紧。Polymarket 明确禁止三类：用窃取的机密交易、用非法泄露的消息交易、能直接影响结果的人交易；Kalshi 提前拦截候选人和运动员交易与自己有关的市场。
+
+</Box>
+
+## 前端：合约没破，钱没了
+
+2026 年 Polymarket 国际站出过两次**供应链攻击**：黑客没有攻破合约，而是攻破了网站引用的第三方脚本。用户打开的是真网站，网页里跑的却是攻击者的代码。
+
+| 时间 | 经过 | 损失 |
+|---|---|---|
+| 2026-06-25 | 第三方供应商被攻破，恶意脚本注入前端；已移除，承诺全额赔付 | 约 290–310 万美元，11 个钱包（链上分析机构） |
+| 2026-10-29 | 第三方性能监控脚本被攻破，利用用户已登录的会话卖出持仓、转走资金；国际站暂停交易约一小时，美国站未受影响 | 270 万美元（官方）；约 710 个钱包（分析机构） |
+
+第二次事件后，Polymarket 称共退还 390 万美元，其中 120 万用来补偿停机造成的损失；到 10-30 已向 95% 受影响的钱包全额退款。
+
+[18.1 节](../../18-chains-and-protocols/01-what-is-a-protocol/)说过，前端和合约是两样东西（更多案例见[第 29 章](../../29-security-lessons/)）：合约审计只保护合约，**不保护你眼前的网页**。10 月那次，攻击代码借用的是已经登录的会话，用户不一定有机会再看一眼签名。
+
+## 算衍生品，还是算赌博
+
+这是全球监管争论的核心。同一份“某队周六会赢吗”的合约：
+
+- 说它是**金融衍生品**：它是可交易的合约，价格由市场决定，能对冲、能提供信息，应由金融监管机构管。
+- 说它是**赌博**：对绝大多数人，它就是押一场球，应由博彩机构管，要牌照、要交税、要保护成瘾者和未成年人。
+
+### 美国：联邦与州之争
+
+<Box kind="asof" date="2026-12" source="SCOTUSblog（2026-12-14）；predictionmarketlaws.com 诉讼追踪（2026-12-21 更新）；Dechert 对最终规则的说明（2026-12）；DeFi Rate（2026-12，24 州起诉）；CFTC 最终规则文本">
+
+- **联邦**：商品期货交易委员会（CFTC）认为这类合约归它专属管辖。2026-12-04 定稿新规则、12-09 刊登，**2027-02-08 生效**：不再一刀切禁止“涉及博弈”的合约，改为逐个审查；最终比分、晋级这类较可能通过，受伤、裁判判罚、单个动作、未成年人赛事较不可能通过；**选举不算“博弈”**。
+- **州**：2026-12-14，24 个州起诉 CFTC，要求撤销这项规则，理由包括越权，以及通过时委员会只有一名委员。
+- **上诉法院互相冲突**：第三巡回法院 2026-04 支持 Kalshi（初步裁定）；第九（2026-08）、第六（2026-09）和第四巡回法院站在州一边。
+- **最高法院**：三份申请待审，截至 2026-12-21 **尚未决定是否受理**。Kalshi 12-15 又递交两份申请，涉及内华达、俄亥俄、田纳西三案（后两案已合并审理，[DeFi Rate](https://defirate.com/news/kalshi-supreme-court-vacate-sixth-ninth-circuit-losses/)），追踪网站称尚无案号，不算在这三份里。
+
+所以在美国，同一份体育合约在一个州可以交易、在另一个州可能被叫停，而且随时会变。
+
+</Box>
+
+### 其他国家和地区
+
+<Box kind="asof" date="2026-12" source="法国 ANJ 公告（2026-07-17）；Cointelegraph（西班牙，2026-05-26）；The Block（新加坡，2025-01-12）">
+
+- **法国**：博彩管理局（ANJ）2026-02 重申预测网站在法国没有获得许可、属于非法博彩；**2026-07-16 下令互联网服务商封锁 Polymarket 网站**，理由包括没有验证用户身份、首页实时赔率构成对未授权博彩的宣传。为未获许可的博彩做广告、传播其赔率，可罚款 10 万欧元。据报道，Polymarket 表示要诉诸法院；本书未查到判决。
+- **西班牙**：2026-05-26 起，作为预防措施封锁 Polymarket 和 Kalshi，等待审理。
+- **新加坡**：2025-01 媒体报道已封锁 Polymarket，称其为无牌博彩网站。
+- ANJ 的公告还列出德国、比利时、罗马尼亚、瑞士、波兰、荷兰、希腊、意大利、葡萄牙、乌克兰、捷克，称它们已限制或封锁预测市场。
+
+各地规则变化很快，以当地监管机构的最新公告为准。本书只陈述监管状态，不讨论怎样绕过限制。
+
+</Box>
+
+## 风险清单
+
+| 风险 | 问自己什么 |
+|---|---|
+| 信息不对称 | 有没有人已经知道答案？有没有人能决定答案？ |
+| 规则歧义 | 我读过规则全文吗？取消、推迟、部分满足怎么算？ |
+| 判定机制 | 谁拍板？他们可能持仓吗？ |
+| 流动性 | 我想提前退出时，买一的价格和数量是多少？ |
+| 资金占用 | 锁多久？这段时间的利息是多少？ |
+| 费用 | 吃单费占本金多少？便宜合约尤其要算 |
+| 技术 | 我签名的内容是什么？抵押品经过几层包装？ |
+| 法律 | 我所在的地方允许吗？ |
+
+预测市场扣掉手续费后是**负和游戏**：所有人赚的钱加起来，等于所有人亏的钱减去手续费。不收手续费时它是零和，一个人赚的正是另一个人亏的；它不像质押或放贷那样，本身会产生收益。
+
+## 本章概念清单
+
+| 概念 | 一句话 |
+|---|---|
+| 是/否合约 | 到期值 1 或 0，价格大致是概率 |
+| 抽水（overround） | 庄家各结果暗含概率之和超过 100% 的部分 |
+| 拆分 / 合并 / 赎回 | 1 美元换一对；一对换 1 美元；赢的一份换 1 美元 |
+| 条件代币（CTF） | 把抵押品拆成各结果代币的通用合约 |
+| negative risk | 多选一市场里，一份“否” ＝ 其余每个结果各一份“是” |
+| 铸造成交 | 买“是”遇上买“否”，凑 1 美元造一对新份额 |
+| LMSR | 用 softmax 定价的做市商，最多亏 b·ln n |
+| 乐观预言机 | 先相信提议，允许质疑，最后投票 |
+| 最后公平价 | 事件没有结果时，按消息前的价格结算 |
+| 校准 | 标 x% 的事，长期约 x% 发生 |
+| Brier 分数 | 价格与结果之差的平方平均，越小越好 |
+| 长尾偏差 | 便宜的小概率合约被买贵 |
+| 名义量 / 成交额 | 按份数 / 按实付的钱 |
+
+## 自测
+
+**1.** “某主播今晚直播会不会说某个词？”这类市场，有哪些 25.8 节提到的风险特别突出？
+
+<Reveal>
+
+结果由一个人决定，而且成本几乎为零：主播本人或朋友可以先买再说（或故意不说），这是“能直接影响结果的人交易”。提前看过稿子的人是内幕。规则也容易有歧义：说错音算不算、引用别人的话算不算。
+
+</Reveal>
+
+**2.** 你在受信任的官方网站上交易，合约经过多次审计。为什么仍然可能被盗？
+
+<Reveal>
+
+网页会加载第三方脚本（性能监控、客服、统计），任何一个被攻破，攻击者的代码就在真网站里运行：可以弹出恶意的签名请求，也可以直接借用你已登录的会话卖仓、转账。2026 年 Polymarket 的两次事件都出在第三方脚本。能降低损失的办法是：不用时退出登录、看清要签的内容、不把大额资金放在常用的交易账户里。
+
+</Reveal>
+
+**3.** 美国 CFTC 已经定稿规则，为什么还不能说“体育预测合约在全美合法”？
+
+<Reveal>
+
+规则 2027-02-08 才生效，24 个州已起诉要求撤销；更关键的是，联邦规则能否排除各州的博彩法，上诉法院的判决互相矛盾，第三巡回支持平台，第四、第六、第九支持州，最高法院还没决定是否受理。在有统一判决之前，各州情况不同。
+
+</Reveal>
+
+<Box kind="summary">
+
+猜对不等于拿到钱：内幕者和能左右结果的人、规则歧义、判定机制、前端被攻破、流动性、抵押品和地区限制都是独立的关口；2026 年 Polymarket 两次被盗都出在第三方脚本，而不是合约；美国首例内幕案中，陪审团只认定电信欺诈一项成立；监管的核心争论是“衍生品还是赌博”，美国 CFTC 的新规则定于 2027-02-08 生效，但 24 个州起诉、上诉法院冲突、最高法院未定；法国、西班牙、新加坡等地已封锁部分平台；扣除手续费后，这是一个负和游戏。
+
+</Box>
+
+## 来源与延伸阅读
+
+- CFTC，[内幕交易起诉（9217-26）](https://www.cftc.gov/PressRoom/PressReleases/9217-26)；半岛电视台，[陪审团裁定（2026-12-19）](https://www.aljazeera.com/news/2026/12/19/us-soldier-convicted-over-nicolas-maduro-polymarket-bets-acquitted-on-others)；The Block，[两家平台收紧内幕规则](https://www.theblock.co/news/business/2026-03-24-kalshi-polymarket-insider-trading-curbs-394807)
+- 前端攻击：CoinDesk，[2026-06 事件](https://www.coindesk.com/markets/2026/06/27/polymarket-hack-updated-to-usd3-1-million-days-after-the-platform-promised-users-full-refunds)；2026-10 事件见 Polymarket 状态页的[事后说明](https://status.polymarket.com/cmvvek1i90eme14ruga1z6tuj)、[NBC](https://www.nbcnews.com/business/consumer/polymarket-trading-halt-hack-wallets-rcna606405) 与 [CNBC](https://www.cnbc.com/2026/10/29/polymarket-reports-outage-on-international-exchange-halts-trading.html)
+- 美国诉讼：SCOTUSblog，[Kalshi 诉讼与最高法院](https://www.scotusblog.com/2026/12/a-collision-between-markets-the-kalshi-litigation-before-the-court/)；[最高法院申请追踪](https://predictionmarketlaws.com/supreme-court)；Dechert，[CFTC 最终规则说明](https://www.dechert.com/knowledge/onpoint/2026/12/cftc-amends-its-prediction-markets-special-rule.html)；DeFi Rate，[24 州起诉 CFTC](https://defirate.com/news/states-sue-cftc-rule-sports/)
+- 法国 ANJ，[封锁 Polymarket 的公告](https://anj.fr/promotion-dune-offre-de-jeux-dargent-illegale-blocage-du-site-polymarket)；Cointelegraph，[西班牙封锁 Polymarket 与 Kalshi](https://cointelegraph.com/news/spain-blocks-polymarket-kalshi-gambling-laws)；The Block，[新加坡封锁 Polymarket](https://www.theblock.co/news/ecosystems/2025-01-12-singapore-bans-polymarket-amid-national-crackdown-on-online-gambling-sites-334175)

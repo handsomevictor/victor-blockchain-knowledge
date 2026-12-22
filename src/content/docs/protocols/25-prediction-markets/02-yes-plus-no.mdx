@@ -1,0 +1,158 @@
+---
+title: 25.2　是 ＋ 否 ＝ 1：拆分、合并与套利
+description: 一对“是＋否”不管结果如何都值 1 美元，所以合约允许用 1 美元抵押品拆出一对，也允许把一对合回 1 美元，出结果后再用赢的那份赎回 1 美元。Polymarket 的份额是 Polygon 上的 ERC-1155 代币，抵押品是由 USDC 支撑的 pUSD。拆与合让套利者把两边价格之和推到约等于 1，剩下的缝隙由手续费和价差决定。多选一的市场里，一份“否”等于其余每个结果各一份“是”，这叫 negative risk，它让同样的持仓少锁很多钱。
+sidebar:
+  label: 25.2　是 ＋ 否 ＝ 1
+  order: 2
+---
+import Box from "~/components/Box.astro";
+import Reveal from "~/components/Reveal.astro";
+import Flow from "~/components/diagram/Flow.astro";
+
+## 一对份额永远值 1 美元
+
+把一份“是”和一份“否”放在一起：事件发生，“是”兑 1、“否”兑 0；没发生，反过来。**不管哪种结局，加起来都是 1 美元。**
+
+合约利用这一点，开放了三个操作：
+
+<Flow
+  width={500} height={450}
+  caption="一对份额的一生。拆分（split）：存 1 美元抵押品，得到一份“是”和一份“否”。合并（merge）：把一对交回去，取回 1 美元，结算前随时可以。赎回（redeem）：出结果后，赢的那份换 1 美元，输的那份作废。金库里的钱永远等于没销毁的对数。"
+  nodes={[
+    { id: "usd", x: 135, y: 0, w: 230, label: "1 美元抵押品", sub: "在 Polymarket 是 pUSD", tone: "accent" },
+    { id: "y", x: 0, y: 150, w: 200, label: "一份“是”", sub: "可以单独买卖", tone: "def" },
+    { id: "n", x: 300, y: 150, w: 200, label: "一份“否”", sub: "可以单独买卖", tone: "warn" },
+    { id: "o", x: 135, y: 270, w: 230, label: "事件出结果", sub: "预言机报告（25.5 节）", tone: "muted" },
+    { id: "r", x: 135, y: 385, w: 230, label: "赢的一份赎回 1 美元", sub: "输的一份作废" },
+  ]}
+  edges={[
+    { from: "usd", to: "y", label: "拆 / 合", both: true },
+    { from: "usd", to: "n", label: "拆 / 合", both: true },
+    { from: "y", to: "o" },
+    { from: "n", to: "o" },
+    { from: "o", to: "r" },
+  ]}
+/>
+
+这意味着平台上**每一份赢的合约都有钱兑**：金库里的钱和未平仓的对数一一对应，没有杠杆，也不需要平台自己拿钱赔。
+
+## 份额是什么，抵押品是什么
+
+这套“拆、合、赎回”最早来自 Gnosis 的**条件代币框架**（Conditional Tokens Framework，简称 CTF）：一个通用合约，谁都可以登记一个“条件”，指定由谁来报告结果，然后把抵押品拆成各个结果的代币。代币用 **ERC-1155** 标准，一个合约里能装很多种代币，每个市场的“是”和“否”各有一个编号。
+
+<Box kind="asof" date="2026-12" source="Polymarket 文档“Positions & Tokens”“Polymarket USD”“Migrate to Polymarket Protocol V2”、更新日志（2026-12-22 读取）">
+
+- **抵押品是 pUSD**（Polymarket USD，2026-04 起用）。它是 Polygon 上的 ERC-20，由 USDC 支撑，包装和解包由合约执行；目前的入口和出口用的是跨链版 USDC.e。官方写明没有上外部交易所的计划。它的安全性因此继承自 USDC（[23.2 节](../../23-stablecoins/02-fiat-backed/)）、跨链桥和包装合约。
+- **份额有两套账本**：老市场继续用 Gnosis 的 CTF；从 2026-11-23 起分批上线的新市场改用自研的 **Polymarket Protocol V2**。两套里 1 份“是” ＋ 1 份“否” ＝ 1 pUSD 的关系不变，老持仓不迁移。
+- **持仓利息**（Holding Rewards）：符合条件的市场，按持仓市值付年化 **5%**（2026-12-09 从 3.25% 上调，利率可随时变）。它抵消的正是 25.1 节说的资金占用成本。
+
+</Box>
+
+## 套利：两边为什么加起来约等于 1
+
+能随时拆、随时合，就有两条套利的路：
+
+| 情况 | 怎么做 | 每对毛利 |
+|---|---|---|
+| “是”卖 0.61、“否”卖 0.37，合计 0.98 | 两边都买，合并成 1 美元 | 0.02 |
+| 有人出 0.63 买“是”、0.40 买“否”，合计 1.03 | 用 1 美元拆出一对，两边都卖 | 0.03 |
+
+有人这样做，便宜的一边就被买贵、贵的一边被卖便宜，直到没有利润。所以：
+
+$$
+\text{“是”的价格} + \text{“否”的价格} \approx 1
+$$
+
+为什么是“约等于”？因为套利者也要付费。以 25.3 节的手续费公式算第一行：
+
+- 费率 0.05 的市场，两边吃单共付 $0.05 \times (0.61 \times 0.39 + 0.37 \times 0.63) \approx 0.0236$ 美元，比 0.02 的毛利还多，**没人会做**。
+- 费率 0.01 的市场，只付约 0.0047 美元，净赚约 0.015，马上被人做掉。
+
+手续费越高，两边之和允许偏离 1 的缝就越宽。这和 [23.6 节](../../23-stablecoins/06-depeg/)稳定币的“无套利区间”是同一个道理。
+
+## 多选一市场：一份“否”等于其余所有的“是”
+
+“谁会赢得选举？”有好几个候选人，**恰好一个**会赢。这时每个候选人各开一个是/否市场，它们之间就有了额外的等式。
+
+假设只有甲、乙、丙三人。持有一份“甲：否”：
+
+| 谁赢 | 一份“甲：否” | 一份“乙：是” ＋ 一份“丙：是” |
+|---|---|---|
+| 甲 | 0 | 0 ＋ 0 ＝ 0 |
+| 乙 | 1 | 1 ＋ 0 ＝ 1 |
+| 丙 | 1 | 0 ＋ 1 ＝ 1 |
+
+三种结局都一样，所以两者**等价**。Polymarket 把这种市场叫 **negative risk**（负风险），合约允许你把“否”直接**转换**成其余结果各一份“是”。
+
+持有多份不同的“否”时，还能取回现金：
+
+$$
+\text{否}_{甲} + \text{否}_{乙} = 1\ \text{美元} + \text{是}_{丙}
+$$
+
+验证：甲赢或乙赢，左边恰有一份“否”兑 1，右边是 1 ＋ 0；丙赢，左边两份都兑 1，共 2，右边是 1 ＋ 1。**本来要锁到结算日的 1 美元，现在就能拿出来用**，这就是它的用处：同样的仓位少占用钱。
+
+<Box kind="math" title="一般情形：n 个结果、m 份“否”">
+
+$n$ 个互斥且必有其一的结果，集合 $S$ 里有 $m$ 个，各持一份“否”。那么
+
+$$
+\sum_{i \in S} \text{否}_i = (m-1)\ \text{美元} + \sum_{j \notin S} \text{是}_j
+$$
+
+- 赢家在 $S$ 里：左边 $m-1$ 份“否”各兑 1；右边 $m-1$ 加 0。相等。
+- 赢家不在 $S$ 里：左边 $m$ 份全兑 1；右边 $m-1$ 加 1。相等。
+
+取 $m=n$，右边只剩 $n-1$ 美元：每个结果各买一份“否”，必得 $n-1$ 美元。于是“是”的价格之和也被拉向 1：若四个候选人的“是”都有人出价买，出价合计 $0.46+0.31+0.17+0.09 = 1.03$，等于四份“否”只要 $4 - 1.03 = 2.97$ 美元，转换成 3 美元，每组毛利 0.03。
+
+反过来，“是”的合计**小于** 1 时，买齐一套“是”也必得 1 美元；但合约在结算前通常只支持“否→是”这一个方向，钱要锁到结算日，纠正就慢一些。2026-08 的一篇论文正是用这个不对称来检验套利效率：不能提前转换的那一侧，偏差更多。
+
+</Box>
+
+<Box kind="pitfall" title="“其他”选项要小心">
+
+如果开市时没列全候选人，后来冒出新人怎么办？Polymarket 的做法是预留占位选项，外加一个“其他”（Other）。占位选项后来被命名时，**“其他”的含义会跟着变窄**：它原本包括新人，命名之后就不包括了。官方文档因此提醒不要直接交易“其他”。
+
+</Box>
+
+同类的还有“价格是否高于 X”这种一排门槛的市场。持有低门槛的“是”和高门槛的“否”，至少有一份必赢；Polymarket V2 允许提前取回这必得的 1 美元，道理和上面一样。
+
+## 自测
+
+**1.** “是”的最低卖价 0.55，“否”的最低卖价 0.44，市场不收手续费。有没有套利？每 100 对赚多少？
+
+<Reveal>
+
+合计 0.99 小于 1。各买 100 份花 99 美元，合并得 100 美元，赚 1 美元。如果费率是 0.05，两边吃单费合计 $0.05 \times (0.55 \times 0.45 + 0.44 \times 0.56) \times 100 \approx 2.47$ 美元，套利就不成立了。
+
+</Reveal>
+
+**2.** 五个候选人恰好一个会赢。你各持有一份 A、B、C 的“否”，转换后得到什么？
+
+<Reveal>
+
+$m = 3$、$n = 5$：得到 $3 - 1 = 2$ 美元，加上 D 和 E 各一份“是”。验证：A 赢，原来值 2（B、C 的“否”），转换后也是 2；D 赢，原来值 3，转换后 2 ＋ 1 ＝ 3。
+
+</Reveal>
+
+**3.** 为什么说平台“不需要自己拿钱赔给赢家”？什么情况下这句话会不成立？
+
+<Reveal>
+
+每一对份额铸造时就锁了 1 美元，赢的一份正好兑这 1 美元，钱来自输的一方。它依赖几个前提：合约没有漏洞、抵押品本身真的值 1 美元（pUSD 背后的 USDC 和跨链桥没出事）、预言机报的结果只有一份赢家。任何一条破了，兑付都会出问题。
+
+</Reveal>
+
+<Box kind="summary">
+
+一份“是”加一份“否”不管结果如何都值 1 美元，所以可以用 1 美元拆出一对、随时把一对合回 1 美元、出结果后用赢的一份赎回 1 美元，金库的钱永远等于未平仓的对数；套利者靠拆与合把两边价格之和推到约等于 1，剩下的缝由手续费决定；多选一市场里，一份“否”等于其余结果各一份“是”，m 份不同的“否”可以换回 m − 1 美元加其余的“是”，少占很多钱；Polymarket 截至 2026-12 的抵押品是由 USDC 支撑的 pUSD，新市场正分批改用自研的 V2 账本。
+
+</Box>
+
+## 来源与延伸阅读
+
+- Polymarket 文档，[Positions & Tokens](https://docs.polymarket.com/concepts/positions-tokens)、[Polymarket USD](https://docs.polymarket.com/concepts/pusd)、[Negative Risk Markets](https://docs.polymarket.com/concepts/negative-risk)、[Directional Markets](https://docs.polymarket.com/concepts/directional-markets)
+- Polymarket 文档，[Protocol V2 迁移说明](https://docs.polymarket.com/migrate/polymarket-v2/overview)与[更新日志](https://docs.polymarket.com/changelog/predictions)
+- Polymarket，neg-risk-ctf-adapter 说明（“否”换“是”加现金的例子）：[github.com/Polymarket/neg-risk-ctf-adapter](https://github.com/Polymarket/neg-risk-ctf-adapter)
+- Gnosis，Conditional Tokens 合约：[github.com/gnosis/conditional-tokens-contracts](https://github.com/gnosis/conditional-tokens-contracts)
+- Gebele 等，“Executable Arbitrage and Market Efficiency in Prediction Markets”（arXiv 预印本，2026-08）：[arxiv.org/abs/2608.00666](https://arxiv.org/abs/2608.00666)

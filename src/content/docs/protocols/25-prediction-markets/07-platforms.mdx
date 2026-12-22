@@ -1,0 +1,151 @@
+---
+title: 25.7　平台与规模：Polymarket、Kalshi 与其他
+description: 截至 2026-12，预测市场的大头在链下：DeFiLlama 记录的 30 天成交额约 274 亿美元，其中受美国监管的 Kalshi 占约 72%，Polymarket US 约 14%，链上的 Polymarket 国际站约 8%。同一家平台的“成交量”可以差六倍，因为名义量按每份 1 美元数份数，成交额按实际付的钱算。历史上还有把一笔成交记两次的统计错误，和学者估计平均约四分之一的疑似刷量。Hyperliquid 的结果市场用同一个撮合引擎做是/否合约，规模还小。
+sidebar:
+  label: 25.7　平台与规模
+  order: 7
+---
+import Box from "~/components/Box.astro";
+import Reveal from "~/components/Reveal.astro";
+import Flow from "~/components/diagram/Flow.astro";
+
+## 三种架构
+
+预测市场平台要回答三个问题：谁撮合、钱放哪、谁判定结果。
+
+<Flow
+  width={510} height={430}
+  caption="三类平台的分工。左：Kalshi 和 Polymarket US 是受监管的交易所，三件事都在公司内部，用美元账户。中：Polymarket 国际站链下撮合、链上托管，UMA 或 Chainlink 判定。右：Hyperliquid 的结果市场，撮合、资金、判定都在同一条链上，由验证者完成。"
+  nodes={[
+    { id: "a", x: 0, y: 0, w: 155, h: 64, label: "受监管交易所", sub: "Kalshi 等", tone: "def" },
+    { id: "b", x: 177, y: 0, w: 155, h: 64, label: "链上结算", sub: "Polymarket", tone: "accent" },
+    { id: "c", x: 355, y: 0, w: 155, h: 64, label: "专用链", sub: "Hyperliquid", tone: "warn" },
+    { id: "a1", x: 0, y: 120, w: 155, label: "公司撮合", tone: "muted" },
+    { id: "b1", x: 177, y: 120, w: 155, label: "公司链下撮合", tone: "muted" },
+    { id: "c1", x: 355, y: 120, w: 155, label: "链上撮合", tone: "muted" },
+    { id: "a2", x: 0, y: 230, w: 155, h: 64, label: "清算所托管", sub: "美元", tone: "muted" },
+    { id: "b2", x: 177, y: 230, w: 155, h: 64, label: "智能合约托管", sub: "pUSD", tone: "muted" },
+    { id: "c2", x: 355, y: 230, w: 155, h: 64, label: "链上账户", sub: "USDC", tone: "muted" },
+    { id: "a3", x: 0, y: 350, w: 155, h: 64, label: "交易所判定", sub: "按指定数据源", tone: "muted" },
+    { id: "b3", x: 177, y: 350, w: 155, h: 64, label: "预言机判定", sub: "UMA、Chainlink", tone: "muted" },
+    { id: "c3", x: 355, y: 350, w: 155, h: 64, label: "验证者判定", sub: "或链上标记价", tone: "muted" },
+  ]}
+  edges={[
+    { from: "a", to: "a1" }, { from: "a1", to: "a2" }, { from: "a2", to: "a3" },
+    { from: "b", to: "b1" }, { from: "b1", to: "b2" }, { from: "b2", to: "b3" },
+    { from: "c", to: "c1" }, { from: "c1", to: "c2" }, { from: "c2", to: "c3" },
+  ]}
+/>
+
+## 谁有多大
+
+<Box kind="asof" date="2026-12" source="本书读取 DeFiLlama 公开接口（overview/dexs、summary/dexs、overview/open-interest、protocols），2026-12-22 约 08:00 UTC；“成交额”是实际付出的美元，“名义量”是每份按 1 美元计的份数">
+
+| 平台 | 成交额 | 名义量 | 未平仓 |
+|---|---|---|---|
+| Kalshi | 198.1 | 1,255.7 | 14.9 |
+| Polymarket US | 37.2 | 174.7 | 2.0 |
+| Polymarket 国际站 | 22.1 | 44.0 | 3.1 |
+| Predict.fun | 5.6 | — | — |
+| OmenX | 3.3 | — | — |
+| Hyperliquid 结果市场 | 2.5 | — | — |
+
+- 单位都是**亿美元**；只列了成交额超过 2 亿的平台；成交额和名义量是最近 30 天的合计，“—”表示本书没有采集。
+- 该类别合计约 **274 亿**，前两行都是链下交易所，合占约 86%。[20.9 节](../../20-dex/09-landscape/)引用的“约 282 亿”是前一天读到的同一项，差别来自滚动的 30 天窗口。
+- Polymarket 国际站锁仓约 **2.9 亿美元**，2026-06 初最高约 5.8 亿。
+
+</Box>
+
+几点观察：
+
+- **链上不是主角了。** 2025 年两家还差不多大，2026 年起 Kalshi 明显领先，主要靠体育，尤其是把几场比赛捆在一起的“组合”合约（combo）。
+- **Polymarket 分成两个市场**：国际站在 Polygon 上；Polymarket US 是 2025 年收购美国持牌交易所 QCEX 后建立的，受 CFTC 监管；按它提交给 CFTC 的合约文件，结果由交易所依据指定数据源认定，有疑问时走交易所自己的审查流程。两边的订单簿不相通。2026-04 有报道说它在争取让美国用户使用国际站；本书没有查到获批的消息。
+- **小平台起落很快。** 按 DeFiLlama 的口径，Opinion 从 2025-12 的约 17.7 亿美元一个月，降到 2026-12（截至 21 日）的约 60 万；Limitless 同期从 2026-05 的约 2.5 亿降到约 20 万；Myriad 接近 0。不同数据站对这些平台的数字差别很大，请当作数量级看。
+- **代币**：Polymarket 高管 2025-10 说过会有代币和空投，官方帮助中心（2026-06-24 更新）则写明没有代币、也没有宣布空投计划。市面上叫 POLY 的代币都不是它发的。
+- **别和永续混淆**：这些平台也在卖**永续合约**。Kalshi 的 BTCPERP（[21.8 节](../../21-perpetuals/08-landscape-risks/)）跟踪比特币价格、有杠杆、会被清算，不是是/否合约；Polymarket 也有永续，DeFiLlama 把它单列在衍生品类，未平仓约 0.32 亿美元（2026-12-22），不计入上表。
+
+## “成交量”可以差六倍
+
+上表里 Kalshi 的名义量是成交额的 6 倍多。两个数都没错，数的东西不一样。
+
+- **名义量**：每份按到期最多兑付的 1 美元算，等于份数。
+- **成交额**：实际付出去的钱，等于份数 × 价格。
+
+例：以 0.02 美元买 10,000 份冷门组合，名义量是 10,000 美元，成交额只有 200 美元。组合合约便宜，把名义量撑得很大。比较两家平台，**必须用同一种口径**；看到“创纪录的 1,000 亿”，先问是哪一种。
+
+### 双重计数
+
+2025-12，投资机构 Paradigm 指出，许多看板把 Polymarket 的成交算了**两遍**：合约对每笔成交发出两组事件，一组记挂单方，一组记吃单方，把所有事件加起来就翻倍了。它举的例子里，一笔 4.13 美元的卖出被记成 8.26 美元。
+
+- **数据方**：据报道，DeFiLlama、Allium、Blockworks 确认了问题，并着手修正看板。
+- **Polymarket 方面**：与其数据团队有关联的账号 Primo Data 回应称，官网显示的是吃单方名义量，没有重复。
+- **立场提示**：Paradigm 是 Kalshi 的投资者，文章里已自行披露。
+
+25.3 节的三种成交方式还带来一层麻烦：铸造时，买“是”的付 0.62、买“否”的付 0.38，**同一笔成交，两边付的钱本来就不同**，所以“成交额”连单边都要说清是哪一边。
+
+### 刷量
+
+**刷量**（wash trading）是自己和自己、或串通好的账户之间反复买卖，制造热闹的假象。哥伦比亚大学的学者 2025-11 发表论文（未经同行评审），用交易网络的形状识别可疑账户：
+
+- 三年平均约 **25%** 的 Polymarket 成交疑似刷量；2024-12 高达约 60%，2025-05 降到约 5%，2025-10 初约 20%。
+- 体育类最高（约 45%），选举类约 17%。
+- 作者说明这是估计、不是证明，也没有说是平台自己干的；一个可能的动机是攒交易量，等将来的空投（[19.4 节](../../19-tokens-tokenomics/04-airdrops/)）。
+
+2026 年起多数市场开始收吃单费，刷量变得要花钱。
+
+## Hyperliquid 的结果市场
+
+[15.7 节](../../../chains/15-hyperliquid/07-hyperevm-hips/)提过 HIP-4。和本章的内容对照起来看：
+
+- 每个结果有“是”和“否”两种代币，**两本簿合并**：以 p 买“是”等于以 1 − p 卖“否”，和 25.3 节一样。
+- 可以手动拆分、合并；多个结果可以组成一个“问题”，恰好一个判“是”，也支持“否”的转换（25.2 节）。
+- 结算时给出一个 0 到 1 之间的**结算比例**，“是”兑这个比例、“否”兑剩下的，所以也能表示区间型的产品。
+- 全额抵押，没有杠杆和清算；**开仓不收费，平仓或结算才收**。
+- 第一个市场是“BTC 明天是否高于某价”，每天 06:00 UTC 按链上标记价结算；2026-05 下旬起，验证者可以部署并结算链外事件。
+
+<Box kind="asof" date="2026-12" source="Hyperliquid 文档 HIP-4 与 Fees（2026-12-22 读取）；Cointelegraph（2026-07-20）；DeFiLlama（同上）">
+
+2026-07-20 宣布的方案：任何人质押 50 万 HYPE 就能部署结果市场，规则写得不清、判错或拖过一周不结算，验证者可投票罚没；先上测试网。本书没有查到主网已开放的可靠消息。DeFiLlama 记录 2026-11 成交约 2.5 亿美元，是上线以来最高的一个月。
+
+</Box>
+
+## 自测
+
+**1.** 平台 A 说自己上月成交 50 亿美元（名义量，平均价 0.20），平台 B 说 15 亿美元（成交额，平均价 0.50）。换成同一口径，谁大？
+
+<Reveal>
+
+A 的成交额约 $50 \times 0.20 = 10$ 亿，小于 B 的 15 亿；A 的名义量 50 亿，大于 B 的 $15/0.50 = 30$ 亿。按份数 A 大，按钱 B 大。所以先问口径，再比大小。
+
+</Reveal>
+
+**2.** 一笔成交：吃单方以 0.70 买 100 份“是”，挂单方以 0.30 买 100 份“否”。名义量、吃单方成交额、挂单方成交额各是多少？把事件全加起来会得到什么？
+
+<Reveal>
+
+名义量 100；吃单方 70 美元，挂单方 30 美元。如果把两组事件的钱全加，得到 100 美元，份数得到 200，都不是合适的“成交量”。应该只取一边，并说明是哪边。
+
+</Reveal>
+
+**3.** 比较预测市场的“真实规模”，为什么未平仓量往往比成交量更难造假？
+
+<Reveal>
+
+未平仓量等于锁在金库里的抵押品，每一对都要真金白银放 1 美元，链上可查。成交量可以用同一笔钱反复倒手刷出来。未平仓量也有缺点：不反映活跃度，而且会随事件结算骤降。
+
+</Reveal>
+
+<Box kind="summary">
+
+预测市场有三种架构：受监管交易所（Kalshi、Polymarket US）、链下撮合加链上托管（Polymarket 国际站）、专用链（Hyperliquid 结果市场）；截至 2026-12-22，DeFiLlama 记录 30 天成交额约 274 亿美元，Kalshi 约占 72%，链上的 Polymarket 国际站只占约 8%；名义量按份数、成交额按实付的钱，Kalshi 两者差 6 倍，比较时必须同口径；历史数据还受双重计数和疑似刷量（论文估计三年平均约 25%）影响；看规模优先看未平仓量。
+
+</Box>
+
+## 来源与延伸阅读
+
+- DeFiLlama，[预测市场分类页](https://defillama.com/protocols/prediction-market)；接口 [api.llama.fi/overview/dexs](https://api.llama.fi/overview/dexs)
+- DeFi Rate，2026-10 美国预测市场名义量统计（含组合合约占比）：[defirate.com](https://defirate.com/news/prediction-market-volume-reaches-120-7-billion-october/)；Totalis，[份数与美元口径的对比](https://www.totalis.trade/blogs/prediction-markets/prediction-market-volume)
+- Paradigm，“Polymarket Volume Is Being Double-Counted”（2025-12）：[paradigm.xyz](https://www.paradigm.xyz/2025/12/polymarket-volume-is-being-double-counted)；回应见 [Protos](https://protos.com/polymarket-volume-misreported-as-data-providers-double-count-trades-report) 与 [Rekt](https://rekt.news/the-big-blind)；Fortune，哥伦比亚大学刷量研究（2025-11-07）：[fortune.com](https://fortune.com/2025/11/07/polymarket-wash-trading-inflated-prediction-markets-columbia-research/)
+- Polymarket 帮助中心，“Does Polymarket Have a Token?”：[help.polymarket.com](https://help.polymarket.com/en/articles/13364250-does-polymarket-have-a-token)；The Block，[高管谈代币（2025-10-24）](https://www.theblock.co/post/376048)；CoinDesk，Polymarket 争取国际站对美国用户开放（2026-04-28）：[coindesk.com](https://www.coindesk.com/policy/2026/04/28/polymarket-seeks-cftc-approval-to-reopen-main-exchange-to-u-s-traders)
+- Polymarket US 提交 CFTC 的合约文件示例（结算与 Rule 10.3、10.4）：[cftc.gov](https://www.cftc.gov/filings/orgrules/rules10202635309.pdf)
+- Hyperliquid 文档，[HIP-4](https://hyperliquid.gitbook.io/hyperliquid-docs/hyperliquid-improvement-proposals-hips/hip-4-outcome-markets)；The Block，[验证者结算链外事件（2026-05-26）](https://www.theblock.co/post/402511)；Cointelegraph，[HIP-4 开放部署方案](https://cointelegraph.com/news/hyperliquid-hype-stake-permissionless-prediction-markets)

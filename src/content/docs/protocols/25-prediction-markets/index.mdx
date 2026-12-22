@@ -5,8 +5,71 @@ sidebar:
   order: 0
 ---
 import BlockHeader from "~/components/BlockHeader.astro";
-import { Aside } from "@astrojs/starlight/components";
+import Flow from "~/components/diagram/Flow.astro";
+import Box from "~/components/Box.astro";
 
 <BlockHeader height={25} />
 
-<Aside type="note" title="写作中">本章正在编写，敬请期待。</Aside>
+你可能在 Polymarket 上买过一份“是”，花了 0.62 美元。这一章回答一个问题：**这个 0.62 是怎么来的，最后又由谁说了算？**
+
+短答案：一份“是”到期值 1 美元或 0，所以它的价格大致就是大家眼里的概率。价格不由平台定，而是买卖双方在一本订单簿上碰出来的：有人愿意出 0.62 买“是”，有人愿意出 0.38 买“否”，两人凑成 1 美元，锁进合约，当场铸造一对新份额。事件有结果后，要靠**预言机**把“发生了没有”告诉合约；大多数时候两小时就结束，有争议时就要投票，麻烦也多半出在这里。
+
+本章只讲机制，**不构成任何投资或下注建议**：不推荐任何平台、任何市场，也不教怎样绕过各国的限制。
+
+## 本章地图
+
+<Flow
+  width={500} height={720}
+  caption="25.1 讲价格为什么约等于概率；25.2 讲一对份额怎样拆、怎样合；25.3、25.4 是两种定价方法：订单簿和自动做市商；25.5 讲谁来判定结果；25.6 用数据检验价格准不准；25.7、25.8 看 2026-12 的平台格局、风险与监管。"
+  nodes={[
+    { id: "s1", x: 125, y: 0, w: 250, label: "25.1 预测市场是什么", sub: "0 或 1、期望值、概率", tone: "accent" },
+    { id: "s2", x: 125, y: 115, w: 250, label: "25.2 是 ＋ 否 ＝ 1", sub: "拆分、合并、赎回、套利" },
+    { id: "s3", x: 0, y: 235, w: 230, h: 64, label: "25.3 订单簿撮合", sub: "转手、铸造、合并", tone: "def" },
+    { id: "s4", x: 270, y: 235, w: 230, h: 64, label: "25.4 LMSR 做市商", sub: "softmax 定价、最多亏多少", tone: "def" },
+    { id: "s5", x: 125, y: 370, w: 250, label: "25.5 谁来判定结果", sub: "规则、UMA、争议", tone: "warn" },
+    { id: "s6", x: 125, y: 490, w: 250, label: "25.6 价格有多准", sub: "校准图、Brier 分数" },
+    { id: "s7", x: 0, y: 620, w: 230, h: 64, label: "25.7 平台与规模", sub: "Polymarket、Kalshi 等", tone: "muted" },
+    { id: "s8", x: 270, y: 620, w: 230, h: 64, label: "25.8 风险与监管", sub: "内幕、操纵、各国态度", tone: "warn" },
+  ]}
+  edges={[
+    { from: "s1", to: "s2" },
+    { from: "s2", to: "s3" },
+    { from: "s2", to: "s4" },
+    { from: "s3", to: "s5" },
+    { from: "s4", to: "s5" },
+    { from: "s5", to: "s6" },
+    { from: "s6", to: "s7" },
+    { from: "s6", to: "s8" },
+  ]}
+/>
+
+## 本章各节
+
+1. [预测市场是什么：价格为什么像概率](01-what-is/)：一份合约值 0 或 1、期望值论证、价格偏离概率的五个原因、和博彩公司及期权的区别、凯利公式的数学
+2. [是 ＋ 否 ＝ 1：拆分、合并与套利](02-yes-plus-no/)：条件代币、抵押品 pUSD、为什么两边价格加起来约等于 1、多选一市场的换算
+3. [订单簿：价格怎么碰出来](03-order-book/)：链下撮合与链上结算、三种成交方式、手续费公式、做市激励（含组件 **是/否撮合与铸造**）
+4. [没有对手也能成交：LMSR 与自动做市](04-lmsr/)：对数市场评分规则、softmax、最大亏损、为什么 Polymarket 改用订单簿（含组件 **LMSR 做市商**）
+5. [谁来判定结果](05-resolution/)：规则文本、UMA 的两轮提议、争议案例、Chainlink、Kalshi 的中心化结算
+6. [价格有多准：校准与 Brier 分数](06-accuracy/)：本书抽样 4,912 个市场的校准图、公开研究、2024 美国大选（含组件 **校准实验**）
+7. [平台与规模](07-platforms/)：Polymarket、Kalshi、Hyperliquid 等，名义量与成交额、双重计数、刷量
+8. [风险与监管](08-risks-regulation/)：内幕信息、操纵、前端被攻破、美国联邦与州之争、欧洲与亚洲的封锁、概念清单
+
+<Box kind="intuition" title="这一章和前后章节的关系">
+
+引用但不重讲：订单簿的基本读法和 x·y = k 在[第 20 章](../20-dex/)；永续合约的杠杆、资金费和清算在[第 21 章](../21-perpetuals/)；USDC 这类法币稳定币凭什么值 1 美元在 [23.2 节](../23-stablecoins/02-fiat-backed/)；乐观预言机的一般原理在 [17.7 节](../../chains/17-bridges-oracles/07-other-data/)；Hyperliquid 的 HIP-4 在 [15.7 节](../../chains/15-hyperliquid/07-hyperevm-hips/)；协议分类与 TVL 在 [18.7 节](../18-chains-and-protocols/07-protocol-map/)。
+
+往后：另一类“概率游戏”，meme 币发射台在[第 26 章](../26-meme-launchpads/)；头部协议图鉴在[第 27 章](../27-protocol-atlas/)；自己动手做一个 dApp 在[第 28 章](../28-build-a-dapp/)；前端被攻破、预言机被操纵的逐案复盘在[第 29 章](../29-security-lessons/)。
+
+</Box>
+
+<Box kind="asof" date="2026-12" source="见各节时效框与来源">
+
+平台参数来自官方文档（2026-12-22 读取）；规模来自 DeFiLlama 公开接口（同日约 08:00 UTC）；校准图来自本书用 Polymarket 公开只读接口做的抽样，方法写在 25.6 节；事件来自监管机构公告与主流媒体，官方说法与第三方分析分开写，单一来源的标“据报道”。例子和组件里的人物、价格都是虚构的，除非注明出处。
+
+</Box>
+
+## 前置知识
+
+- [20.1 节](../20-dex/01-orderbook-vs-amm/)：订单簿、买一卖一、价差。
+- [17.7 节](../../chains/17-bridges-oracles/07-other-data/)：乐观预言机“先相信，允许质疑”。
+- 概率里的期望值。读过统计或机器学习的读者，会在 25.4 节认出 softmax，在 25.6 节认出 Brier 分数。

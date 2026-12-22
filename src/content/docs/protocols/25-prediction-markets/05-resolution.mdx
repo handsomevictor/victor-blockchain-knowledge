@@ -1,0 +1,189 @@
+---
+title: 25.5　谁来判定结果：规则、预言机与争议
+description: 合约不知道比赛谁赢了，得有人告诉它。Polymarket 的事件市场用 UMA 乐观预言机：提议者押保证金提出答案，2 小时没人质疑就生效；第一次被质疑重新提议，第二次再被质疑才交给 UMA 持币人投票。加密货币涨跌市场直接用 Chainlink 的时间加权均价比大小。Kalshi 由交易所按事先写明的数据源结算。大多数争议不是预言机坏了，而是规则文字有歧义；而投票权按代币分配，又带来了利益冲突和被操纵的风险。
+sidebar:
+  label: 25.5　谁来判定结果
+  order: 5
+---
+import Box from "~/components/Box.astro";
+import Reveal from "~/components/Reveal.astro";
+import Flow from "~/components/diagram/Flow.astro";
+
+## 标题不算数，规则才算数
+
+每个市场都有一段**规则**（resolution rules），写明三件事：看哪个信息来源、什么时候截止、特殊情况怎么办。标题只是概括。两者读起来不一样时，**以规则为准**。
+
+例：标题写“某国会在 6 月前停火吗？”，规则可能写着“须双方政府官方确认，临时停火不算”。那么新闻头条都在说“停火了”，这个市场仍可能判“否”。
+
+下面说的机制，都是在规则已经写好之后，判断“按这段文字，答案是什么”。
+
+## UMA：先相信，允许质疑，最后投票
+
+[17.7 节](../../../chains/17-bridges-oracles/07-other-data/)讲过 UMA 乐观预言机的一般原理。这里只看 Polymarket 上的完整路线，它有**两轮**提议：
+
+<Flow
+  width={500} height={590}
+  caption="Polymarket 事件市场的结算路线。没人质疑时约 2 小时结束。第一次被质疑，重新来一轮提议；第二次又被质疑，才进入讨论和 UMA 投票，全程约 4–6 天。这期间持有人的钱一直锁着，但可以在市场上卖掉份额。"
+  nodes={[
+    { id: "p1", x: 0, y: 0, w: 230, label: "① 第一次提议", sub: "押保证金，通常 750 pUSD", tone: "def" },
+    { id: "ok1", x: 290, y: 0, w: 210, label: "2 小时没人质疑", sub: "生效，结算", tone: "accent" },
+    { id: "p2", x: 0, y: 130, w: 230, label: "② 第二次提议", sub: "第一次被质疑后，重来一次", tone: "def" },
+    { id: "ok2", x: 290, y: 130, w: 210, label: "2 小时没人质疑", sub: "生效，结算", tone: "accent" },
+    { id: "deb", x: 0, y: 260, w: 230, label: "③ 讨论期 24–48 小时", sub: "公开提交证据", tone: "warn" },
+    { id: "vote", x: 0, y: 390, w: 230, label: "④ UMA 持币人投票", sub: "约 48 小时，按代币计票", tone: "warn" },
+    { id: "out", x: 0, y: 520, w: 230, h: 64, label: "是 / 否 / 太早 / 50-50", sub: "输的一方赔掉保证金" },
+    { id: "cl", x: 290, y: 325, w: 210, h: 64, label: "平台的补充说明", sub: "可以澄清，不能改题意", tone: "muted" },
+    { id: "pay", x: 290, y: 520, w: 210, h: 64, label: "赎回", sub: "赢的一份兑 1 美元", tone: "accent" },
+  ]}
+  edges={[
+    { from: "p1", to: "ok1" },
+    { from: "p1", to: "p2", label: "被质疑" },
+    { from: "p2", to: "ok2" },
+    { from: "p2", to: "deb", label: "又被质疑" },
+    { from: "deb", to: "vote" },
+    { from: "cl", to: "vote", dashed: true },
+    { from: "vote", to: "out" },
+    { from: "out", to: "pay" },
+  ]}
+/>
+
+为什么要两轮？第一次质疑可能只是有人看错了，或提议得太早（比赛还没完）。重来一次能过滤掉这些，不必每次都惊动投票。
+
+<Box kind="asof" date="2026-12" source="Polymarket 文档“Resolution”“Last Fair Market Price”与更新日志；UMA 文档“Default proposer whitelist”（2026-12-22 读取）">
+
+- **谁能提议**：Polymarket 文档写“任何人”，但 UMA 文档写明，现在使用的“受管理”版本只接受**白名单**提议者：过去 6 个月提议 5 次以上、准确率超过 95%。质疑仍对任何人开放。
+- **四种投票结果**：是、否、“太早”（事件还没结束，重新来过）、“无法判定”（50-50，两种份额各兑 0.50）。
+- **最后公平价**（LFMP，Last Fair Market Price）：比赛取消、弃赛这类“没有结果”的情况，部分市场的规则改为按消息传出前的市场价结算，例如“是”兑 0.64、“否”兑 0.36。理由是：强队弱队打不成比赛，按 50-50 赔不公平。
+- **加密货币涨跌市场**不走这条路：开始和结束时各取一次 **Chainlink 的时间加权均价**（TWAP），结束价大于或等于开始价就判“涨”。输入和比较方法都固定，没有争议空间。
+- **V2 新市场**（25.2 节）同样可以用 UMA 结算，也预留了其他结算方式。
+
+</Box>
+
+## 争议到底有多常见
+
+<Box kind="asof" date="2026-12" source="开发者 de Estefani 的链上统计（DEV，2026-12-13，单一来源）；彭博 2026-05 的调查（公开部分见彭博法律版；钱包占比经《纽约邮报》转述）；《华尔街日报》2026-05 的分析（经 Finance Magnates 转述）">
+
+- **第三方链上统计**（2025-12-29 至 2026-12-13）：约 4,304 个 Polymarket 问题至少被质疑过一次；在能判断的 3,908 个里，**27.4%** 的“第一次被质疑的答案”最后被改掉了。质疑并非无理取闹，也并非大多有理。
+- **彭博**（2026-05）：过去一年近 2,000 个合约经这套机制裁定，仅 4 月就有 230 个、涉及成交超过 10 亿美元；据转述，三年来在这些投票中投出的 UMA，**约一半来自 9 个钱包**，它们几乎总是投给同一边。钱包不等于人，集中也不自动等于操纵。
+- **《华尔街日报》**（2026-05）：至少 60% 的活跃投票者与 Polymarket 账户有关联；约五分之一的争议里，至少有一名投票者自己就押了注。
+
+</Box>
+
+看绝对数，争议不少；看比例，绝大多数市场从未被质疑。麻烦在于，**被质疑的往往恰好是金额大、分歧大的市场**。
+
+## 四个案例
+
+下面按各方说法分开写。每个案例的重点是**争在哪一句规则上**。
+
+| 市场 | 争议点 | 判定 |
+|---|---|---|
+| 乌克兰会在 4 月前同意矿产协议吗？（2025-03，约 700 万美元） | 判定时协议还没正式达成，算不算“同意” | 是 |
+| 泽连斯基会在 7 月前穿西装吗？（2025-05 至 07，约 2.4 亿美元成交） | 那套黑色正装是不是“西装” | 否 |
+| 美伊会在 6 月 15 日前达成“永久”和平协议吗？（2026-06，超过 1.2 亿美元成交） | 含 60 天期限的备忘录算不算“永久” | 是 |
+| 哈梅内伊会下台吗？（Kalshi，2026-03，超过 5,000 万美元） | 因去世离任算不算“下台” | 按去世前价格结算 |
+
+**乌克兰矿产协议。** 用户指控一名 UMA 大户用大量投票权把结果投成“是”，价格两天内从 9% 冲到 100%。Polymarket 称这次“前所未有”、结果不符合用户预期和平台说明，但“不是市场失灵”，因此不退款。细节见 [17.7 节](../../../chains/17-bridges-oracles/07-other-data/)。
+
+**泽连斯基西装。** 2025-06 他穿一套黑色正装出访，多家媒体称之为西装。支持“是”的人据此认为条件已满足；支持“否”的一方和投票多数认为，可信媒体没有形成一致说法；Polymarket 07-01 发布的补充说明也这样写，与多家媒体的报道相反。有服装评论者说，它在技术上算西装，但多数人不会这么叫它。最终判“否”。批评者指责大户左右结果，UMA 负责人在最终判定前（06-30）对媒体说，没有看到串通的证据。
+
+**美伊“永久”协议。** 规则要求协议明确表示敌对行动已经或将永久结束。支持“是”的一方指出，两国政府都在截止前公开确认了协议；支持“否”的一方指出，备忘录只有 60 天期限，核问题和制裁仍待谈判。超过 99% 的投票权支持“是”。一名输了钱的参与者分析投票记录后称，前七名大户都投了“是”，且至少三个投票钱包与押“是”的钱包有关联；另有输家表示考虑起诉。
+
+**Kalshi 的哈梅内伊市场。** 交易所规则写明：若因死亡离任，按去世前最后成交价结算，不判“是”。Kalshi 认为自己照章办事；批评者认为页面表述含糊，而且传出死讯时平台还在推广这个市场。Kalshi 承认此前文字“语法上有歧义”，退还全部手续费和死讯之后入场者的成本。2026-03 初，有交易者在加州中区联邦法院提起集体诉讼，索赔 5,400 万美元。
+
+<Box kind="intuition" title="共同点">
+
+四个案例里，**事实几乎没有争议，争的是词义**：“同意”“西装”“永久”“下台”。区块链能保证“按报告的结果付钱”，不能保证“报告的结果符合你对这个词的理解”。
+
+</Box>
+
+## 投票裁决的软肋：用数字想一遍
+
+UMA 投票按代币计票，投对（与多数一致）有奖励，投错会被扣一点。平时大家没有动机撒谎。可如果有人**既有投票权，又在这个市场里押了大注**：
+
+$$
+\begin{aligned}
+\text{撒谎的收益} = {}& \text{赢时的利润} \\
+&+ \text{本来会输掉的本金}
+\end{aligned}
+$$
+
+$$
+\begin{aligned}
+\text{撒谎的成本} = {}& \text{被扣的代币} \\
+&+ \text{币价下跌的损失}
+\end{aligned}
+$$
+
+例：某人花 500 万美元买了“是”，赢了能拿回 800 万，而诚实的答案是“否”。诚实投票，他亏掉 500 万；把结果投成“是”，他赚 300 万。两种结局相差 $300 + 500 = 800$ 万，这就是撒谎的收益（前提是他的票足以左右结果）。
+
+他持有的投票代币值 1,000 万，即使事后跌 20%，也只损失 200 万。收益远大于成本，激励就反了。**市场越大、代币越便宜，这个问题越严重。**
+
+常见的补救办法各有代价：
+
+| 办法 | 好处 | 代价 |
+|---|---|---|
+| 白名单提议者 | 少了乱提、抢提的答案 | 更中心化 |
+| 平台发布补充说明 | 提前消除歧义 | 平台有了很大的解释权 |
+| 持仓者不得投票 | 直接去掉利益冲突 | 链上很难证明两个钱包是不是同一人 |
+| 用数据源自动结算 | 快、没有争议 | 只适合价格、比分这类有明确数字的问题 |
+
+据报道，Polymarket 创始人 2026-05 称现行流程“混乱”，并表示会改进；截至 2026-12，官方文档里事件市场仍由 UMA 结算。
+
+## 对照：Kalshi 的中心化结算
+
+Kalshi 是受美国 CFTC 监管的交易所，没有代币投票：
+
+1. 每个合约在上市文件里写明**数据来源机构**（Source Agency），例如劳工统计局公布的 CPI。
+2. 到期后，交易所按该来源公布的数值结算。
+3. 有疑问时，交易所可启动复核，由**结果审查委员会**（Outcome Review Committee）在 24 小时内作出最终决定；遇到规则没写到的无法判定情形，可以按最后成交价分配。
+
+（步骤据 Kalshi 规则手册 v1.15，2025-01 版。）
+
+| | UMA 投票 | Kalshi |
+|---|---|---|
+| 谁拍板 | 匿名的代币持有人 | 交易所和它的委员会 |
+| 出错找谁 | 没有明确的责任人 | 交易所，可投诉、可起诉 |
+| 速度 | 2 小时，或 4–6 天 | 数据公布后很快；复核约 24 小时 |
+| 主要风险 | 大户、利益冲突 | 交易所自己的判断和立场 |
+
+没有哪种一定更好。区别是：你是愿意相信一群有利益的陌生人，还是愿意相信一家公司。
+
+## 自测
+
+**1.** 一个市场第一次被提议“是”，有人质疑；第二次提议“否”，2 小时内没人质疑。结果是什么？UMA 持币人投票了吗？
+
+<Reveal>
+
+结果是“否”。没有投票：只有第二次提议也被质疑，才会升级到 UMA 投票。
+
+</Reveal>
+
+**2.** 一场网球赛因选手退赛而取消。规则写明按“最后公平价”结算，退赛消息公布前“甲赢”在 0.10 左右，公布后涨到 0.95。持有“甲赢”的人每份得多少？以 0.95 买入的人呢？
+
+<Reveal>
+
+约 0.10，因为只看消息传出**之前**的价格。0.95 买入的人每份亏约 0.85。这也说明，消息之后抢着买之前，要先读规则里“取消”怎么处理。
+
+</Reveal>
+
+**3.** 为什么 BTC 涨跌市场几乎没有结算争议，而“某人会不会辞职”常有争议？
+
+<Reveal>
+
+前者只比较两个数：同一条 Chainlink 数据流在开始和结束时的均价，规则完全机械化。后者要解释文字：口头宣布算不算、生效日怎么算、被免职算不算。凡是需要人来理解语义的地方，就有分歧的空间。
+
+</Reveal>
+
+<Box kind="summary">
+
+结算以规则文本为准，不以标题为准；Polymarket 的事件市场用 UMA：白名单提议者押保证金提出答案，2 小时无人质疑即生效，两次被质疑才由持币人投票，全程约 4–6 天，结果可以是“是、否、太早、50-50”；加密涨跌市场用 Chainlink 均价自动比较；争议大多出在词义上，而按代币计票又让持仓的大户有利益冲突；Kalshi 由交易所按指定数据源结算、委员会复核，责任清楚，但要相信这家公司。
+
+</Box>
+
+## 来源与延伸阅读
+
+- Polymarket 文档，[Resolution](https://docs.polymarket.com/concepts/resolution)、[Last Fair Market Price](https://docs.polymarket.com/concepts/last-fair-market-price)；UMA 文档，[Default proposer whitelist](https://docs.uma.xyz/using-uma/default-proposer-whitelist)
+- 争议统计：[de Estefani 的链上分析](https://dev.to/criestefani/polymarkets-disputes-moved-to-umas-managed-oracle-274-of-disputed-proposals-are-reversed-not-31od)；彭博，[彭博法律版（开头可读）](https://news.bloomberglaw.com/crypto/nine-crypto-whales-dominate-polymarket-disputes-worth-billions)与[《纽约邮报》的转述](https://www.aol.com/articles/nine-anonymous-crypto-owners-hold-201841562.html)；[Finance Magnates 转述《华尔街日报》](https://www.financemagnates.com/fintech/polymarkets-arbitration-model-faces-conflict-of-interest-questions/)
+- 案例：The Block，[乌克兰矿产协议](https://www.theblock.co/post/348171)、[美伊协议](https://www.theblock.co/post/405117)、[Kalshi 哈梅内伊市场](https://www.theblock.co/post/391678)；Fox Business，[集体诉讼](https://foxbusiness.com/technology/prediction-market-kalshi-sued-54m-iran-leader-bets-death-carveout-invoked)；Bankless，[泽连斯基西装](https://www.bankless.com/read/polymarkets-suit-saga-zelensky)；Decrypt，[西装市场判“否”](https://decrypt.co/329210/polymarket-rules-no-237m-bet-zelenskyys-suit)；Protos，[Polymarket 的补充说明](https://protos.com/polymarkets-58m-zelenskyy-suit-bet-will-be-decided-today/)；DL News，[UMA 的回应](https://www.dlnews.com/articles/markets/polymarket-bettors-clash-over-zelenskyy-suit-dispute)；ynet，[美伊市场的反对意见](https://ynetnews.com/business/article/b1ajjg97gx)
+- KalshiEX，[规则手册 v1.15](https://cdn.robinhood.com/assets/robinhood/legal/KalshiEX_LLC_Rulebook.pdf)（第 6.3、7.1 条）
+- 牛津大学商法博客，“The Illusion of Justice: Dispute Resolution on Polymarket”（2026-11）：[blogs.law.ox.ac.uk/oblb](https://blogs.law.ox.ac.uk/oblb/blog-post/2026/11/illusion-justice-dispute-resolution-polymarket)
