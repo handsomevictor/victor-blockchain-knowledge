@@ -1,0 +1,171 @@
+---
+title: 23.2　法币储备型：USDT、USDC 怎样铸造、赎回和赚钱
+description: 法币储备型稳定币由一家公司发行：白名单机构把美元汇给发行方，发行方在链上铸出等量的币；赎回时反过来，币被销毁、美元汇回。散户通常只在交易所和 DEX 上买卖。储备主要是短期美债、回购和银行存款，发行方定期请会计师出具鉴证报告。它们靠储备利息赚钱：持有人不拿利息，利息全归发行方（Circle 还要分很大一块给 Coinbase 等分发方）。截至 2026-09-30，Tether 的鉴证报告列出资产约 1,914.5 亿美元、负债约 1,835 亿，前三季度净营业利润约 45 亿；Circle 2026 年第三季度储备收入约 6.58 亿美元。合约里有冻结权限，发行方可以按执法要求冻结地址。
+sidebar:
+  label: 23.2　法币储备型
+  order: 2
+---
+import Box from "~/components/Box.astro";
+import Reveal from "~/components/Reveal.astro";
+import Flow from "~/components/diagram/Flow.astro";
+
+## 铸造与赎回：只有白名单能直接换
+
+以 USDC 为例，一个币从出生到销毁：
+
+<Flow
+  width={500} height={520}
+  caption="法币储备型稳定币的两个市场。上面是一级市场：只有通过审核（KYC）的机构能直接和发行方按 1:1 铸造、赎回，美元走银行系统，币走链上。下面是二级市场：散户在交易所和 DEX 上和别人买卖，价格可以偏离 1。套利者站在两个市场之间，把两边的价格拉齐。"
+  nodes={[
+    { id: "res", x: 125, y: 0, w: 250, label: "储备", sub: "短期美债、回购、银行存款", tone: "def" },
+    { id: "iss", x: 125, y: 110, w: 250, label: "发行方", sub: "Circle、Tether……", tone: "accent" },
+    { id: "inst", x: 125, y: 230, w: 250, h: 64, label: "白名单机构", sub: "交易所、做市商、支付公司" },
+    { id: "ex", x: 0, y: 360, w: 230, label: "交易所 / DEX", sub: "二级市场，价格可偏离" },
+    { id: "u", x: 270, y: 360, w: 230, label: "散户", sub: "买卖、转账、当保证金", tone: "muted" },
+    { id: "chain", x: 125, y: 460, w: 250, label: "链上", sub: "铸造 = 加余额，赎回 = 销毁" },
+  ]}
+  edges={[
+    { from: "iss", to: "res", label: "美元存入 / 取出", both: true },
+    { from: "inst", to: "iss", label: "汇美元铸造 / 交币赎回", both: true },
+    { from: "inst", to: "ex", both: true },
+    { from: "ex", to: "u", both: true },
+    { from: "ex", to: "chain" },
+  ]}
+/>
+
+1. **铸造**：机构把 100 万美元电汇到发行方的银行账户；发行方确认到账后，在链上给机构的地址铸出 100 万个币（总供应 +100 万）。
+2. **流通**：机构把币卖给交易所的用户、放进 DEX 的池子，或者直接用来付款。
+3. **赎回**：机构把 100 万个币转回发行方，发行方销毁它们（总供应 −100 万），把 100 万美元汇回机构的银行账户。
+
+**散户为什么不能直接赎回？** 发行方要对每个直接客户做身份审核，处理银行转账也有成本，所以设了门槛：
+
+<Box kind="asof" date="2026-12" source="Tether 费用页 tether.to/en/fees（2026-12 读取）；Circle USDC 条款 circle.com/legal/usdc-terms；Ethena 文档（23.4 节）">
+
+- **Tether**：直接铸造或赎回最少 **10 万美元**；赎回费为 **1,000 美元与 0.1% 中较高者**，铸造费 0.1%；开户审核费 150 USDT。
+- **Circle**：只有开通 **Circle Mint** 账户、通过审核的机构（条款里叫 A 类持有人）可以直接赎回；其他持有人只能在二级市场卖掉。
+
+</Box>
+
+一级市场有门槛，二级市场人人可进，这个结构决定了锚的强度：**散户手里的币能不能按 1 美元变现，取决于白名单机构愿不愿意、能不能去套利**（23.6 节详细讲）。
+
+## 储备里有什么
+
+发行方承诺每个币背后都有 1 美元的资产。资产放在哪、放什么，决定了“1 美元”有多可靠。
+
+<Box kind="asof" date="2026-12" source="Tether 新闻稿（2026-10-30，Q3 鉴证报告由 BDO 出具，截至 2026-09-30）；储备明细据 Bitcoin.com 转述的同一报告（单一来源）；Circle 透明度页面 circle.com/transparency（2026-12-17）">
+
+**Tether（USDT），截至 2026-09-30：**
+
+- 总资产约 **1,914.5 亿美元**，总负债约 **1,835 亿**（几乎全部是已发行的代币），超额储备约 **79.5 亿**。
+- 直接和间接持有的美国短期国债约 **1,324 亿**，约占总资产的 69%（“间接”包括隔夜逆回购）。
+- 据报道，其余还有贵金属（黄金）约 191 亿、比特币约 84 亿、担保贷款约 142 亿，以及其他投资和上市公司股票。
+- Tether 称之为“鉴证”（attestation），不是“审计”。2026-08 它宣布 KPMG 对其 2025 财年财务报表出具了无保留意见（这是 Tether 的说法，The Block 称得到了 KPMG 发言人确认）。
+
+**Circle（USDC）**：储备大部分放在由贝莱德管理的 Circle Reserve Fund（一只只投短期国债和回购的政府货币基金），其余是存在几家大银行的现金；每月由一家四大会计师事务所出具鉴证。
+
+</Box>
+
+两家的差别值得注意：USDC 的储备几乎只有“现金 + 短期国债”；USDT 的储备以国债为主，但还有黄金、比特币和贷款这些**价格会波动或不够快变现**的资产，靠约 4% 的超额储备（79.5 ÷ 1,835 ≈ 4.3%）当缓冲。
+
+<Box kind="definition" title="鉴证、审计、储备证明">
+
+**鉴证**（attestation）：会计师核对“某一天”的资产负债表，确认数字和账一致。**审计**（audit）：对整个财年的财务报表和内部控制做更全面的检查。**储备证明**（Proof of Reserve）：把储备数字定期报到链上，让合约能读到（[17.7 节](../../../chains/17-bridges-oracles/07-other-data/)）。三者都只能证明“那一刻有这些资产”，不能证明“明天还在”。
+
+</Box>
+
+## 发行方怎么赚钱：储备利息
+
+你持有 1 万 USDC，等于把 1 万美元**无息**借给了 Circle。Circle 拿它买短期国债，利息归自己。粗算一下：
+
+$$
+\text{一年利息} \approx \text{流通量} \times \text{储备收益率}
+$$
+
+用 Circle 2026 年三季度自己的数字：平均流通约 733 亿美元，储备收益率 3.5%，一个季度（92 天）约 $733 \times 3.5\% \times 92/365 \approx 6.47$ 亿美元，和它报告的储备收入 **6.58 亿**很接近。
+
+<Box kind="asof" date="2026-12" source="Circle 2026 年第三季度业绩（2026-11-04，Business Wire / Morningstar 转载）；The Block（2026-11-04）；Circle S-1（2025）与 Coinbase 2025 年报中的合作条款；DeFiLlama 费用接口（见 18.6 节）">
+
+- **Circle，2026 年三季度**：总收入（含储备收入）约 8.65 亿美元，其中储备收入 6.58 亿（同比 −8%，因为利率下降了 0.61 个百分点）；另有 1.82 亿来自 ARC 代币预售。**分发与交易成本约 4.1 亿**——储备收入的六成多要分给别人。季末 USDC 流通约 739 亿。
+- **分给谁**：按 Circle 招股书与 Coinbase 年报，储备收入先扣管理费和部分开支，Circle 留一份；然后各方按“自己平台上托管了多少 USDC”分一份；剩下的部分 Coinbase 拿 50%。所以“Coinbase 上的 USDC 越多，Coinbase 分得越多”。
+- **Tether**：2026 年前三季度净营业利润约 **45 亿美元**（Q3 约 15 亿）。
+- 按 DeFiLlama 口径，过去一年费用最多的两个“协议”就是 Tether（约 59.8 亿）和 Circle（约 24.8 亿），见 [18.6 节](../../18-chains-and-protocols/06-revenue/)。
+
+</Box>
+
+验算一下 Tether 的量级：流通约 1,700 亿 × 3.5% ≈ 59.5 亿美元/年，和 DeFiLlama 记录的约 59.8 亿一致。**稳定币发行方的生意，本质上是“吸收无息存款、买国债”**；利率一降，收入就跟着降。这也是为什么“利息归谁”成了监管和行业争论的焦点（23.7 节）。
+
+## 冻结与黑名单
+
+USDT 和 USDC 的合约里都有**黑名单**功能：发行方可以把某个地址加入名单，这个地址就不能再转出（USDC 的合约同样会拒绝转入）。
+
+- **USDT** 还多一个功能：把黑名单地址里的余额直接**销毁**（Tether 合约里叫“销毁黑钱”），之后可以给受害者重新发行。
+- **USDC** 可以冻结、解冻，但不能销毁持有人的余额。
+
+<Box kind="asof" date="2026-12" source="Tether 新闻稿（2026-11-02，Binance 被盗后的冻结；2026-12-14，年度冻结回顾）；The Block（2026-12-14）；AMLBot《Stablecoin freezes 2023–2025》（第三方分析）；Circle USDC 条款；GENIUS 法案第 4(a)(6)(B) 条及第 2(16) 条定义">
+
+- **Tether 自己的数字**：2026 年冻结超过 **37 亿美元**，累计冻结超过 72 亿、涉及 1 万多个钱包；其中包括 2026-10-29 Binance 被盗后 30 分钟内的冻结（Tether 称美国联邦调查局将这次被盗归于朝鲜）：当时公布的冻结额约 15 亿美元，年终回顾里改为 17 亿多。
+- **第三方分析**（AMLBot，2023–2025）：USDT 被冻结约 32.9 亿美元、7,268 个地址，一半多在 TRON 上；USDC 约 1.09 亿、372 个地址——数量差约 30 倍。
+- **规则**：Circle 的条款保留在涉及非法活动、或收到有效法律命令时冻结地址的权利。美国 GENIUS 法案第 4(a)(6)(B) 条要求合规发行方**必须有技术能力**遵守合法命令，第 2(16) 条把“合法命令”定义为要求“扣押、冻结、销毁或阻止转账”的命令（23.8 节）。
+
+</Box>
+
+所以持有 USDT、USDC 意味着：**币在你的地址里，但发行方有一把“暂停键”**。这和 ETH、BTC 很不一样：没有任何人能冻结一个以太坊地址里的 ETH。它也说明为什么 Sky 在给 USDS 加不加冻结功能时引发过争论（23.3 节）。
+
+## 多链发行与原生跨链
+
+同一个 USDC 在三十多条链上都有：Circle 在每条链上部署自己的合约、**原生发行**。从 A 链到 B 链，官方方式是 **CCTP**：在 A 链销毁、Circle 签发证明、在 B 链铸出（[17.2 节](../../../chains/17-bridges-oracles/02-asset-transfer/)）。你在 Hyperliquid 上用的 USDC 也是 Circle 原生发行的（[15.7 节](../../../chains/15-hyperliquid/07-hyperevm-hips/)）。
+
+USDT 也在很多链上原生发行，但它的大本营是 TRON（23.8 节）。经过第三方桥过去的“桥接版”（比如早期 L2 上的 USDC.e）则多了一层桥的风险。
+
+## 其他法币储备型
+
+| 稳定币 | 发行方 | 一句话 |
+|---|---|---|
+| PYUSD | Paxos（纽约信托公司），为 PayPal 发行 | 2023-08 上线 |
+| RLUSD | Standard Custody & Trust（Ripple 子公司，纽约信托） | 2024-12-17 上线 |
+| USDG | Paxos 新加坡（受新加坡金管局监管）等 | Global Dollar Network 联盟分发 |
+| USD1 | World Liberty Financial，由 BitGo 托管发行 | 2025-03 宣布推出 |
+| FDUSD | First Digital（香港信托公司） | 2025-04-02 曾脱锚（23.6 节） |
+| USAT | Anchorage Digital Bank（美国联邦特许银行），Tether 的美国版 | 2026-01-27 上线 |
+
+它们的机制都和 USDC 一样，区别在于发行方是谁、受谁监管、储备放在哪、谁能直接铸赎。
+
+## 自测
+
+**1.** 一个散户在交易所看到 USDT 卖 0.995，自己手里有 5,000 USDT，能不能直接找 Tether 按 1 美元赎回？
+
+<Reveal>
+
+不能。Tether 的直接赎回最少 10 万美元，要先通过身份审核，赎回费至少 1,000 美元（5,000 × 0.1% = 5 < 1,000）。散户只能在二级市场卖，价差要靠白名单机构去套利消除。
+
+</Reveal>
+
+**2.** 假设利率从 3.5% 降到 2%，USDC 流通量不变（约 740 亿），Circle 一年的储备收入大约少多少？
+
+<Reveal>
+
+$740 \times (3.5\% - 2\%) \approx 11.1$ 亿美元。储备收入与利率几乎成正比，这也是 Circle 三季度储备收入同比下降 8% 的主要原因（收益率下降 0.61 个百分点，部分被流通量增长抵消）。
+
+</Reveal>
+
+**3.** “我的 USDC 在自己的钱包里，私钥只有我有，所以谁也动不了它。”这句话哪里不对？
+
+<Reveal>
+
+私钥保证别人不能替你签名转账，但 USDC 合约本身有黑名单：Circle 可以把你的地址加入名单，你就转不出去了。USDT 还能直接销毁黑名单地址里的余额。稳定币的余额记在发行方控制的合约里，不像 ETH 那样只受协议规则约束。
+
+</Reveal>
+
+<Box kind="summary">
+
+法币储备型稳定币由公司发行：只有通过审核的白名单机构能在一级市场按 1:1 铸造和赎回（Tether 最少 10 万美元、赎回费至少 1,000 美元；Circle 要有 Mint 账户），散户在二级市场买卖；储备以短期美债、回购和存款为主（Tether 截至 2026-09-30 资产约 1,914.5 亿、负债约 1,835 亿，还持有黄金、比特币和贷款；USDC 主要在贝莱德管理的货币基金里）；发行方赚储备利息（Circle 2026 年三季度储备收入约 6.58 亿、六成多分给分发方；Tether 前三季度净营业利润约 45 亿）；合约有黑名单，发行方可以冻结（USDT 还能销毁）；USDC 在三十多条链上原生发行，用 CCTP 跨链。
+
+</Box>
+
+## 来源与延伸阅读
+
+- Tether，2026 年第三季度鉴证与利润（2026-10-30）：[tether.io/news/tether-generates-1-5-billion-in-q3-net-operating-profit…](https://tether.io/news/tether-generates-1-5-billion-in-q3-net-operating-profit-as-reserve-buffer-doubles-to-almost-8-billion/)；透明度页面：[tether.to/en/transparency](https://tether.to/en/transparency)
+- Circle，2026 年第三季度业绩（2026-11-04）：[morningstar.com/news/business-wire/20261104960710/…](https://www.morningstar.com/news/business-wire/20261104960710/circle-reports-third-quarter-2026-results)；透明度页面：[circle.com/transparency](https://www.circle.com/transparency)
+- Circle S-1 招股书（含与 Coinbase 的分成条款）：[sec.gov/Archives/edgar/data/1876042/…](https://www.sec.gov/Archives/edgar/data/1876042/000119312525070481/d737521ds1.htm)
+- Tether，2026 年冻结回顾（2026-12-14）：[tether.io/news/tether-froze-more-than-3-7-billion…](https://tether.io/news/tether-froze-more-than-3-7-billion-in-illicit-assets-in-2026-from-north-koreas-binance-hack-to-irans-sanctioned-wallets/)
+- AMLBot，USDT 与 USDC 冻结数据分析（2023–2025）：[blog.amlbot.com/stablecoin-freezes-2023-2025…](https://blog.amlbot.com/stablecoin-freezes-2023-2025-a-data-backed-analysis-of-usdt-usdc-by-amlbot/)

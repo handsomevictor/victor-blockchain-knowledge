@@ -1,0 +1,190 @@
+---
+title: 23.5　算法型与失败：Terra 的死亡螺旋
+description: 算法稳定币不靠外部资产，而是用“1 个稳定币随时换 1 美元的自家代币”来维持锚。Terra 的 UST 就是这样：烧 1 UST 铸出价值 1 美元的 LUNA。平时它能工作，但兑现物 LUNA 的价值本身依赖 UST 的信心：UST 一被大量赎回，LUNA 大量增发、价格下跌，下一轮赎回需要更多 LUNA，这就是反身性与死亡螺旋。2022-05，UST 在约 187 亿美元的规模上崩盘，LUNA 供应从约 3.4 亿枚涨到约 6.5 万亿枚，美国证券交易委员会称损失约 400 亿美元。2021 年的 Iron Finance、2025–2026 年的 Stream xUSD、Elixir deUSD、Resolv USR 以不同的方式重演了同一个教训：兑现物与稳定币相关，锚就会在最需要的时候失效。本节附死亡螺旋的示意模型。
+sidebar:
+  label: 23.5　算法型与失败
+  order: 5
+---
+import Box from "~/components/Box.astro";
+import Reveal from "~/components/Reveal.astro";
+import Flow from "~/components/diagram/Flow.astro";
+import Widget from "~/components/Widget.astro";
+import TerraSpiral from "~/widgets/terraspiral/TerraSpiral.svelte";
+
+## Terra 的铸烧规则
+
+Terra 链上有一个**兑换模块**，规则只有一句话：
+
+<Box kind="definition" title="UST ↔ LUNA 铸烧">
+
+任何人可以**烧掉 1 个 UST，铸出价值 1 美元的 LUNA**（按当时的 LUNA 价格）；反过来，也可以烧掉价值 1 美元的 LUNA，铸出 1 个 UST。
+
+</Box>
+
+它和其他稳定币一样靠套利者维持锚：
+
+- UST 卖 0.99：在市场上买 1 个 UST，烧掉，铸出 1 美元的 LUNA 卖掉，赚 0.01。买 UST 推高价格。
+- UST 卖 1.01：烧 1 美元的 LUNA 铸出 1 个 UST 卖掉，赚 0.01。
+
+区别在于：别的稳定币赎回时，你拿到的是美元、美债、ETH；**UST 赎回时，你拿到的是新印出来的 LUNA**。LUNA 值多少钱，取决于大家对整个 Terra 生态（包括 UST）有多少信心。
+
+<Box kind="asof" date="2026-12" source="美国证券交易委员会 Terraform 案庭审证据 P-653（套利示例）；Terra 兑换模块规格（存档）；LlamaRisk（2021-12）">
+
+兑换并不是无限量、零成本的：模块收取点差（规格写最低 0.5%，不同时期的参数和报道在 0.5%–2% 之间），并且用一个虚拟池子限制兑换量：池子被兑换得越偏，点差越大；它不是每个周期一下子重置，而是按 PoolRecoveryPeriod 参数逐个区块慢慢恢复。所以 UST 大量赎回时，套利有上限，UST 在市场上会跌破 1。
+
+</Box>
+
+## 为什么会螺旋：反身性
+
+**反身性**（reflexivity）：价格影响基本面，基本面又反过来影响价格。在 Terra 里：
+
+<Flow
+  width={500} height={500}
+  caption="死亡螺旋。UST 被大量赎回，协议按“1 美元的 LUNA”增发，新 LUNA 被卖掉，LUNA 价格下跌；LUNA 越便宜，赎回同样多的 UST 需要印越多的 LUNA；信心下降又带来更多赎回。每一圈都比上一圈更糟。"
+  nodes={[
+    { id: "a", x: 125, y: 0, w: 250, label: "UST 被大量卖出 / 赎回", sub: "信心动摇", tone: "warn" },
+    { id: "b", x: 270, y: 120, w: 230, label: "增发 LUNA", sub: "1 UST → 1 美元的 LUNA" },
+    { id: "c", x: 270, y: 260, w: 230, label: "新 LUNA 被卖掉", sub: "LUNA 价格下跌" },
+    { id: "d", x: 125, y: 400, w: 250, label: "下一轮要印更多 LUNA", sub: "LUNA 总市值缩水", tone: "warn" },
+    { id: "e", x: 0, y: 190, w: 230, label: "UST 背后的“抵押”变少", sub: "覆盖率 = LUNA 市值 ÷ UST" },
+  ]}
+  edges={[
+    { from: "a", to: "b" },
+    { from: "b", to: "c" },
+    { from: "c", to: "d" },
+    { from: "d", to: "e" },
+    { from: "e", to: "a" },
+  ]}
+/>
+
+关键量是**覆盖率**：LUNA 的总市值 ÷ UST 的供应。理论上，所有 UST 都靠“能换到多少 LUNA”撑着；LUNA 市值远大于 UST 时，赎回只是把 LUNA 稀释一点点；LUNA 市值接近或小于 UST 时，每一轮赎回都会把 LUNA 打得更低。
+
+## 示意模型：死亡螺旋的数学
+
+用一个最简单的模型把这个过程算出来（**示意模型，不是历史回放**）：
+
+- 每一轮，UST 供应 $U$ 的一个比例 $r$ 被赎回：烧掉 $rU$ 个 UST。
+- 按当时价格 $P$ 铸出 $m = rU/P$ 个 LUNA，LUNA 供应从 $N$ 变成 $N + m$。
+- 新 LUNA 被卖掉，价格按“供应每多 1%，价格跌 $e$%”下跌：$P' = P \cdot \left(\tfrac{N}{N+m}\right)^{e}$。$e$ 叫**价格弹性**：$e = 1$ 时 LUNA 总市值不变（只被稀释）；$e > 1$ 时卖压让总市值也缩水，这就是恐慌。
+
+在这个模型里可以算出：覆盖率 $c$ 一轮之后变成
+
+$$
+c' = \frac{c}{1 - r}\left(1 + \frac{r}{c}\right)^{-(e-1)}
+$$
+
+覆盖率是升还是降，有一条分界线。最好记的是 $e = 2$ 的情形：**覆盖率高于 $1 - r$ 就越来越好，低于 $1 - r$ 就越来越糟**。
+
+<Box kind="math" title="推导：覆盖率的递推与 e = 2 时的分界线">
+
+记 LUNA 市值 $M = NP$。新增 $m = rU/P$，所以 $\dfrac{m}{N} = \dfrac{rU}{M} = \dfrac{r}{c}$。
+
+新的市值：
+
+$$
+\begin{aligned}
+M' &= (N+m)\,P\left(\frac{N}{N+m}\right)^{e} \\
+&= M\left(1+\frac{r}{c}\right)^{-(e-1)}
+\end{aligned}
+$$
+
+UST 剩下 $U' = (1-r)U$，所以 $c' = M'/U'$ 就是正文里的式子。
+
+$e = 2$ 时，$c' = \dfrac{c^2}{(c+r)(1-r)}$。令 $c' \ge c$：
+
+$$
+c \ge (c + r)(1 - r) = c - cr + r - r^2
+$$
+
+整理得 $cr \ge r(1-r)$，即 $c \ge 1 - r$。一般的 $e > 1$，分界线是 $c^* = \dfrac{r}{(1-r)^{-1/(e-1)} - 1}$；$e \le 1$ 时 LUNA 市值不缩水，覆盖率只升不降，不会螺旋。
+
+</Box>
+
+这个模型还能回答一个问题：**赎回 1 UST，实际能卖出多少美元？** 新 LUNA 是边卖边跌的，平均卖价低于铸造时的价格，所以到手的不到 1 美元。这就是 UST 在市场上跌破 1 的另一个原因：连“赎回”本身都换不回 1 美元了。
+
+<Widget title="死亡螺旋模拟（示意模型）" desc="设定 UST 供应、LUNA 供应和价格、每轮赎回比例、价格弹性 e。逐轮看：烧 UST → 增发 LUNA → LUNA 下跌 → 覆盖率变化。三个预设：LUNA 市值是 UST 的 5 倍；只有一半；以及“市值够大，但恐慌”。柱子是每轮赎回 1 UST 实际卖出的美元。">
+  <TerraSpiral client:visible />
+</Widget>
+
+三个预设各说明一件事：
+
+1. **市值是 UST 的 5 倍**（$r = 10\%$、$e = 2$）：覆盖率从 5 一路升到约 20，LUNA 只多了约 19%，赎回 1 UST 能卖出约 0.98 美元。看起来很稳。
+2. **市值只有 UST 的一半**：分界线是 $1 - r = 0.9$，0.5 在线下。覆盖率逐轮下降，第 14 轮 LUNA 供应超过 1,000 万亿枚，模型“停链”。
+3. **市值够大，但恐慌**：规模接近 2022-05 初（UST 180 亿、LUNA 3.5 亿枚 × 80 美元 = 280 亿，覆盖率约 1.56），但每轮赎回 30%、弹性 4，分界线约 2.38。**覆盖率大于 1 也救不了它**，第 7 轮“停链”。
+
+第 3 个预设是最重要的教训：**LUNA 的市值本身就是“信心”，信心一崩，弹性变大，看起来充足的覆盖率会在几轮之内消失**。
+
+## 2022-05 发生了什么
+
+<Box kind="asof" date="2026-12" source="DeFiLlama 稳定币接口（UST 供应历史）；NBER 工作论文 w31160 摘要（Harvard Law School Forum，2023-05）；GSR 报告（2022-05-25）；The Block（2022-05，LUNA 供应与 LFG 储备；2022-11-16，LFG 审计）；CNBC（2022-05-11）；TechCrunch（2022-05-12）；美国证券交易委员会新闻稿 2024-73；美国司法部纽约南区新闻稿（2025-08-12、2025-12-11）">
+
+| 项目 | 数字 |
+|---|---|
+| UST 最高供应 | 约 **187 亿美元**（2022-05-07） |
+| Anchor 存款利率 | 约 19.5%（2022-05 起约 18%）；约 140 亿 UST 存在 Anchor，约占四分之三 |
+| LUNA 最高价 | 约 119 美元（2022-04-05） |
+| LUNA 供应 | 约 3.4 亿枚（05-08）→ 约 **6.5 万亿枚**（05-12/13 停链时） |
+| UST 价格 | 05-07 开始偏离；05-09 一度约 0.61；05-11 约 0.26–0.30 |
+| 护盘 | Luna Foundation Guard 05-07 持有约 80,394 BTC，到 05-16 只剩 313 BTC；审计称共花掉约 28 亿美元 |
+| 损失 | 美国证券交易委员会与司法部称约 **400 亿美元**；第三方估计 450–500 亿 |
+| 后续 | 2024-06 Terraform 与证券交易委员会和解，支付约 44.7 亿美元；创始人 Do Kwon 2025-08-12 认罪，2025-12-11 被判 15 年 |
+
+</Box>
+
+两个细节值得记住：
+
+- **Anchor 的 19.5%** 是 UST 需求的主要来源。这么高的利率不是来自借款人，而是靠补贴撑着；它也意味着大部分 UST 持有人是“为了收益而来”，一有风吹草动就会离开。
+- **比特币储备没能挽救**：LFG 花了约 28 亿美元的比特币护盘，相对 187 亿的 UST 只是零头，而且卖比特币本身又压低了市场。
+
+攻击与市场操纵的逐步复盘留到[第 29 章](../../29-security-lessons/)。
+
+## 其他失败：同一个教训的不同版本
+
+| 事件 | 发生了什么 | 兑现物的问题 |
+|---|---|---|
+| Iron Finance，2021-06-16 | IRON 约 75% 由 USDC、25% 由自家代币 TITAN 支撑；挤兑中 TITAN 从约 64 美元跌到几乎为 0 | 那 25% 和 IRON 本身同涨同跌 |
+| Stream xUSD，2025-11 | 外部基金经理亏损约 9,300 万美元，xUSD 跌约八成 | 背后是不透明的外部策略（[18.3 节](../../18-chains-and-protocols/03-composability/)） |
+| Elixir deUSD，2025-11 | 约 6,800 万美元借给了 Stream，deUSD 被清盘 | 兑现物是另一个出事的收益代币（[22.5 节](../../22-lending/05-pools-vs-markets/)） |
+| Resolv USR，2026-03-22 | 攻击者超发约 8,000 万个无支撑的 USR，套走约 2,500 万美元，USR 跌到约 0.025 | 铸币权只由一个账户掌握、没有上限（据 The Block） |
+
+**共同教训**：一个稳定币的锚，最后只值它的兑现物在最坏时刻的价值。兑现物越和稳定币本身（或和整个加密市场）相关，最需要它的时候它越不值钱：Terra 的 LUNA、Iron 的 TITAN 是“自家代币”，Stream 和 Elixir 是“另一个收益代币”，Resolv 则是“谁能铸币”这一环出了问题。
+
+## 自测
+
+**1.** UST 卖 0.97，LUNA 卖 50 美元。按铸烧规则，烧 1,000 个 UST 能铸出多少 LUNA？如果全部卖出时 LUNA 平均只卖 45 美元，这笔套利还赚钱吗？
+
+<Reveal>
+
+1,000 美元的 LUNA ÷ 50 = 20 个 LUNA。买 1,000 UST 花 970 美元；20 个 LUNA 平均 45 美元卖出得 900 美元，亏 70 美元。LUNA 边卖边跌时，赎回到手的美元少于 1，套利者就不愿意再“托底”，UST 会继续下跌。
+
+</Reveal>
+
+**2.** 用示意模型：$e = 2$、每轮赎回 20%，覆盖率 0.85 和 0.75 分别会怎样？
+
+<Reveal>
+
+分界线 $1 - r = 0.8$。0.85 在线上：$c' = 0.85^2 / (1.05 \times 0.8) \approx 0.860$，会慢慢变好。0.75 在线下：$c' = 0.75^2 / (0.95 \times 0.8) \approx 0.740$，逐轮变糟，越往后跌得越快。
+
+</Reveal>
+
+**3.** 为什么说“覆盖率大于 1”也不能保证算法稳定币安全？
+
+<Reveal>
+
+覆盖率里的 LUNA 市值不是一笔“存好的钱”，而是市场对 LUNA 的估价，它会因为 UST 出事而一起下跌（弹性变大）。在恐慌时，大量赎回 + 高弹性会让 LUNA 市值缩水得比 UST 减少得更快，分界线也跟着上移；2022-05 初 UST 约 187 亿、LUNA 市值约两三百亿，覆盖率大于 1，几天之内仍然归零。
+
+</Reveal>
+
+<Box kind="summary">
+
+算法稳定币用“1 个稳定币换 1 美元的自家代币”维持锚：Terra 的 UST 可以随时烧掉换成价值 1 美元的新 LUNA；它的兑现物 LUNA 的价值本身依赖对 UST 的信心，大量赎回 → 增发 LUNA → LUNA 下跌 → 下一轮要印更多，形成死亡螺旋；示意模型里覆盖率的递推是 c′ = c(1 + r/c)^−(e−1) / (1 − r)，弹性 e = 2 时分界线是 c = 1 − r，恐慌（赎回比例大、弹性高）会把分界线推高到覆盖率大于 1 也守不住；2022-05 UST 在约 187 亿美元的规模上崩盘，LUNA 从约 3.4 亿枚印到约 6.5 万亿枚，损失约 400 亿美元；Iron Finance、Stream xUSD、Elixir deUSD、Resolv USR 重复了同一个教训：兑现物和稳定币越相关，锚越会在最需要的时候失效。
+
+</Box>
+
+## 来源与延伸阅读
+
+- 美国证券交易委员会，Terraform 与 Do Kwon 和解（2024-06-13）：[sec.gov/news/press-release/2024-73](https://www.sec.gov/news/press-release/2024-73)；庭审证据 P-653（铸烧套利示例）：[sec.gov/files/terraform-trial-exhibit-p-653.pdf](https://www.sec.gov/files/terraform-trial-exhibit-p-653.pdf)
+- Liu、Makarov、Schoar，《Anatomy of a Run: The Terra Luna Crash》（NBER w31160）摘要：[corpgov.law.harvard.edu/2023/05/22/anatomy-of-a-run-the-terra-luna-crash](https://corpgov.law.harvard.edu/2023/05/22/anatomy-of-a-run-the-terra-luna-crash/)
+- 美国司法部纽约南区，Do Kwon 被判刑（2025-12-11）：[justice.gov/usao-sdny/pr/crypto-enabled-fraudster-sentenced-orchestrating-40-billion-fraud](https://www.justice.gov/usao-sdny/pr/crypto-enabled-fraudster-sentenced-orchestrating-40-billion-fraud)
+- The Block，LFG 称花掉 28 亿美元护盘（2022-11-16）：[theblock.co/news/ecosystems/2022-11-16-luna-foundation-guard…](https://www.theblock.co/news/ecosystems/2022-11-16-luna-foundation-guard-says-it-spent-2-8-billion-to-defend-ust-peg-187488)
+- CoinDesk，Iron Finance 事后报告（2021-06-17）：[coindesk.com/markets/2021/06/17/in-token-crash-postmortem-iron-finance…](https://www.coindesk.com/markets/2021/06/17/in-token-crash-postmortem-iron-finance-says-it-suffered-cryptos-first-large-scale-bank-run)

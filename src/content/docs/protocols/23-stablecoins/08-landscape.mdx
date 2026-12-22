@@ -1,0 +1,176 @@
+---
+title: 23.8　现状、监管与风险：2026-12 的稳定币
+description: 截至 2026-12-21，美元稳定币约 2,810 亿美元，USDT 约 1,701 亿、USDC 约 693 亿，两家合计约 85%；一年里 RLUSD、USDG 增长最快，USDe、USDS 收缩最多。按链看，以太坊约 47%、TRON 约 33%（几乎全是 USDT），其后是 BNB Chain、Solana、Hyperliquid、Base，以及 2026 年新上线的 Arc、Tempo 等“稳定币链”。美国 GENIUS 法案 2025-07-18 签署，2027-01-18 生效，OCC 和 FDIC 已出最终规则；欧盟 MiCA 下 USDT 仍未获授权，ESMA 2026-10 的意见要求交易平台约三个月内停止相关服务；香港 2026-04 发出首批两张牌照。最后给一张只讲机制的风险清单。
+sidebar:
+  label: 23.8　现状、监管与风险
+  order: 8
+---
+import Box from "~/components/Box.astro";
+import Reveal from "~/components/Reveal.astro";
+import Flow from "~/components/diagram/Flow.astro";
+
+## 排名：谁最大
+
+<Box kind="asof" date="2026-12" source="本书据 DeFiLlama 稳定币公开接口读取（2026-12-22 约 02:25 UTC）：各币取 /stablecoin/{id} 中 2026-12-21 与 2025-12-21 的日数据（circulating.peggedUSD），类型按本书 23.1 节的分法；份额以全部美元稳定币约 2,809 亿为分母。实时页面：defillama.com/stablecoins">
+
+| 稳定币 | 类型 | 流通量（亿美元） | 一年前 |
+|---|---|---|---|
+| USDT | 法币储备 | 1,701（60.6%） | 1,868 |
+| USDC | 法币储备 | 693（24.7%） | 771 |
+| USDe | 对冲型 | 48.3 | 64.4 |
+| USDS | 超额抵押 / 混合 | 45.3 | 65.1 |
+| DAI | 超额抵押 / 混合 | 35.9 | 41.5 |
+| RLUSD | 法币储备 | 30.7 | 13.6 |
+| USDG | 法币储备 | 25.9 | 12.7 |
+| PYUSD | 法币储备 | 25.2 | 38.7 |
+| USD1 | 法币储备 | 19.8 | 27.9 |
+| U（United Stables） | 法币与稳定币储备 | 17.8 | 2026-01 上线 |
+
+</Box>
+
+几个观察：
+
+- **两强格局没变**：USDT 与 USDC 合计约 85%，但两家一年都缩水了约 9%–10%，整体总量也从 2026-05 的高点约 3,138 亿回落到约 2,815 亿（含其他币种）。
+- **收益型和对冲型收缩最多**：USDe 从峰值约 148 亿降到 48 亿（资金费低迷，21.7 节），USDS 从 2026-04 的约 89.5 亿降到 45 亿（2026-11 的大额 PSM 赎回，23.3 节）。
+- **受监管的新发行方在增长**：RLUSD、USDG 一年翻了一倍多。
+
+“类型”要小心：USDS / DAI 名义上是超额抵押型，但背后有约三分之一是 PSM 里的 USDC（23.3 节），所以写成“混合”。
+
+## 各链分布
+
+<Box kind="asof" date="2026-12" source="本书据 DeFiLlama 公开接口 stablecoins.llama.fi/stablecoinchains（totalCirculatingUSD.peggedUSD）与 /stablecoin/1、/stablecoin/2 的 currentChainBalances、/stablecoins 的 chainCirculating 读取（2026-12-22 约 02:25 UTC，同日稍后复读一致）；按链排名前 11，第 12 名起每条链不到 10 亿。各链合计约 2,770 亿，比按币种加总少约 40 亿，因为口径不同（例如部分桥接、未归属到链的余额）。实时页面：defillama.com/stablecoins/chains">
+
+| 链 | 稳定币（亿美元） | 占比 | 主要是 |
+|---|---|---|---|
+| 以太坊 | 1,294 | 46.7% | USDT 约 650、USDC 约 436 |
+| TRON | 903 | 32.6% | 几乎全是 USDT（约 890） |
+| BNB Chain | 130 | 4.7% | USDT 约 92 |
+| Solana | 124 | 4.5% | USDC 约 60、USDT 约 20 |
+| Hyperliquid L1 | 56 | 2.0% | 几乎全是原生 USDC |
+| Base | 50 | 1.8% | USDC 约 42 |
+| Arbitrum | 32 | 1.2% | USDC 约 20 |
+| Polygon | 27 | 1.0% | USDC 约 15、USDT 约 7 |
+| Arc | 20 | 0.7% | USDC（Circle 自己的链） |
+| X Layer | 14 | 0.5% | 主要是 USDG（约 11，OKX 的链） |
+| Tempo | 11 | 0.4% | Stripe 参与的支付链（第 11） |
+
+</Box>
+
+两个直观的结论：**TRON 是 USDT 的转账通道**（[16.6 节](../../../chains/16-other-chains/06-other-l1s/)），**以太坊是 DeFi 的主场**，两条链合计约八成。Solana 和 Hyperliquid 上的稳定币以 USDC 为主，Hyperliquid 的 USDC 由 Circle 原生发行（[15.7 节](../../../chains/15-hyperliquid/07-hyperevm-hips/)）。前 10 条链合计约 96%（表里前 10 行），一共 169 条链上有美元稳定币。
+
+## 新进入者：支付公司、银行和“稳定币链”
+
+<Box kind="asof" date="2026-12" source="Circle 新闻稿（Arc 主网，2026-09-16）；The Block（Tempo 主网 2026-03-18；Stable 2025-12-08；SoFiUSD 2025-12-18；Western Union USDPT 2026-05-04）；Plasma 官方博客（主网 beta，2025-09-25）；Tether 新闻稿（USAT，2026-01-27）；JPMorgan 新闻室（JPMD）；Banking Dive（多家银行合资稳定币，2026-08/09）">
+
+- **稳定币专用链**：Circle 的 **Arc**（2026-09-16 主网，用 USDC 付 gas，上线时 11 个机构验证者）；Stripe 与 Paradigm 孵化的 **Tempo**（2026-03-18 主网）；与 Tether / Bitfinex 关系密切的 **Plasma**（2025-09-25 主网 beta）和 **Stable**（2025-12-08）。
+- **美国合规版 USDT**：**USAT** 由 Anchorage Digital Bank 发行，2026-01-27 上线。
+- **银行**：SoFi Bank 的 **SoFiUSD**（2025-12-18，号称美国首个在公链上发行稳定币的全国性银行）；美国银行、花旗、高盛、富国等 21 家银行宣布合资做美元稳定币，目标 2027 年上半年（摩根大通不在其中，它做的是“存款代币”JPMD，强调不是稳定币）。
+- **支付公司**：PayPal（PYUSD，23.2 节）；Western Union 在 Solana 上的 **USDPT**（2026-05-04），据 The Block，首先在菲律宾和玻利维亚推出；Western Union 新闻稿列出的用途之一是代理网络结算。
+
+</Box>
+
+## 监管：截至 2026-12
+
+### 美国：GENIUS 法案
+
+<Flow
+  width={500} height={530}
+  caption="GENIUS 法案的时间线（截至 2026-12-22）。法案 2025-07-18 签署；生效日取“签署后 18 个月”与“主要监管机构发布最终规则后 120 天”中较早者，即 2027-01-18；交易平台在签署 3 年后只能提供合规的支付型稳定币。"
+  nodes={[
+    { id: "a", x: 110, y: 0, w: 280, label: "2025-07-18 签署", sub: "Public Law 119-27", tone: "accent" },
+    { id: "b", x: 110, y: 95, w: 280, label: "2025-09 财政部征求意见", sub: "之后各机构陆续提出规则" },
+    { id: "c", x: 110, y: 190, w: 280, label: "2026-10-21 OCC 最终规则", sub: "2026-12-14 开始受理申请", tone: "def" },
+    { id: "d", x: 110, y: 285, w: 280, label: "2026-12-10 FDIC 最终规则", sub: "美联储仍是提议稿", tone: "def" },
+    { id: "e", x: 110, y: 380, w: 280, label: "2027-01-18 生效", sub: "签署后 18 个月", tone: "warn" },
+    { id: "f", x: 110, y: 470, w: 280, h: 56, label: "2028-07-18", sub: "平台只能提供合规稳定币", tone: "muted" },
+  ]}
+  edges={[
+    { from: "a", to: "b" },
+    { from: "b", to: "c" },
+    { from: "c", to: "d" },
+    { from: "d", to: "e" },
+    { from: "e", to: "f" },
+  ]}
+/>
+
+<Box kind="asof" date="2026-12" source="GENIUS 法案原文（govinfo，Public Law 119-27）；联邦公报（财政部 ANPRM，2025-09-19）；OCC Bulletin 2026-50；Arnold & Porter（2026-12，FDIC 最终规则与 OCC 受理申请）；Davis Polk（经 CLS Blue Sky 转载，2026-11-17，OCC 最终规则）；Duane Morris（2026-12-10，FDIC 最终规则）；美联储新闻稿（2026-09-24，提议稿）">
+
+- **谁能发**：受保存款机构的子公司；经 OCC 批准的“联邦合格”非银行发行方；以及州监管的发行方——州发行方流通量超过 100 亿美元后，须在 360 天内转入联邦监管（或停止新发，直到回到门槛以下），可申请豁免、继续只受州监管（第 4(d) 条，豁免见 4(d)(3)）。
+- **储备**：至少 1:1，只能是现金、银行存款、剩余期限 93 天以内的美国国债、隔夜回购与逆回购、只投这些资产的政府货币基金等；**每月在官网公布储备构成**，首席执行官和首席财务官要对报告的准确性出具证明。
+- **不得付息**：第 4(a)(11) 条（23.7 节）。
+- **必须能执行合法命令**：第 4(a)(6)(B) 条要求发行方有技术能力遵守合法命令；“合法命令”在第 2(16) 条定义为要求“扣押、冻结、销毁或阻止转账”的命令（23.2 节的黑名单就是这种能力）。
+- **外国发行方**：所在地的监管要被财政部认定为“可比”，并在 OCC 登记。
+- **进度**：截至 2026-12-22 **尚未生效**，OCC 与 FDIC 的最终规则定于 2027-01-18 生效。据律所解读（Davis Polk、Duane Morris、Arnold & Porter），两份规则都把赎回时限定为最多 2 个工作日；24 小时内赎回请求超过流通量 10% 时，发行方须通知监管并可申请延期，由监管决定批准与否。
+
+</Box>
+
+### 欧盟、香港及其他
+
+<Box kind="asof" date="2026-12" source="MiCA 条例（EUR-Lex 2023/1114）；Circle 新闻稿（2024-07-01）；ESMA 公告（2025-01-17）与意见 ESMA75-113276571-1742（2026-10-08）；Binance 公告（EEA 下架）；Decrypt（Coinbase Europe，2024-12）；HKMA 新闻稿（2026-04-10）；英国 FCA PS26/10；MAS 征询文件 P015-2026；The Block（JPYC，2025-10-27）">
+
+- **欧盟 MiCA**：稳定币相关条款 2024-06-30 起适用，交易平台等服务商 2024-12-30 起适用。Circle 拿到法国电子货币牌照，USDC 和 EURC 2024-07-01 起合规。**USDT 至今未获 MiCA 授权**，Coinbase Europe（2024-12）、Binance 欧洲经济区现货（2025-03-31）等先后下架。ESMA 2026-10-08 的意见更进一步：服务商不应为不合规的稳定币提供包括转账、托管在内的服务，存量要在约三个月内处理完（只允许卖出、兑换、转出），意见第 24 段允许在限期内为存量提供清算、兑换、转出和保管等收尾服务；意见本身没有点名 USDT。
+- **香港**：《稳定币条例》2025-08-01 生效；2026-04-10 金管局发出首批两张牌照，给汇丰和 Anchorpoint（渣打香港、Animoca Brands、香港电讯的合资公司）。
+- **英国**：FCA 2026-06-30 公布稳定币发行规则，禁止把储备收益转给持有人（但允许发行方用自有资金按使用量发奖励），要求铸造时即足额储备，制度 2027-10-25 起实施。
+- **新加坡**：2023 年定下框架，2026-09 就修法征求意见，尚未立法。
+- **日本**：日元稳定币 JPYC 2025-10-27 上线。
+
+</Box>
+
+## 风险清单（只讲机制）
+
+持有或使用任何稳定币，都可以按这张表逐项问一遍：
+
+| 风险 | 要问什么 | 本章的例子 |
+|---|---|---|
+| 兑现物 | 赎回时拿到的东西，在最坏的时候值不值 1 美元？和稳定币本身相关吗？ | UST / LUNA、Iron / TITAN（23.5） |
+| 托管与银行 | 储备放在哪家银行、托管方？那里出事怎么办？ | USDC 与硅谷银行（23.6） |
+| 透明度 | 多久公布一次储备？是鉴证还是审计？有没有链上储备证明？ | USDT 的储备构成（23.2） |
+| 赎回通道 | 谁能赎回？门槛、费用、到账时间？会不会被暂停？ | 无套利区间（23.6） |
+| 冻结与合规 | 发行方能不能冻结、销毁你的余额？合约能不能被升级？ | 黑名单（23.2）、USDS 的争论（23.3） |
+| 抵押品与清算 | 抵押品暴跌时，清算能不能及时完成？ | DAI 黑色星期四（23.3） |
+| 策略与对手方 | 收益来自哪笔交易、哪家交易所、哪个外部基金经理？ | USDe（23.4）、Stream xUSD（23.7） |
+| 铸币权 | 谁能铸新币？有没有额度上限、多签和延迟？ | Resolv USR（23.5） |
+| 监管 | 所在地是否允许交易平台提供它？会不会被下架？ | MiCA 与 USDT（本节） |
+| 依赖与传染 | 它依赖哪个稳定币？谁又依赖它？ | DAI 依赖 USDC（23.3）、deUSD（23.5） |
+
+这张表不是用来给稳定币排名的：每一种设计都在这些风险之间做取舍。法币储备型把风险集中在发行方和银行；CDP 把风险放在抵押品和清算；对冲型放在交易所和资金费；算法型把风险放在“信心”本身。
+
+## 自测
+
+**1.** TRON 上约 903 亿美元的稳定币几乎全是 USDT，以太坊上 USDT 和 USDC 都很多。结合 16.6 节和本章，为什么会这样？
+
+<Reveal>
+
+TRON 转账便宜、简单，早年就成了 USDT 的主要转账通道，用户多在交易所之间、跨境支付中转 USDT；USDC 在 TRON 上很少。以太坊是 DeFi 的主场，借贷、DEX、CDP 需要大量 USDC 和 USDT，所以两种都多。
+
+</Reveal>
+
+**2.** GENIUS 法案签署于 2025-07-18。OCC 和 FDIC 在 2026 年已经发布了最终规则，为什么法案的生效日仍是 2027-01-18？
+
+<Reveal>
+
+生效日是“签署后 18 个月”和“主要监管机构发布最终规则后 120 天”中**较早**的那个。按常见解读，“120 天”要等各主要监管机构都发布最终规则才开始计时（法条原文“issue any final regulations”本身有歧义）：截至 2026-12-22，美联储的规则还是提议稿，这个计时还没开始。所以生效日只能是签署后 18 个月，即 2027-01-18；OCC、FDIC 的最终规则也定在这一天生效。
+
+</Reveal>
+
+**3.** 用风险清单比较 USDC 和 USDe：各自最大的风险集中在哪几项？
+
+<Reveal>
+
+USDC：托管与银行（储备在哪）、冻结与合规（Circle 能冻结）、监管。兑现物本身很可靠（现金和短期国债）。USDe：策略与对手方（资金费、交易所、托管方）、赎回通道（只有白名单、大额赎回要同时平仓）；它不靠银行，却同样依赖中心化的交易所和托管方。两者的风险不在同一个地方。
+
+</Reveal>
+
+<Box kind="summary">
+
+截至 2026-12-21，美元稳定币约 2,810 亿美元（2026-05 高点约 3,138 亿），USDT 约 1,701 亿、USDC 约 693 亿，合计约 85%，RLUSD、USDG 一年翻倍，USDe、USDS 收缩最多；以太坊约 47%、TRON 约 33%（几乎全是 USDT），Hyperliquid 和 2026 年上线的 Arc 已进入前十，Tempo 排第 11；美国 GENIUS 法案 2027-01-18 生效（OCC、FDIC 已出最终规则），规定 1:1 高流动性储备、每月披露、发行方不得付息、必须能执行冻结命令；欧盟 MiCA 下 USDT 未获授权、ESMA 要求平台约三个月内停止相关服务；香港 2026-04 发出首批两张牌照、英国 2027-10 实施；风险清单：兑现物、托管、透明度、赎回通道、冻结、抵押品、策略与对手方、铸币权、监管、传染。
+
+</Box>
+
+## 来源与延伸阅读
+
+- DeFiLlama，稳定币与分链数据：[defillama.com/stablecoins](https://defillama.com/stablecoins)、[defillama.com/stablecoins/chains](https://defillama.com/stablecoins/chains)
+- GENIUS 法案原文：[govinfo.gov/content/pkg/PLAW-119publ27/html/PLAW-119publ27.htm](https://www.govinfo.gov/content/pkg/PLAW-119publ27/html/PLAW-119publ27.htm)；OCC 最终规则：[occ.gov/news-issuances/bulletins/2026/bulletin-2026-50.html](https://occ.gov/news-issuances/bulletins/2026/bulletin-2026-50.html)
+- ESMA，关于不合规稳定币的意见（2026-10-08）：[esma.europa.eu/sites/default/files/2026-10/ESMA75-113276571-1742…](https://www.esma.europa.eu/sites/default/files/2026-10/ESMA75-113276571-1742%5FOpinion%5Fon%5Fthe%5Fprovision%5Fof%5Fcrypto%5Fasset%5Fservices%5Fin%5Frelation%5Fto%5Fnon-MiCA-compliant%5Fasset-referenced%5Ftokens%5Fand%5Fe-money%5Ftokens.pdf)
+- 香港金管局，首批稳定币发行人牌照（2026-04-10）：[hkma.gov.hk/eng/news-and-media/press-releases/2026/04/20260410-4](https://www.hkma.gov.hk/eng/news-and-media/press-releases/2026/04/20260410-4/)
+- Circle，Arc 主网上线（2026-09-16）：[circle.com/pressroom/circle-launches-arc-mainnet…](https://www.circle.com/pressroom/circle-launches-arc-mainnet-an-economic-operating-system-for-the-internet)

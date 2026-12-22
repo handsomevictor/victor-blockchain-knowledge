@@ -1,0 +1,144 @@
+---
+title: 23.4　对冲型：Ethena USDe
+description: Ethena 的 USDe 背后既不是银行里的美元，也不是超额抵押，而是一笔巨大的基差交易：持有 ETH、BTC 等现货，同时在交易所开等量的永续空单，价格涨跌在两条腿之间抵消，组合价值稳定在 1 美元附近。收益来自资金费和质押收益，质押成 sUSDe 才能拿到。只有通过审核的机构能直接铸造和赎回，散户在二级市场买卖。风险在于资金费转负、交易所和托管方出事、对冲被拆掉。2025-10-10 大跌时 USDe 只在 Binance 一个场所一度跌到约 0.65 美元。截至 2026-12-21 供应约 48.3 亿美元，峰值约 148.2 亿（2025-10-04）。
+sidebar:
+  label: 23.4　对冲型
+  order: 4
+---
+import Box from "~/components/Box.astro";
+import Reveal from "~/components/Reveal.astro";
+import Flow from "~/components/diagram/Flow.astro";
+
+## 不用美元，怎样做出“1 美元”
+
+[21.7 节](../../21-perpetuals/07-basis-trade/)讲过基差交易：买 $q$ 个币的现货、同时开 $q$ 个币的永续空单，价格怎么走，两条腿的盈亏都正好抵消（delta 中性）。
+
+Ethena 把这个组合切成小份，每一份叫 1 个 **USDe**：
+
+- 机构交来价值 1,500 美元的 ETH（价格 1,500），Ethena 铸出 1,500 个 USDe，同时在交易所开 1 ETH 的永续空单。
+- ETH 跌到 1,200：现货少了 300，空单赚 300，合计仍是 1,500 美元，**每个 USDe 背后还是 1 美元**。
+- ETH 涨到 1,800：现货多了 300，空单亏 300，合计还是 1,500。
+
+所以 USDe 叫**合成美元**（synthetic dollar）：没有一张美元钞票，但组合的美元价值是稳定的。
+
+<Flow
+  width={500} height={470}
+  caption="USDe 的结构。白名单机构交来抵押品，Ethena 铸出 USDe；抵押品放在场外结算托管方，交易所只看到“有这么多抵押”，在交易所开等量永续空单。现货与空单的价格盈亏抵消；资金费和质押收益流向 sUSDe 的持有人。散户在 DEX 和交易所买卖 USDe。"
+  nodes={[
+    { id: "inst", x: 0, y: 0, w: 230, label: "白名单机构", sub: "交抵押品铸造 / 交 USDe 赎回", tone: "accent" },
+    { id: "eth", x: 270, y: 0, w: 230, label: "Ethena", sub: "铸造与销毁 USDe", tone: "def" },
+    { id: "cus", x: 0, y: 130, w: 230, label: "托管方（场外结算）", sub: "现货：质押 ETH、BTC……" },
+    { id: "cex", x: 270, y: 130, w: 230, label: "交易所", sub: "等量永续空单" },
+    { id: "z", x: 125, y: 250, w: 250, label: "价格盈亏合计 ≈ 0", sub: "delta 中性", tone: "def" },
+    { id: "y", x: 125, y: 345, w: 250, label: "资金费 + 质押收益", sub: "→ sUSDe 持有人" },
+    { id: "u", x: 125, y: 415, w: 250, h: 50, label: "散户：在二级市场买卖", tone: "muted" },
+  ]}
+  edges={[
+    { from: "inst", to: "eth", both: true },
+    { from: "eth", to: "cus" },
+    { from: "eth", to: "cex" },
+    { from: "cus", to: "z" },
+    { from: "cex", to: "z" },
+    { from: "z", to: "y" },
+  ]}
+/>
+
+<Box kind="asof" date="2026-12" source="Ethena 文档（docs.ethena.fi，Backing assets、FAQ、Reserve fund，2026-12 读取）；Ethena 基金会治理论坛《January and February 2026 Governance Update》；KuCoin 新闻（2026-03，sUSDe 冷却期改为动态）；Ethena 基金会治理论坛 gov.ethenafoundation.com/t/893（sUSDe 冷却期降为 0）；DeFiLlama 稳定币接口（USDe，2026-12-21）；21.7 节">
+
+- **谁能铸赎**：只有通过身份审核、地址进了白名单的“认可做市对手方”能直接铸造和赎回，其他人在二级市场买卖——和 USDC 的结构一样（23.2 节）。
+- **托管**：抵押品放在 Copper、Ceffu、Kraken、Anchorage 等托管方的“场外结算”账户里，交易所看到抵押、可以据此开仓，但不直接持有这些币；托管方至少每月出具鉴证。
+- **sUSDe**：把 USDe 质押成 sUSDe 才拿收益；取回原本要等 7 天冷却期，2026-03 起改为按储备构成在 1–7 天之间调整的动态冷却（据报道实际一直设为 1 天），2026-11-26 降为 0。
+- **规模**：2026-12-21 约 **48.3 亿美元**；峰值约 148.2 亿（2025-10-04），2026-04-28 低点约 37.5 亿（与 [21.7 节](../../21-perpetuals/07-basis-trade/)一致）。
+- **储备基金**：2026-12-01 约 **6,210 万美元**（2026-02 底约 6,250 万、支撑率约 101.1%，均为 Ethena 自己的报告）。
+
+</Box>
+
+## 收益从哪来
+
+sUSDe 的收益来自两处：**空单收到的资金费**（多头付给空头，[21.2 节](../../21-perpetuals/02-funding/)），以及**现货的质押收益**（比如质押 ETH 的约 2.4%，[第 11 章](../../../chains/11-ethereum-pos/)）。另外，部分储备放在稳定币和代币化国债里，也有利息。
+
+这和法币储备型正好相反：USDC 的利息归 Circle，持有人一分不拿；Ethena 把收益交给 sUSDe 持有人，代价是持有人**承担这笔交易的全部风险**。按 21.7 节的数据，sUSDe 近 30 天平均收益约 4.8%；它随资金费上下浮动，牛市时可以很高，资金费低迷时就降下来，USDe 的规模也跟着收缩。
+
+## 风险：对冲在什么时候会失效
+
+21.7 节列过基差交易的五种风险。放到一个几十亿美元的稳定币上，它们变成了这些具体的问题：
+
+| 风险 | 对 USDe 意味着什么 | 有什么缓冲 |
+|---|---|---|
+| 资金费转负 | 空单要付钱，组合每天在亏 | 储备基金；部分储备是稳定币，不用对冲 |
+| 交易所出事 | 开空单的交易所倒闭或冻结，对冲腿没了 | 分散到多家交易所；抵押品在托管方而不在交易所 |
+| 托管方出事 | 现货本身拿不回来 | 分散到多家托管方 |
+| 对冲被拆掉 | 暴跌中空单被 ADL 强制减仓（[21.5 节](../../21-perpetuals/05-liquidation-adl/)） | 重新开仓，但中间有敞口 |
+| 赎回挤兑 | 大量赎回时要同时平空单、卖现货，可能有滑点 | 储备中的流动稳定币先应付 |
+
+算一下资金费转负的量级：假设 48.3 亿美元全部对冲，资金费年化 −5% 持续一个季度，亏损约
+
+$$
+48.3 \text{ 亿} \times 5\% \times \frac{90}{365} \approx 0.60 \text{ 亿美元}
+$$
+
+和储备基金约 0.62 亿差不多。实际上并不是全部储备都开了空单，所以这是上限估算；但它说明储备基金能扛的是“几个月的负资金费”，而不是更大的冲击。
+
+## 2025-10-10：一个场所的“脱锚”
+
+<Box kind="asof" date="2026-12" source="The Block（2025-10-12，Binance 赔付 2.83 亿美元）；Cointelegraph（2025-10，Ethena 创始人谈 USDe 在 Binance 的价格）；DeFiLlama 稳定币接口（USDe 日数据，2025-10-10 至 10-13）；21.7 节">
+
+- 2025-10-10 的暴跌中，USDe 在 **Binance** 上一度跌到约 **0.65 美元**；同一时间 Curve 上只偏离约 0.3%–1%，其他场所基本维持在 1 附近，铸造赎回照常。
+- Ethena 创始人的说法：这是单个场所的内部价格跟不上更深的链上市场，不是脱锚。
+- Binance 事后向在约 21:36–22:16（UTC）之间因 USDe、BNSOL、WBETH 当抵押品而受损的合约、杠杆和借贷用户赔付了约 **2.83 亿美元**。
+- 按 DeFiLlama 日数据，USDe 供应从 10-10 的约 146.6 亿降到 10-13 的约 126.0 亿：大量赎回被正常处理了。
+
+</Box>
+
+这件事说明两点：**一级市场（铸赎）是通的，锚就在**；但如果某个交易所用自己盘口的价格给 USDe 估值、又把它当保证金，那个盘口一薄，价格就可能瞬间跌穿，触发连锁清算。这是“稳定币当抵押品”的风险，不只属于 USDe。
+
+## 同类：用别的方式做“合成美元”
+
+| 稳定币 | 背后是什么 | 截至 2026-12 |
+|---|---|---|
+| USDtb（Ethena） | 九成以上是贝莱德的代币化国债基金 BUIDL，由 Anchorage 发行 | 约 3.4 亿美元，本身是“法币储备型”；Ethena 称资金费为负时可以用它替换 USDe 的部分储备 |
+| USDf（Falcon Finance） | 多种加密抵押品 + 对冲与套利策略 | 约 14.6 亿美元；2025-07-08 曾跌到约 0.98（据报道） |
+| USR（Resolv） | ETH 现货 + 空单，另设一层“吸收风险”的代币 | 2026-03-22 攻击者利用只由单个普通账户掌握、没有额度上限的铸币权限，超发约 8,000 万个，在 Curve 上跌到约 0.025（23.5 节） |
+
+USR 的事故提醒：**对冲做得再好，铸币权的安全也是锚的一部分**。
+
+## 自测
+
+**1.** 你买了 1,000 个 USDe。ETH 从 1,500 涨到 2,100，你的 USDe 值多少？Ethena 那边的组合发生了什么？
+
+<Reveal>
+
+USDe 仍约值 1,000 美元。Ethena 为这 1,000 美元持有约 0.667 ETH 现货和等量空单：现货赚 $0.667 \times 600 = 400$，空单亏 400，合计不变。前提是空单没被强平、交易所和托管方都正常。
+
+</Reveal>
+
+**2.** USDC 和 sUSDe 都“背后有资产”，收益却一个归发行方、一个归持有人。为什么？
+
+<Reveal>
+
+USDC 的储备是现金和国债，风险几乎由 Circle 承担（它承诺 1:1 赎回），利息作为它的收入；持有人拿到的是一个“很稳的美元”。sUSDe 的收益来自基差交易，资金费转负、交易所出事等风险都会直接落到持有人身上，所以收益也给持有人。收益是承担风险的补偿。
+
+</Reveal>
+
+**3.** 2025-10-10 USDe 在 Binance 跌到 0.65，在 Curve 上只偏离约 0.3%–1%。为什么同一个币在两个地方价格差这么多？
+
+<Reveal>
+
+两个场所之间的套利需要时间和资金：要把 USDe 从链上转进 Binance，或者在 Binance 买进再转出去赎回。暴跌那几十分钟里，Binance 的盘口很薄、又在用自己的价格给抵押品估值，清算卖单把价格砸下去，套利来不及填平。Curve 池子深、铸赎通道照常，价格就基本没动。
+
+</Reveal>
+
+<Box kind="summary">
+
+USDe 是把基差交易切成份的合成美元：现货多 + 等量永续空，价格盈亏抵消，组合价值稳定在 1 美元附近；收益（资金费 + 质押收益）给 sUSDe 持有人，风险也由他们承担：资金费转负、交易所或托管方出事、对冲被 ADL 拆掉、赎回挤兑；只有审核过的机构能直接铸赎，抵押品放在场外结算托管方；储备基金 2026-12 约 6,210 万美元，大致能扛一个季度年化 −5% 的资金费；2025-10-10 USDe 只在 Binance 一度跌到约 0.65，铸赎照常；截至 2026-12-21 供应约 48.3 亿（峰值约 148.2 亿）。
+
+</Box>
+
+## 来源与延伸阅读
+
+- Ethena 文档，支撑资产与储备基金：[docs.ethena.fi/backing-assets/overview](https://docs.ethena.fi/backing-assets/overview)、[docs.ethena.fi/solution-design/reserve-fund](https://docs.ethena.fi/solution-design/reserve-fund)
+- Ethena 基金会治理论坛，2026 年 1–2 月报告：[gov.ethenafoundation.com/t/…/753](https://gov.ethenafoundation.com/t/ethena-s-january-and-february-2026-governance-update/753)
+- The Block，Binance 赔付 2.83 亿美元（2025-10-12）：[theblock.co/news/markets/2025-10-12-binance-pays-283-million…](https://www.theblock.co/news/markets/2025-10-12-binance-pays-283-million-in-compensation-following-fridays-depegs-covering-user-losses-374295)
+- The Block，Resolv USR 被超发（2026-03）：[theblock.co/post/394582/…](https://www.theblock.co/post/394582/resolvs-usr-stablecoin-depegs-after-attacker-mints-80-million-unbacked-tokens-extracts-roughly-25-million)
+- Ethena 基金会治理论坛，sUSDe 冷却期调整：[gov.ethenafoundation.com/t/893](https://gov.ethenafoundation.com/t/893)
+- DeFiLlama，USDe 供应历史：[defillama.com/stablecoin/ethena-usde](https://defillama.com/stablecoin/ethena-usde)

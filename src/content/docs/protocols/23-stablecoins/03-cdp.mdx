@@ -1,0 +1,185 @@
+---
+title: 23.3　超额抵押型：DAI / USDS 与 Liquity
+description: CDP 稳定币不靠银行里的美元，而是让用户在链上押一笔更值钱的加密资产，“借”出新铸的稳定币。抵押率低于下限就被清算（和第 22 章是同一套逻辑），稳定费让债务随时间增加，也是调节供需的旋钮。Maker（现 Sky）在 2020 年“黑色星期四”之后接受 USDC 当抵押、又建了 PSM 让 DAI 与 USDC 1:1 互换，锚稳了，背后却越来越像 USDC。Liquity 换了思路：任何人都可以拿 1 个稳定币按 1 美元赎走金库里的 ETH，给价格托了底；v2 让借款人自己定利率，利率最低的先被赎回。截至 2026-12-21，USDS 约 45.3 亿、DAI 约 35.9 亿美元；Sky 的储蓄利率约 3.80%。本节附组件：开一个金库，再看 Liquity 式赎回。
+sidebar:
+  label: 23.3　超额抵押型
+  order: 3
+---
+import Box from "~/components/Box.astro";
+import Reveal from "~/components/Reveal.astro";
+import Flow from "~/components/diagram/Flow.astro";
+import Widget from "~/components/Widget.astro";
+import CdpVault from "~/widgets/cdpvault/CdpVault.svelte";
+
+## 开一个金库：押 ETH，铸稳定币
+
+**CDP**（Collateralized Debt Position，抵押债仓，也叫“金库” vault）：你把 ETH 锁进一个合约，合约允许你**铸出**一定数量的新稳定币，记作你的债务。还清债务（把稳定币还回去、销毁），才能取回 ETH。
+
+和第 22 章借贷的区别只有一个：借贷协议借给你的是**别人存进去的** USDC；CDP 给你的是**协议新铸的**稳定币，世界上本来没有这些币（[22.1 节](../../22-lending/01-why-overcollateral/)）。
+
+带数字走一遍（ETH 价格 1,500）：
+
+- 押 10 ETH，抵押价值 15,000 美元；最低抵押率（MCR）150%，最多能借 $15{,}000 / 1.5 = 10{,}000$ 个稳定币。
+- 你只借 6,000 个，**抵押率**（抵押价值 ÷ 债务）= 250%。
+- **清算价**：抵押率掉到 150% 时 ETH 的价格，$6{,}000 \times 1.5 / 10 = 900$ 美元，也就是 ETH 再跌 40% 就会被清算。
+
+$$
+\text{清算价} = \frac{\text{债务} \times \text{MCR}}{\text{ETH 数量}}
+$$
+
+这就是 [22.3 节](../../22-lending/03-health-factor/)的“清算价 = 债务 ÷ (数量 × 清算阈值)”，只是把清算阈值写成了 1 ÷ MCR。清算怎么进行、清算人赚多少，第 22 章已经讲过，这里不重复。
+
+<Flow
+  width={500} height={380}
+  caption="CDP 稳定币的生命周期。借款人押 ETH、铸出稳定币（总供应增加），拿去用；还款时把稳定币还回金库销毁（总供应减少），取回 ETH。抵押率低于下限时，清算人替他还债、拿走打折的 ETH。稳定费让债务随时间增加。"
+  nodes={[
+    { id: "b", x: 0, y: 0, w: 230, label: "借款人", sub: "押 10 ETH", tone: "accent" },
+    { id: "v", x: 270, y: 0, w: 230, label: "金库合约", sub: "记账：抵押 + 债务", tone: "def" },
+    { id: "m", x: 270, y: 120, w: 230, label: "铸出 6,000 个稳定币", sub: "总供应 +6,000" },
+    { id: "u", x: 0, y: 120, w: 230, label: "拿去用", sub: "卖掉、存起来、做 LP" },
+    { id: "f", x: 270, y: 240, w: 230, label: "稳定费累计", sub: "债务每天变多" },
+    { id: "r", x: 0, y: 240, w: 230, label: "还款 → 销毁", sub: "取回 ETH" },
+    { id: "l", x: 135, y: 330, w: 230, h: 50, label: "抵押率 < MCR → 清算", tone: "warn" },
+  ]}
+  edges={[
+    { from: "b", to: "v" },
+    { from: "v", to: "m" },
+    { from: "m", to: "u" },
+    { from: "u", to: "r" },
+    { from: "m", to: "f" },
+    { from: "f", to: "l" },
+  ]}
+/>
+
+**稳定费**（stability fee，Sky 现在叫“借款利率”）：金库债务按年利率增长。借 6,000、利率 5%，一年后欠 $6{,}000 \times 1.05 = 6{,}300$；ETH 不跌，清算价也会从 900 升到 945。
+
+## 锚怎么维持：调利率，以及 PSM
+
+CDP 稳定币没有一个“发行方”承诺你随时换回 1 美元。它怎样贴住 1？
+
+**办法一：调利率（供需旋钮）。**
+
+- 稳定币价格**低于 1**（太多了）：治理**提高稳定费**，借款人更愿意还债，还债就要买回稳定币并销毁，供应减少；同时**提高储蓄利率**（存进储蓄合约拿利息），让人愿意持有。
+- 价格**高于 1**（不够用）：反过来降息，鼓励多铸。
+
+这个旋钮慢而不准：利率改了，人们要过一阵才会改变行为。2020-03-12 的“黑色星期四”暴露了这个问题。
+
+<Box kind="asof" date="2026-12" source="Glassnode Research《What really happened to MakerDAO》；CoinDesk（2020-03，USDC 成为抵押品；2020-04-20，DAI 溢价收窄到 1.01–1.03）；The Block（2020-03-31，MKR 债务拍卖）">
+
+- ETH 一天内从约 194 美元跌到约 111 美元（−43%），以太坊拥堵、gas 飙升，Maker 的价格预言机滞后。
+- 清算拍卖几乎没人出价，约 **832 万美元的 ETH 被以 0 DAI 拍走**，系统出现几百万美元的窟窿；治理随后增发并拍卖了 20,980 个 MKR，换回约 530 万 DAI 来补。
+- 大家急着还债、要买回 DAI，DAI 反而**涨价**：高峰时溢价约一成（个别交易所的成交价更高），之后收窄到约 1.01–1.03，在 1 美元以上待了一个多月。
+- 2020-03-17，Maker 开始接受 **USDC 当抵押品**。
+
+</Box>
+
+**办法二：PSM，用 USDC 硬兑。** 后来 Maker 建了**锚定稳定模块**（Peg Stability Module，PSM）：任何人都可以把 1 USDC 换成 1 DAI，或者反过来，费用很低或为 0。这一下就有了“一级市场”：DAI 低于 1，买 DAI 去 PSM 换 USDC；高于 1，拿 USDC 去 PSM 换 DAI 卖掉。锚因此稳了很多。
+
+代价是：PSM 里装满了 USDC，**DAI 的锚有很大一部分是借 USDC 的锚**。2023-03 USDC 因硅谷银行脱锚到约 0.88，DAI 跟着跌到约 0.90（[18.3 节](../../18-chains-and-protocols/03-composability/)）。
+
+## Sky：DAI 的下一代
+
+2024 年 MakerDAO 改名 **Sky**，推出 **USDS**（可与 DAI 1:1 双向免费兑换）和治理代币 **SKY**（1 MKR 可换 24,000 SKY）。
+
+<Box kind="asof" date="2026-12" source="DeFiLlama 稳定币接口（USDS、DAI，2026-12-21 日数据）；sky.money/susds（2026-12 读取，未标日期）；Pharos 稳定币页面（据链上数据与 Block Analitica，2026-10-27）；Yearn 风险评估 PR（2026-11-24）；The Defiant 经 cryptonews 转载（2026-11-24）；Crowdfund Insider（2026-11）；Cointelegraph、Decrypt（2024-08，冻结功能争论）">
+
+- **规模**：USDS 约 **45.3 亿**、DAI 约 **35.9 亿**美元，合计约 81 亿；USDS 在 2026-04-01 最高约 89.5 亿。
+- **sUSDS**：把 USDS 存进储蓄合约，拿 **Sky 储蓄利率**（SSR），官网显示约 **3.80%**，由 SKY 持有人投票调整、来自协议盈余；DAI 的储蓄利率被有意压得更低（据报道 2026 年中约 1.25%），引导人们换成 USDS。
+- **背后是什么**（第三方按链上数据拆分，2026-10-27）：借给 Spark 的约 36%，PSM 里的 USDC 约 36%，通过 Grove 投到现实资产（RWA）约 18%，其余约 10%（含传统的加密金库）。不同统计口径差别很大，但结论一致：**经典的“押 ETH 铸 DAI”金库只占很小一部分**。
+- **2026-11-19**（据报道）：一天里有 20 多亿 USDS 经 PSM 换成 USDC，1:1 的兑换保持住了；这和一份关于 PSM 被用于非法资金流动的媒体报道同时发生，Sky 方面的分析机构反驳了这份报道。
+- **2026-11-23**（据报道）：治理把 ETH-A/B/C、WSTETH-A/B 金库的债务上限设为 0，停止新借款（约 3.76 亿 USDS 的存量债务可以继续还款、调整，仍会被清算）。
+- **冻结**：2024 年曾争论 USDS 要不要加冻结功能；创始人当时称上线时不带冻结、但合约可升级。第三方在 2026-11 的检查显示，仍未启用针对单个地址的冻结。
+
+</Box>
+
+**Spark** 是 Sky 生态里的借贷协议（[22.5 节](../../22-lending/05-pools-vs-markets/)），它的稳定币流动性直接来自 Sky。这也是 USDS 背后“借给 Spark”占了一大块的原因。
+
+## Liquity：用赎回给价格托底
+
+**Liquity**（v1 的稳定币叫 LUSD，2021 年；v2 叫 BOLD，2025 年）不靠治理调利率，也不依赖 USDC，而是给了每个持币人一项权利：
+
+<Box kind="definition" title="赎回（redemption）">
+
+任何人都可以把 $X$ 个稳定币交给协议，按 **1 稳定币 = 1 美元**换走金库里的 ETH（扣一笔赎回费 $f$）。协议从排在最前面的金库开始：替它还掉债务，同时拿走等值的 ETH。赎回者拿到价值 $X(1-f)$ 美元的 ETH。
+
+</Box>
+
+**这给价格托了底**：如果 BOLD 在市场上只卖 0.98，套利者花 19,600 美元买 2 万个，赎回拿到价值 $20{,}000 \times (1 - 0.5\%) = 19{,}900$ 美元的 ETH，赚 300 美元。大家都这么做，价格就被买回到 $1 - f$ 附近。
+
+谁被赎回？
+
+- **v1**：从**抵押率最低**的金库开始（低于 110% 的不算，它们该被清算）。
+- **v2**：从**借款利率最低**的金库开始（只跳过抵押率低于 100% 的，见 v2 的 TroveManager 合约）。v2 里借款人**自己设定利率**（最低 0.5%）：设得越低，越省利息，但越容易被赎回。这就让利率由市场自己决定：BOLD 价格偏低、赎回多了，大家就会主动调高利率排到后面。
+
+被赎回的借款人吃亏吗？债务和 ETH 同时减少，**净值（ETH 价值 − 债务）不变**——v2 里赎回费还留给被赎回的借款人，净值反而多了一点。但他失去了一部分 ETH 敞口：本来想“押 ETH 借钱、继续看涨 ETH”，结果 ETH 被换走了。
+
+<Box kind="asof" date="2026-12" source="Liquity v1 文档与 GitHub（liquity/dev）；Liquity v2 文档 docs.liquity.org（Redemptions and delegation、Borrowing FAQ）；Liquity 博客（v2 上线，2025-05-19）；DeFiLlama 稳定币接口（2026-12-21）">
+
+- **v1**：最低抵押率 110%；赎回费 = min(0.5% + 基础利率, 100%)，基础利率随赎回量上升（本次赎回占总供应的比例的一半）、随时间衰减；借款时一次性收借款费（最高 5%）。
+- **v2**：2025-05-19 上线修正版；抵押品分 WETH、wstETH、rETH 三个分支，最低抵押率分别为 110%、120%、120%；按利率从低到高赎回，同一利率最后设定的先被赎回；赎回费同样是 min(0.5% + 基础利率, 100%)，基础利率半衰期 6 小时，**费用留给被赎回的借款人**。
+- **规模**（DeFiLlama）：LUSD 约 2,300 万、BOLD 约 1,900 万美元（其他统计约 3,100–3,700 万，口径不同）。规模虽小，但这套机制被许多“友好分叉”沿用，例如 Hyperliquid 上的 Felix（Liquity 友好分叉计划页面列出）。
+
+</Box>
+
+赎回只托底、不封顶：价格**高于 1** 时，没有人能按 1 美元从协议里“买”到稳定币，只能去开新金库铸造。Liquity 官方博客《On Price Stability of Liquity》（2020-07-17，“硬锚”一节）的说法是：110% 的最低抵押率形成了约 1.10 美元的天然上限——价格到 1.10 时，押 110% 的 ETH 铸造再卖出就有利可图；v1 文档的赎回问答也说，赎回和 110% 一起构成了价格的下限和上限。这个上限比下限松得多。
+
+<Widget title="CDP 金库与 Liquity 式赎回" desc="① 开一个金库：调 ETH 数量、价格、借多少、最低抵押率和稳定费，看抵押率、清算价，以及一年后债务涨到多少。② 赎回：5 个虚构的金库，切换 v1（抵押率最低先赎）和 v2（利率最低先赎），输入赎回数量、赎回费和稳定币的市场价，看哪几个金库被还了债、拿走了多少 ETH，赎回者赚不赚钱。">
+  <CdpVault client:visible />
+</Widget>
+
+值得自己点一下的几件事：
+
+1. **清算价**：默认 10 ETH 借 6,000、MCR 150%，清算价 900；把“过了多少天”改成 365，债务涨到 6,300，清算价升到 945。拖动 ETH 价格到 900 以下，抵押率条变红。
+2. **v1 与 v2 谁先被赎回**：赎回 2 万个。v1 先赎“乙”（抵押率 120%）、再赎“丁”（125%）和一部分“丙”；v2 却先赎“戊”——它的抵押率高达 375%，最安全，但利率只有 2%，最低。**v2 里被赎回的风险看利率，不看抵押率。**
+3. **托底**：市场价 0.98、赎回费 0.5%，赎回者毛利约 300 美元；把市场价改成 0.996，毛利变负，没人会去赎回。
+
+## 其他 CDP 稳定币
+
+| 稳定币 | 协议 | 一句话（截至 2026-12） |
+|---|---|---|
+| GHO | Aave | 由 Aave 的“发行模块”铸造，利率由治理定；sGHO 存款利率 2026-05 上线时固定 4.25%（2026-03 治理提案），2026-09-01 上调到 4.50%；DeFiLlama 稳定币口径约 3.1 亿（按全部已铸造代币计约 7 亿） |
+| crvUSD | Curve | 用 LLAMMA 做“软清算”（价格下跌时逐步把抵押品换成 crvUSD）；PegKeeper 在 Curve 池里调供应；DeFiLlama 约 1.9 亿，其中铸币市场的债务约 2,070 万 |
+| USDD | TRON 生态 | 2025 年改成 CDP 结构；DeFiLlama 约 14.9 亿 |
+
+## 自测
+
+**1.** 押 3 ETH（价格 1,500），最低抵押率 110%，借 3,000 个稳定币。抵押率和清算价各是多少？ETH 跌多少会被清算？
+
+<Reveal>
+
+抵押率 $4{,}500 / 3{,}000 = 150\%$；清算价 $3{,}000 \times 1.1 / 3 = 1{,}100$ 美元；从 1,500 跌到 1,100，跌约 26.7%。
+
+</Reveal>
+
+**2.** Liquity 的赎回为什么能给价格“托底”而不能“封顶”？
+
+<Reveal>
+
+价格低于 $1 - f$ 时，任何人都能买进稳定币、按 1 美元赎走 ETH，赚价差，买盘把价格推回来，所以有下限。价格高于 1 时，协议不会按 1 美元卖给你新币，你只能自己开金库、押 110% 以上的 ETH 才能铸出 1 个币，所以上限要高得多（v1 约 1.10）。
+
+</Reveal>
+
+**3.** 为什么说“DAI 后来越来越像 USDC”？这带来了什么风险？
+
+<Reveal>
+
+为了把锚稳住，Maker 接受 USDC 当抵押品并建了 PSM，让 DAI 与 USDC 1:1 互换；到后来 USDS/DAI 背后有很大一部分是 USDC（2026-10 第三方估计约 36% 在 PSM 里）。好处是锚很稳，坏处是 USDC 一出事 DAI 就跟着出事（2023-03 DAI 跌到约 0.90），而且也间接承受了 USDC 的冻结与监管风险。
+
+</Reveal>
+
+<Box kind="summary">
+
+CDP 稳定币让用户押更值钱的加密资产、铸出新稳定币当债务：抵押率 = 抵押价值 ÷ 债务，清算价 = 债务 × MCR ÷ 数量（与第 22 章清算阈值 = 1 ÷ MCR 一致），稳定费让债务随时间增加；锚靠调利率（慢）和 PSM 的 USDC 1:1 兑换（快，但让 DAI 依赖 USDC），2020-03 黑色星期四暴露了只靠清算和利率的脆弱；Sky（原 Maker）截至 2026-12-21 有 USDS 约 45.3 亿、DAI 约 35.9 亿，储蓄利率约 3.80%，背后主要是 Spark、PSM 里的 USDC 和现实资产；Liquity 让任何人按 1 美元赎走金库的 ETH，给价格托底（约 1 − 赎回费），v1 先赎抵押率最低的，v2 先赎借款利率最低的、赎回费留给被赎回的人。
+
+</Box>
+
+## 来源与延伸阅读
+
+- Liquity v2 文档，赎回与利率：[docs.liquity.org/v2-faq/redemptions-and-delegation](https://docs.liquity.org/v2-faq/redemptions-and-delegation)；v2 赎回跳过规则（TroveManager）：[github.com/liquity/bold/…/TroveManager.sol](https://github.com/liquity/bold/blob/main/contracts/src/TroveManager.sol)；v1 代码与说明：[github.com/liquity/dev](https://github.com/liquity/dev)
+- Liquity 博客，价格稳定与 1.10 上限（2020-07-17）：[liquity.org/blog/on-price-stability-of-liquity](https://www.liquity.org/blog/on-price-stability-of-liquity)；v1 赎回问答：[docs.liquity.org/liquity-v1/faq/lusd-redemptions](https://docs.liquity.org/liquity-v1/faq/lusd-redemptions)；友好分叉计划（含 Felix）：[docs.liquity.org/v2-documentation/friendly-fork-program](https://docs.liquity.org/v2-documentation/friendly-fork-program)
+- CoinDesk，黑色星期四后 DAI 的溢价（2020-04-20）：[coindesk.com/markets/2020/04/20/why-makerdao-should-consider-negative-interest-rates-for-dai](https://www.coindesk.com/markets/2020/04/20/why-makerdao-should-consider-negative-interest-rates-for-dai)
+- Aave 治理论坛，sGHO 利率上调提议（2026-08-27）：[governance.aave.com/t/…/25534](https://governance.aave.com/t/gho-stewards-august-2026-gho-borrow-rate-and-aave-savings-rate-update/25534)
+- Sky，sUSDS 与储蓄利率：[sky.money/susds](https://sky.money/susds)；DeFiLlama USDS：[defillama.com/stablecoin/sky-dollar](https://defillama.com/stablecoin/sky-dollar)
+- Glassnode Research，黑色星期四复盘：[research.glassnode.com/what-really-happened-to-makerdao](https://research.glassnode.com/what-really-happened-to-makerdao)
+- Pharos，USDS 储备拆分：[pharos.watch/stablecoin/usds-sky](https://pharos.watch/stablecoin/usds-sky/)
+- The Defiant（经 cryptonews 转载），Sky 停止 ETH 金库新借款（2026-11）：[cryptonews.net/news/defi/33799430](https://cryptonews.net/news/defi/33799430/)
