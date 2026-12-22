@@ -5,8 +5,61 @@ sidebar:
   order: 0
 ---
 import BlockHeader from "~/components/BlockHeader.astro";
-import { Aside } from "@astrojs/starlight/components";
+import Flow from "~/components/diagram/Flow.astro";
+import Box from "~/components/Box.astro";
 
 <BlockHeader height={30} />
 
-<Aside type="note" title="写作中">本章正在编写，敬请期待。</Aside>
+量子计算机会不会偷走比特币？以后用链，还要不要抄助记词、备 gas、挑桥？这一章讲正在发生、还没定型的事。
+
+讲前沿最容易犯两种错：把计划说成现实，或者把“有可能”说成“马上到”。所以本章每讲一件事，都会先交代它走到哪一步了：是论文、草案、测试网，还是已经有人天天在用。对未来的判断，会写明是**谁的估计、范围多大**。
+
+本章是正文的最后一章，最后一节会把全书串起来。
+
+## 本章地图
+
+<Flow
+  width={500} height={572}
+  caption="左边一列讲“锁”：量子计算机威胁什么，怎样换锁。右边一列讲“用起来”：钱包和跨链会变成什么样。最后一节回顾全书。"
+  nodes={[
+    { id: "s1", x: 125, y: 0, w: 250, h: 60, label: "30.1 前沿怎么看", sub: "成熟度的五级台阶", tone: "accent" },
+    { id: "s2", x: 0, y: 110, w: 230, h: 60, label: "30.2 量子能破什么", sub: "Shor 与 Grover", tone: "def" },
+    { id: "s3", x: 0, y: 210, w: 230, h: 60, label: "30.3 还有多远", sub: "估计、硬件、2026-12 的事", tone: "warn" },
+    { id: "s4", x: 0, y: 310, w: 230, h: 60, label: "30.4 哪些币更危险", sub: "自查、抢跑概率" },
+    { id: "s5", x: 0, y: 410, w: 230, h: 60, label: "30.5 抗量子的签名", sub: "Lamport、大小" },
+    { id: "s6", x: 0, y: 510, w: 230, h: 60, label: "30.6 各条链怎样换锁", sub: "比特币、以太坊、Solana" },
+    { id: "s7", x: 270, y: 110, w: 230, h: 60, label: "30.7 账户抽象", sub: "把锁变成程序", tone: "def" },
+    { id: "s8", x: 270, y: 210, w: 230, h: 60, label: "30.8 意图与链抽象", sub: "只说结果，不管在哪条链" },
+    { id: "s9", x: 270, y: 310, w: 230, h: 60, label: "30.9 其他前沿", sub: "证明、隐私、代理、机构" },
+    { id: "s10", x: 270, y: 510, w: 230, h: 60, label: "30.10 回顾全书", sub: "六层图、五个问题", tone: "accent" },
+  ]}
+  edges={[
+    { from: "s1", to: "s2" }, { from: "s1", to: "s7" },
+    { from: "s2", to: "s3" }, { from: "s3", to: "s4" }, { from: "s4", to: "s5" }, { from: "s5", to: "s6" },
+    { from: "s7", to: "s8" }, { from: "s8", to: "s9" }, { from: "s9", to: "s10" }, { from: "s6", to: "s10" },
+  ]}
+/>
+
+## 本章各节
+
+1. [前沿怎么看：路线图不是现实](01-how-to-read/)：五级台阶，本章所有话题各在哪一级
+2. [量子计算机能破什么、不能破什么](02-what-quantum-breaks/)：Shor 找的是“倾斜”，Grover 只开平方根（含组件 **找倾斜**）
+3. [还有多远：估计、硬件与 2026 年 12 月](03-how-far/)：资源估计怎样变小，专家怎么说，以及一条不靠量子的新消息
+4. [哪些币更危险](04-which-coins/)：公钥露没露，长程与短程（含组件 **公钥暴露自查**、**抢跑赛跑**）
+5. [抗量子的签名](05-post-quantum-signatures/)：用哈希做签名，代价是变大（含组件 **一次性签名玩具**、**签名大小与区块空间**）
+6. [各条链怎样换锁](06-changing-the-locks/)：BIP-360、旧币之争、以太坊的 2027 目标、Solana 的登记簿
+7. [账户抽象：把锁变成程序](07-account-abstraction/)：ERC-4337、EIP-7702、帧交易，好处和新的坑
+8. [意图与链抽象](08-intents-chain-abstraction/)：从写步骤到写结果，谁在替你跑腿
+9. [其他前沿](09-other-frontiers/)：实时证明、隐私、AI 代理付款、机构与真实资产、全同态加密
+10. [回顾全书](10-looking-back/)：六层图、一条主线、以后遇到新东西问哪五个问题
+
+<Box kind="asof" date="2026-12" source="见各节时效框与来源">
+
+本章变化最快。提案状态、日期与数字核实于 2026-12-21 至 22 日。目标日期都是提出者的计划，不是承诺。本章不构成投资建议，也不建议你为了“抗量子”去买任何东西。
+
+</Box>
+
+## 前置知识
+
+- [5.2 节](../../foundations/05-keys-addresses-wallets/02-bitcoin-address-types/)：比特币的几种地址；[4.5 节](../../foundations/04-elliptic-curves/05-ecdlp/)：为什么公钥推不回私钥。**读 30.2 到 30.6 前最好看过。**
+- [10.6 节](../../chains/10-ethereum/06-erc-standards/)：EOA、合约账户；[20.8 节](../20-dex/08-intents-mev/)：意图。读 30.7、30.8 前看。

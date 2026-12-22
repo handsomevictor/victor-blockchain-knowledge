@@ -83,11 +83,11 @@ import UpgradeTimeline from "~/widgets/upgrades/UpgradeTimeline.svelte";
 
 <Box kind="asof" date="2026-12" source="ethereum.org Glamsterdam 页面；Ethereum Institutional（2026-12-11）；TokenPost（2026-12-15，Hoodi 激活报道）">
 
-**Glamsterdam**（Amsterdam + Gloas）是下一次升级。Sepolia 测试网 2026-10-06 已激活，最后一个公共测试网 Hoodi 2026-12-15 已激活；客户端团队把主网**暂定**在 2027-01-26。共识规范 v1.7.0（2026-12-17 发布）已写入主网纪元 505600（2027-01-26 14:40:23 UTC），但截至 2026-12-21，以太坊基金会的主网公告和各客户端的主网正式版尚未发布，日期仍可能变。
+**Glamsterdam**（Amsterdam + Gloas）是下一次升级。Sepolia 测试网 2026-10-06 已激活，最后一个公共测试网 Hoodi 2026-12-15 已激活；客户端团队把主网**暂定**在 2027-01-26，2026-12-17 的核心开发者会议（ACDE #251）再次确认，共识规范 v1.7.0 同日写入主网纪元 505600（2027-01-26 14:40:23 UTC）。但截至 2026-12-21，以太坊基金会的主网公告和各客户端的主网正式版尚未发布，日期仍可能变。
 
 主要内容：ePBS（EIP-7732，把“谁建块、谁提议”的分工写进协议，第 12 章）；区块级访问列表（EIP-7928，让节点并行执行）；新建状态和读状态重新定价（EIP-8037、EIP-8038）；合约代码上限从 24 KB 提到 64 KB（EIP-7954）。客户端团队提议在它之后把验证者默认投票的 gas **上限**目标设为 2 亿（每块最多调约 1/1024，逐步上调，不是硬分叉写死）；截至 2026-12，Lodestar 已合并这一默认值，Prysm、Teku 等仍在评审中。
 
-再往后的一次升级代号 Hegotá（Heze + Bogotá）。截至 2026-12，它的元提案 EIP-8081 仍是草案；执行层的主打提案“帧交易”（EIP-8141，账户抽象方向，第 30 章）已排入；原定的共识层主打 FOCIL（EIP-7805，强制包含交易列表，抗审查）已于 2026-12-10 被否决。主网时间尚未确定。
+再往后的一次升级代号 Hegotá（Heze + Bogotá）。截至 2026-12，它的元提案 EIP-8081 仍是草案；执行层的主打提案“帧交易”（EIP-8141，账户抽象方向，第 30 章）已排入；原定的共识层主打 FOCIL（EIP-7805，强制包含交易列表，抗审查）已于 2026-12-10 被否决，整次升级改以抗量子为重点。主网时间尚未确定；以太坊基金会 2026-12-08 表示倾向 2027 年第一季度。再下一次升级 Izar 的主打，2026-12-22 定为验证者的抗量子投票方案 PQ Orbit（[第 30.6 节](../../../protocols/30-frontiers/06-changing-the-locks/)）。
 
 </Box>
 
@@ -121,7 +121,7 @@ ERC-20 是应用层约定，不改协议，部署一个合约就能用，不需�
 
 <Box kind="summary">
 
-以太坊靠定期、有计划的硬分叉升级：EIP 经核心开发者会议选入，各家客户端实现，测试网演练后定下主网时间，全网同时换规则；十年来的升级可归成五条主线：修补与抗攻击（2016–2021）、手续费（London 的 EIP-1559）、PoS（信标链、The Merge、Shapella）、L2 扩容（Dencun 的 blob、Fusaka 的 PeerDAS）、账户体验（Pectra 的 EIP-7702）；截至 2026-12，下一次升级 Glamsterdam 已在全部公共测试网激活，主网暂定 2027-01-26、尚未最终确认。
+以太坊靠定期、有计划的硬分叉升级：EIP 经核心开发者会议选入，各家客户端实现，测试网演练后定下主网时间，全网同时换规则；十年来的升级可归成五条主线：修补与抗攻击（2016–2021）、手续费（London 的 EIP-1559）、PoS（信标链、The Merge、Shapella）、L2 扩容（Dencun 的 blob、Fusaka 的 PeerDAS）、账户体验（Pectra 的 EIP-7702）；截至 2026-12，下一次升级 Glamsterdam 已在全部公共测试网激活，主网暂定 2027-01-26、尚未激活。
 
 </Box>
 
@@ -130,5 +130,6 @@ ERC-20 是应用层约定，不改协议，部署一个合约就能用，不需�
 - ethereum.org，“The history of Ethereum / Ethereum forks”（每次升级的日期与 EIP）：[ethereum.org/en/ethereum-forks/](https://ethereum.org/en/ethereum-forks/)
 - ethereum.org，Glamsterdam：[ethereum.org/en/roadmap/glamsterdam/](https://ethereum.org/en/roadmap/glamsterdam/)；Ethereum Institutional，“Glamsterdam keeps 26 January mainnet target”：[ethereuminstitutional.org/insights/glamsterdam-keeps-january-target](https://www.ethereuminstitutional.org/insights/glamsterdam-keeps-january-target)
 - 以太坊基金会博客，Fusaka 主网公告：[blog.ethereum.org/2025/11/06/fusaka-mainnet-announcement](https://blog.ethereum.org/2025/11/06/fusaka-mainnet-announcement)；Pectra 主网公告：[blog.ethereum.org/2025/04/23/pectra-mainnet](https://blog.ethereum.org/2025/04/23/pectra-mainnet)
+- 以太坊基金会博客，“PQAI #2”（2026-12-08，倾向 Hegotá 在 2027 年第一季度上线）：[blog.ethereum.org/2026/12/08/pqai-2](https://blog.ethereum.org/2026/12/08/pqai-2)；ACDE #251 的决定：[pq.ethereum.org/updates](https://pq.ethereum.org/updates/)
 - EIP-7773，Glamsterdam 升级的元提案（收录的 EIP 清单）：[eips.ethereum.org/EIPS/eip-7773](https://eips.ethereum.org/EIPS/eip-7773)
 - TokenPost，“Ethereum Activates Glamsterdam on Hoodi in Final Testnet Stage”（2026-12-15）：[tokenpost.com/news/technology/76048](https://www.tokenpost.com/news/technology/76048)

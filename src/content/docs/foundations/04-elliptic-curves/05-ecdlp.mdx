@@ -152,11 +152,19 @@ $$
 - **“已知”二字很重要。** 这不是数学证明，而是几十年来大量研究者都没找到在实际大小上更好的办法这一经验事实。也有一些特殊的“坏曲线”存在捷径（4.3 节的异常曲线就是一例），所以曲线参数必须经过检查（4.6 节）。
 - **最笨的办法是逐个试；只要群够大，用已知最好的算法也远超人类算力。** 这句话对 secp256k1 成立，前提是群的大小够大、曲线没有已知弱点。
 
-<Box kind="asof" date="2026-12" source="IACR ePrint 2026/3187、2026/3020 的摘要；PostQuantum.com 对这几篇论文的综述">
+<Box kind="asof" date="2026-12" source="IACR ePrint 2026/3187、2026/3020 的摘要；PostQuantum.com 对这几篇论文的综述；Hexagon 2612.02490 与 Bitcoin Magazine（12-16）">
 
 2026 年下半年，有几篇尚未经同行评审的预印本声称：对素数域上的椭圆曲线，找到了渐近意义上比 $\sqrt{n}$ 增长得更慢（“次指数”）的经典算法。其中 ePrint 2026/3187 用的正是指标演算的思路（用随机哈希构造“因子基”），2026/3020 给出了确定性的版本。
 
 两点限制：(1) 这些结果都依赖 2026 年另一个同样未经审查的算法（OpenAI 的一个张量网络收缩算法），属于**有条件**的结论；(2) 这是“当群大到天文数字时”的渐近结论，2026/3187 的作者自己估计，要在远大于 P-256、Ed25519 等现用曲线的群上才会快过 Pollard rho。没有一篇声称对 secp256k1 这类 256 位曲线构成实际威胁。
+
+12-15，清华大学博士后 Kaiyi Zhang 又公开了一篇预印本，对任意椭圆曲线给出次指数算法。正文主要由 AI 生成，页面上写明还没有任何部分经过人的核查和理解。只算公式的主项，用在 256 位曲线上也约需 $2^{151}$ 步，比 Pollard rho 的约 $2^{128}$ 步更慢。
+
+</Box>
+
+<Box kind="asof" date="2026-12-22" source="ONCD、NSA、CISA 联合声明（2026-12-02）；Anthropic 与 OpenAI 联合声明（2026-12-05）；The Block（12-08、12-17）">
+
+2026 年 12 月初，美国政府机构和两家 AI 公司确认：部分现用密码存在新发现的弱点，但“不构成立即而广泛的威胁”。官方没有点名是哪种算法、哪条曲线，也没有公布方法；《纽约时报》据匿名消息来源说涉及椭圆曲线密码，有的来源称是实际威胁。12-16，以太坊基金会的 Justin Drake 又说，基金会团队发现了一种未公布的、“严重得多”的椭圆曲线攻击，没说能不能算出私钥、要花多少钱。这些说法目前都没有公开的证明可以核对。所以本节说的“已知最快”，指的是**公开发表**的方法。来龙去脉见[第 30.3 节](../../../protocols/30-frontiers/03-how-far/)。
 
 </Box>
 
@@ -204,4 +212,6 @@ $1.1 \times 10^{10}$ 年 $\div 1000 \approx 1.1 \times 10^{7}$ 年，约一千�
 - Joppe W. Bos、Marcelo E. Kaihara、Thorsten Kleinjung、Arjen K. Lenstra、Peter L. Montgomery，*Solving a 112-bit Prime Elliptic Curve Discrete Logarithm Problem on Game Consoles using Sloppy Reduction*（112 位纪录的原始论文）：[infoscience.epfl.ch](https://infoscience.epfl.ch/record/164550/files/164550.pdf)
 - Akshima 等，*A Subexponential Time Algorithm for Elliptic Curve Discrete Logarithm*（2026，预印本）：[eprint.iacr.org/2026/3187](https://eprint.iacr.org/2026/3187)；确定性版本：[eprint.iacr.org/2026/3020](https://eprint.iacr.org/2026/3020)；综述：[PostQuantum.com](https://postquantum.com/security-pqc/subexponential-ecdlp-attacks/)
 - Google Quantum AI 等，*Securing Elliptic Curve Cryptocurrencies against Quantum Vulnerabilities: Resource Estimates and Mitigations*（2026）：[eprint.iacr.org/2026/625](https://eprint.iacr.org/2026/625)
+- Kaiyi Zhang，*Elliptic Curve Discrete Logarithms in L[1/2] Time*（2026-12，预印本，未经审查）：[hexagonmath.org/2612.02490](https://hexagonmath.org/2612.02490v1)；[Bitcoin Magazine 的报道](https://bitcoinmagazine.com/news/ai-built-paper-claims-new-method-bitcoin)
+- 2026 年 12 月的声明：[ONCD、NSA、CISA](https://www.nsa.gov/Press-Room/Press-Releases-Statements/Press-Release-View/Article/4662453/joint-statement-from-oncd-nsa-and-cisa-on-recent-advances-in-cryptographic-and/)；[Anthropic 与 OpenAI](https://www.anthropic.com/news/joint-statement-cryptography)
 - Hashrate Index，[Hashrate Index Weekly Roundup (December 14, 2026)](https://hashrateindex.com/blog/hashrate-index-roundup-december-14-2026/)（比特币全网算力）

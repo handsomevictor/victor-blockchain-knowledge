@@ -1,0 +1,161 @@
+---
+title: 30.3　还有多远：估计、硬件与 2026 年 12 月
+description: 破解同一级别密码所需的机器，纸面估计一路变小：RSA-2048 从两千万个物理量子比特降到不足一百万，secp256k1 不足五十万。但今天能一直纠错的逻辑量子比特只有个位数。专家给出的十年内概率是 28% 到 49%，官方换锁期限在 2030 到 2035 年（还可能提前）。2026 年 12 月又多了一条消息：美国政府和两家 AI 公司说部分现用密码存在新弱点，没有点名；媒体的匿名来源和以太坊基金会的研究者说涉及椭圆曲线，而且不需要量子计算机。细节没有公布，影响有多大外人还没法核对。
+sidebar:
+  label: 30.3　还有多远
+  order: 3
+---
+import Box from "~/components/Box.astro";
+import Reveal from "~/components/Reveal.astro";
+import Flow from "~/components/diagram/Flow.astro";
+
+“量子计算机什么时候能破解比特币？”诚实的回答是：**没有人知道**。但可以把它拆成三个能查的问题：需要多大的机器？今天的机器多大？懂行的人怎么估？
+
+## 两种量子比特，别混在一起
+
+新闻里说的“一千个量子比特”，多半是**物理量子比特**（physical qubit）：真实的硬件元件，很容易出错，大约做一千次操作就错一次。
+
+破解密码要连续做几千万次操作，一次都不能错。办法是用很多个物理量子比特互相检查，合成一个可靠的**逻辑量子比特**（logical qubit）。
+
+<Flow
+  width={500} height={330}
+  caption="很多个会出错的物理量子比特，凑成一个可靠的逻辑量子比特。右边是今天的情况：每一层离目标都还差得远。"
+  nodes={[
+    { id: "p", x: 0, y: 0, w: 220, h: 70, label: "物理量子比特", sub: "约千分之一的出错率", tone: "warn" },
+    { id: "l", x: 0, y: 125, w: 220, h: 70, label: "逻辑量子比特", sub: "几百个物理的凑一个" },
+    { id: "s", x: 0, y: 250, w: 220, h: 70, label: "破解一把钥匙", sub: "约 1,200 个逻辑，几千万步", tone: "accent" },
+    { id: "p1", x: 280, y: 0, w: 220, h: 70, label: "今天：上千个", sub: "需要：约 2 万到 50 万个", tone: "ghost" },
+    { id: "l1", x: 280, y: 125, w: 220, h: 70, label: "今天：8 个", sub: "实时纠错、不丢弃失败结果", tone: "ghost" },
+    { id: "s1", x: 280, y: 250, w: 220, h: 70, label: "今天：没有", sub: "没有公开的机器做得到", tone: "ghost" },
+  ]}
+  edges={[ { from: "p", to: "l", label: "纠错" }, { from: "l", to: "s", label: "计算" } ]}
+/>
+
+<Box kind="asof" date="2026-12" source="Entangled Future 逻辑量子比特纪录页（2026-11 更新）；Google Quantum AI 白皮书">
+
+“8 个”是 Quantinuum 2026 年 9 月的结果，按最严格的口径计：边算边纠错，不挑掉失败的运行。口径放宽后数字会大得多，例如 QuEra 在 2026 年初报告过 96 个。看到纪录时，先问是哪种口径。
+
+</Box>
+
+## 需要多大：纸面上的估计一直在变小
+
+| 时间 | 目标 | 需要的物理量子比特 | 用时 |
+|---|---|---|---|
+| 2019 | RSA-2048 | 2,000 万 | 8 小时 |
+| 2025-05 | RSA-2048 | 不到 100 万 | 不到一周 |
+| 2026-03 | secp256k1 | 不到 50 万 | 约 18–23 分钟 |
+| 2026-03 | P-256（同样 256 位） | 约 2.6 万 | 几天 |
+| 2026-09 | secp256k1 | 约 2 万 | 约 26 天 |
+
+前三行是超导芯片，后两行是中性原子和离子阱。看出一个取舍了吗？
+
+- **快机器**（超导）：做一步只要约一微秒，但需要的量子比特多。
+- **慢机器**（原子、离子）：需要的少，但每一步慢一百倍以上。
+
+快机器能在你转账的那几分钟里动手；慢机器只能慢慢算早已公开的公钥。这个区别下一节很重要。
+
+快机器还可以**提前准备**：算法的前一半与具体公钥无关，先算好等着。公钥一出现，三月的估计是再花约 9 分钟。12 月，谷歌和瑞典 KTH 的论文说，如果有 13 台联成量子网络的机器（或 37 台普通联网的），可以缩短到约 21 秒。
+
+**这些都是“如果造得出来”的估算，不是造出来了。** 估计变小，是因为算法和纠错方法变好；硬件要另外追上来。
+
+## 什么时候：看看不同的人怎么说
+
+| 谁 | 说法 |
+|---|---|
+| 26 位专家的问卷（全球风险研究所，2026-03 发布） | 10 年内出现：28%–49%；15 年内：51%–70% |
+| 以太坊基金会的问答页 | 多数工程路线图指向 2030 年代前中期 |
+| 量子公司的路线图 | 更早：有几家计划 2029 年前后做到一千个以上逻辑量子比特 |
+| 谷歌的白皮书 | 用词是“预期中会出现”，没有给年份 |
+
+公司的路线图是目标，不是成绩。专家问卷的区间宽，恰恰说明没人有把握。
+
+**官方的换锁期限**写得更具体，而且还在提前。美国标准机构 NIST 2026-10-27 发布的正式报告写明：ECDSA、EdDSA 和 RSA 在 2030 年后“不建议再用”，2035 年后**在它的标准里禁用**。美国 2026 年 6 月的行政令对联邦重要系统要求更早：2031 年底前换完签名。英国也把最重要的部分定在 2031 年前。12-03，NIST 又发声明说，将很快公布一份修订过的、更激进的弃用时间表；截至 12-22 本书没有查到新表。
+
+这些期限不约束比特币和以太坊，但钱包芯片、交易所和银行会受影响。
+
+<Box kind="intuition" title="为什么不等机器快造好了再换">
+
+设机器还要 $x$ 年，换锁要 $y$ 年。只要 $y > x$，今天就已经晚了。比特币的两次大升级，从提出到大多数人用上都花了好几年，而且那还不用每个人搬家。所以就算你相信概率偏低的那一端，现在动手设计也说得通。
+
+</Box>
+
+## 2026 年 12 月：一条不靠量子的新消息
+
+如果只写到上面，这一节在 11 月就写完了。12 月初发生的事，让换锁的理由多了一条。
+
+<Box kind="asof" date="2026-12-22" source="NSA 新闻稿与三机构联合声明；Anthropic 与 OpenAI 联合声明；以太坊基金会博客；《纽约时报》经 The Block、Cointelegraph 转述；The Block、Unchained（12-16、12-17）">
+
+| 日期 | 谁 | 说了什么 |
+|---|---|---|
+| 12-02 | 美国 NSA | 建议国家安全系统**立即加快**转向抗量子密码，理由是 AI 公司报告了影响部分现用密码的发现 |
+| 12-02 | 白宫网络主管办公室、NSA、CISA | 同一批发现“**并不构成立即而广泛的威胁**” |
+| 12-05 | Anthropic、OpenAI | 各自在测试未发布模型时，发现保护互联网的部分密码存在弱点；不是对公众的立即威胁；不公布方法 |
+| 12-06 | 以太坊基金会 | BN254 曲线（许多 SNARK 在用）应视为不安全，**对普通电脑也是**；以太坊主网和普通钱包不受影响 |
+| 12-07 | 《纽约时报》据匿名消息来源 | 弱点在椭圆曲线密码，不需要量子计算机；严重程度无法确定：**有的来源说是实际威胁**，有一位说只影响较弱的版本 |
+| 12-09 | 《纽约时报》据知情人 | Anthropic 的研究者估计，这种攻击要花**数亿到数十亿美元**；报道没说这是每把钥匙的价钱，还是一次性投入 |
+| 12-16 | 以太坊基金会 Justin Drake，公开研讨会 | 基金会一个七人团队发现另一种未公布的椭圆曲线攻击，比同一周公开的一篇理论论文“**严重得多**”。他没说能不能算出私钥、要花多少钱；说“没有理由恐慌”，但必须认真对待；建议替客户保管超过 10 亿美元、公钥已公开的机构“比较快地”（relatively soon）转移 |
+| 12-17 | Antonio Sanso（与 Drake 合写 12-06 警告的研究者），在 X 上（据 Unchained 报道） | 他所在小组的新算法“**仍是天文数字**”：对 256 位曲线目前估计约 $2^{391}$ 步，比已知方法的 $2^{128}$ 还慢得多；其中大部分是可能继续下降的隐藏系数 |
+
+</Box>
+
+比老办法还慢，为什么也算“攻击”？因为曲线越长，它的耗时增长得越慢。据报道，曲线大到约 2,104 位时它才会反超老办法，今天的 256 位远没到那里。让人担心的是，隐藏系数以后可能被压下来。
+
+最后两行怎么对上，外人还说不清：Drake 说的“严重得多”和 Sanso 给的数字，报道当作同一批人的工作，但两人都还没有拿出论文。
+
+把已知和未知分开：
+
+- **已知**：几家机构确认存在新的弱点；政府和公司都在加快换锁；本书没有查到任何真实钥匙被这样破解的报道。
+- **未知**：影响哪些曲线、上面的价钱怎么算出来的、比特币和以太坊用的 **secp256k1 算不算在内**。美国政府和两家 AI 公司都没有点名曲线。Drake 本人 12-03 点过 secp256k1 的名，说它“不能再被视为无条件安全”，同时说自己的数字只是推测；12-16 那条，各家媒体对是否针对 secp256k1 说法不一。
+- **没法核对**：这些说法目前都没有公开的证明。没公布不等于没有，也不等于已经坐实。
+
+专家的看法不一致。密码学家、比特币开发者 Tim Ruffing 主张，**尽快离开 secp256k1 应当是比特币的头等大事**：很坏的攻击完全有可能，等到有证据再动手就晚了。他同时说明，自己并不断言坏的情况最可能。Hashstone 提案的作者则写道，比特币现用的签名目前没有已知弱点。
+
+本书不替你下判断。**两边都同意的只有一点：准备好不依赖 256 位椭圆曲线的签名，值得加快。** 而且后面要讲的基于哈希的新锁，对量子计算机和这种新发现都管用，因为它根本不用椭圆曲线。
+
+<Box kind="pitfall" title="恐慌本身就是风险">
+
+每次这种新闻之后，都会有人冒充钱包客服，让你“登记”“迁移”或“升级到抗量子钱包”。以太坊基金会的提醒很直接：**不请自来的迁移通知，一律当骗局看。** 助记词不要输入任何网页（[29.6 节](../../29-security-lessons/06-user-losses/)）。匆忙搬家时抄错地址、丢掉备份，是天天都在发生的丢币方式。
+
+</Box>
+
+## 自测
+
+**1.** 一条新闻：“某公司推出 1,500 个量子比特的芯片，已超过破解比特币所需的 1,200 个。”错在哪？
+
+<Reveal>
+
+1,500 是物理量子比特，1,200 是逻辑量子比特。按谷歌的估计，在超导芯片上凑出那 1,200 个逻辑量子比特，需要近 50 万个物理量子比特。
+
+</Reveal>
+
+**2.** 26 位专家说 10 年内的概率是 28%–49%。能不能说“大多数专家认为 10 年内不会发生”？
+
+<Reveal>
+
+不能。这是把每个人给出的概率平均后的结果，不是投票；区间的两头，来自对问卷选项的悲观和乐观两种解读。事实上 26 人里有 13 人给的概率在 50% 上下或更高。还要记得：样本只有 26 人，选项分得很粗，而且问卷做在 2026 年那几篇新论文之前。
+
+</Reveal>
+
+**3.** 为什么说“基于哈希的签名”可以同时应付量子计算机和 2026 年 12 月的消息？
+
+<Reveal>
+
+它的安全只依赖哈希函数。量子计算机对哈希只有平方根的加速；12 月的消息涉及的是另一类数学问题，据报道是椭圆曲线。新锁不用椭圆曲线，两种威胁都绕开了。当然，这不等于哈希本身将来一定没有问题。
+
+</Reveal>
+
+<Box kind="summary">
+
+破解 secp256k1 约需 1,200 个逻辑量子比特，今天按严格口径只做到 8 个；破解 RSA-2048 的纸面估计六年里缩小了约二十倍，时间没有人能断言，专家问卷给十年内 28%–49%，官方换锁期限在 2030–2035 年（还可能提前）；2026 年 12 月，美国政府和两家 AI 公司确认部分现用密码有新弱点但没有点名，匿名来源和以太坊基金会的研究者说涉及椭圆曲线、不靠量子，有人称严重，有人给出的数字还很不实用，都没有公开的证明，secp256k1 是否受影响没有定论；合理的反应是加快准备，而不是慌忙搬家。
+
+</Box>
+
+## 来源与延伸阅读
+
+- 资源估计：[Gidney 2025，RSA-2048](https://arxiv.org/abs/2505.15917)；[Google 等 2026-03，secp256k1](https://arxiv.org/abs/2603.28846)；[中性原子，P-256](https://arxiv.org/abs/2603.28627)；[离子阱，26 天](https://arxiv.org/abs/2609.05625)；[多台并行，21 秒](https://arxiv.org/abs/2612.13694)
+- 时间与期限：全球风险研究所，[Quantum Threat Timeline Report 2025](https://globalriskinstitute.org/publication/quantum-threat-timeline-report-2025b/)；[NIST IR 8547](https://nvlpubs.nist.gov/nistpubs/ir/2026/NIST.IR.8547.pdf)（2026-10-27 正式版）；[逻辑量子比特纪录](https://entangledfuture.com/stack/logical-qubit-record/)
+- 2026 年 12 月：[ONCD、NSA、CISA 联合声明](https://www.nsa.gov/Press-Room/Press-Releases-Statements/Press-Release-View/Article/4662453/joint-statement-from-oncd-nsa-and-cisa-on-recent-advances-in-cryptographic-and/)；[Anthropic 与 OpenAI 联合声明](https://www.anthropic.com/news/joint-statement-cryptography)；[以太坊基金会的 BN254 警告](https://blog.ethereum.org/2026/12/06/bn254-security-warning)；The Block，[转述《纽约时报》12-07](https://www.theblock.co/news/web3/2026-12-08-anthropic-openai-weakness-elliptic-curve-cryptography-nyt-451185)；Cointelegraph，[转述 12-09 的成本估计](https://cointelegraph.com/news/anthropics-elliptic-curve-attack-could-cost-hundreds-of-millions-to-billions)
+- Unchained，[Drake 12-03 点名 secp256k1 的说法](https://unchainedcrypto.com/justin-drake-says-ai-found-an-attack-on-bitcoins-curve-tells-binance-to-migrate-asap/)
+- 12-16 以后：The Block，[Drake 的说法](https://www.theblock.co/news/ecosystems/2026-12-17-ethereum-foundation-researchers-found-a-much-more-devastating-attack-on-elliptic-curve-cryptography-justin-drake-says-455926)；[GNcrypto](https://www.gncrypto.news/news/ethereum-team-flags-new-attack-on-bitcoin-cryptography/)（写明针对 secp256k1）与 [Bitcoin.com News](https://news.bitcoin.com/featured/ethereums-justin-drake-warns-much-more-devastating-cryptographic-attack/)（写明没说哪条曲线）；Unchained，[Sanso 次日给出的数字](https://unchainedcrypto.com/justin-drake-says-ethereum-foundation-team-has-an-unreleased-elliptic-curve-attack/)
+- NIST，[12-03 声明：将公布更激进的弃用时间表](https://www.nist.gov/pqc/nist-statement-implications-recent-research-cryptographic-security)
+- 解读：[NSA 文件到底说了什么](https://pqc-security.org/articles/nsa-december-2026-post-quantum-advisory-elliptic-curves)；[Tim Ruffing 的看法](https://delvingbitcoin.org/t/why-bitcoin-needs-to-move-off-secp256k1-quickly/3588)

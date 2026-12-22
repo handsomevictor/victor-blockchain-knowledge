@@ -1,0 +1,162 @@
+---
+title: 30.5　抗量子的签名：用哈希做锁
+description: 只用哈希函数就能做签名：把一堆秘密数的哈希公开，签名时按消息的每一位揭开其中一半。这就是 1979 年的 Lamport 签名，缺点是一把钥匙只能签一次。现代方案（SLH-DSA、SHRINCS、leanSPHINCS）把许多一次性钥匙挂在一棵树上；另一条路是格密码（ML-DSA、Falcon）。它们都比今天的签名大得多，直接影响每个区块能装多少笔交易。
+sidebar:
+  label: 30.5　抗量子的签名
+  order: 5
+---
+import Box from "~/components/Box.astro";
+import Reveal from "~/components/Reveal.astro";
+import Flow from "~/components/diagram/Flow.astro";
+import Widget from "~/components/Widget.astro";
+import LamportToy from "~/widgets/lamport/LamportToy.svelte";
+import SigSpace from "~/widgets/sigspace/SigSpace.svelte";
+
+签名要做到三件事：只有你能签、谁都能验、换了消息就作废。今天靠椭圆曲线。如果不用椭圆曲线，**只用哈希函数，能做到吗？**
+
+能，而且做法简单到可以用信封解释。
+
+## Lamport 签名：一排信封，拆开一半
+
+1979 年，Leslie Lamport 想出这个办法。
+
+假设消息只有 1 位：0 代表“不同意”，1 代表“同意”。
+
+1. 你随机写两个秘密数，一个代表 0，一个代表 1。
+2. 把这两个数的**哈希**公开。这就是公钥。
+3. 要签“同意”，就公开代表 1 的那个秘密数。
+4. 别人算一下它的哈希，和你当初公开的对得上，就相信是你签的：除了你，没人知道那个数。
+
+消息长一点怎么办？先取摘要，得到一串 0 和 1，**每一位都准备一对秘密数**，签名时每对揭开一个。
+
+<Flow
+  width={500} height={330}
+  caption="三位摘要 1、0、1 的例子。公钥是六个哈希。签名就是按摘要揭开三个秘密数；另外三个必须永远藏着。"
+  nodes={[
+    { id: "d1", x: 0, y: 0, w: 145, h: 50, label: "第 1 位是 1", tone: "accent" },
+    { id: "d2", x: 177, y: 0, w: 145, h: 50, label: "第 2 位是 0", tone: "accent" },
+    { id: "d3", x: 355, y: 0, w: 145, h: 50, label: "第 3 位是 1", tone: "accent" },
+    { id: "o1", x: 0, y: 125, w: 145, h: 64, label: "公开“1”的数", sub: "签名的一部分", tone: "def" },
+    { id: "o2", x: 177, y: 125, w: 145, h: 64, label: "公开“0”的数", sub: "签名的一部分", tone: "def" },
+    { id: "o3", x: 355, y: 125, w: 145, h: 64, label: "公开“1”的数", sub: "签名的一部分", tone: "def" },
+    { id: "c1", x: 0, y: 255, w: 145, h: 64, label: "“0”的数继续藏着", tone: "ghost" },
+    { id: "c2", x: 177, y: 255, w: 145, h: 64, label: "“1”的数继续藏着", tone: "ghost" },
+    { id: "c3", x: 355, y: 255, w: 145, h: 64, label: "“0”的数继续藏着", tone: "ghost" },
+  ]}
+  edges={[ { from: "d1", to: "o1" }, { from: "d2", to: "o2" }, { from: "d3", to: "o3" } ]}
+/>
+
+它抗量子，是因为要伪造，就得从哈希倒推秘密数，而这正是量子计算机不擅长的事（30.2 节）。
+
+## 为什么只能签一次
+
+亲手试一下：签一条消息，扮演旁观者试着伪造；再签第二条，再试。
+
+<Widget title="一次性签名玩具" desc="16 位摘要，每位一对“玩具秘密数”。签一次，每列打开一个格子；签两条不同的消息，有些列两个格子都会打开。然后让“旁观者”用已经公开的数去拼一条你没签过的消息。">
+  <LamportToy client:visible />
+</Widget>
+
+签第二条不同的消息时，两个摘要大约有一半的位不同，这些列的两个秘密数就全公开了。旁观者在这些列上**想填什么就填什么**。
+
+具体有多糟？随机挑一条新消息，某一位所需的数已经公开的概率，签过 $k$ 次后是 $1 - 2^{-k}$。所有 $n$ 位都满足才能伪造：
+
+$$
+P = \left(1 - 2^{-k}\right)^n .
+$$
+
+| 签过几次 | 玩具（$n = 16$） | 真实（$n = 256$），平均要试几条消息 |
+|---|---|---|
+| 1 | 1/65,536 | $2^{256}$，做不到 |
+| 2 | 约 1.0% | 约 $2^{106}$，仍然很难 |
+| 3 | 约 11.8% | 约 $2^{49}$，做得到 |
+| 4 | 约 35.6% | 约 $2^{24}$，一眨眼 |
+
+真实参数下，多签一次不会立刻完蛋，但安全性断崖式下跌。所以规则写成“**一把钥匙只签一次**”，不留余地。
+
+## 从一次性到能天天用
+
+每次签名换一把新钥匙，公钥也得换，太麻烦。办法是你在 [3.6 节](../../../foundations/03-hashes-merkle/06-merkle-tree/)见过的**默克尔树**：一次准备许多把一次性钥匙，把它们的公钥当叶子，只公开树根。每签一次用掉一片叶子，附上这片叶子到树根的路径。
+
+于是分成两派：
+
+- **有状态**（stateful，例如 XMSS）：钱包记住用到第几片叶子。签名较小。**怕的是忘记**：从旧备份恢复，可能把同一片叶子用两次。
+- **无状态**（stateless，例如 SLH-DSA）：叶子多到随机挑也几乎不会撞上，不用记。代价是签名很大。
+
+还有一条不用哈希的路：**格密码**（lattice）。它的难题类似于“在几百维的网格里找离某点最近的格点”。签名小一些，但多依赖一个比较新的数学假设。
+
+## 有哪些现成的方案
+
+<Box kind="asof" date="2026-12-22" source="FIPS 204、205；NIST pqc-forum（2026-09-28）；falcon-sign.info；Waystone 草案；EIP-8141 草案">
+
+| 名称 | 类型 | 状态 |
+|---|---|---|
+| ML-DSA | 格 | NIST 标准 FIPS 204（2024-08） |
+| SLH-DSA | 哈希，无状态 | NIST 标准 FIPS 205（2024-08） |
+| FN-DSA（Falcon） | 格 | 还没有正式标准；NIST 2026-09 公布了新的起草计划 |
+| SHRINCS | 哈希，两种路径都有 | 为比特币设计的草案（BIP-363，尚未并入） |
+| leanSPHINCS、leanXMSS | 哈希 | 为以太坊设计，参数 2026-12 刚更新，还在审计 |
+
+</Box>
+
+为什么比特币和以太坊的提案都偏向哈希、没有直接用 ML-DSA？提案人给的理由是：哈希本来就是链的地基，不增加新假设；格密码还年轻。2026-11-30，Anthropic 公布了一种攻击格难题的量子算法。各方评估它的代价是天文数字，**不影响 ML-DSA 的实际使用**，但确实让人更想留余量。Solana 走另一条路：主网先上 ML-DSA-44，同时允许登记几种不同的备用公钥，一种出事就换另一种。
+
+## 代价：签名变大了
+
+今天的签名 64 到 72 字节。抗量子的，从六百多字节到近八千字节。
+
+<Widget title="签名大小与区块空间" desc="比较九种签名：同样一笔普通转账，换了签名以后，一个区块最多能装几笔？可以切换比特币和以太坊。">
+  <SigSpace client:visible />
+</Widget>
+
+对照着看：
+
+1. **比特币里选 ML-DSA-44。** 数据变成 36 倍，每块笔数只降到约八分之一，因为签名放在见证里，每字节只算四分之一（[7.4 节](../../../foundations/07-bitcoin-transactions/04-segwit-taproot/)）。
+2. **比较 ML-DSA-44 和 SLH-DSA-128s。** 都是正式标准，只差一个假设，大小差一倍多。
+3. **切到以太坊，把 gas 上限改成 2 亿。** 提高上限能补回一部分。
+
+所以光换签名不够，还要**把许多签名合成一份**：用一份 STARK 证明“这一块里所有签名我都检查过了”，区块里只放这份证明。以太坊的 leanVM 就是为此设计的（30.6 节）。
+
+<Box kind="pitfall" title="“抗量子”不是一个品质保证">
+
+它只说明已知的量子算法破不了它，没说代码没有漏洞、随机数够随机、设备没被动手脚。[29.5 节](../../29-security-lessons/05-keys-insiders/)的案子换成抗量子签名照样会发生。
+
+</Box>
+
+## 自测
+
+**1.** 玩具里，两条消息的摘要有 7 位不同。两条都签过之后，旁观者能拼出多少种摘要的签名？
+
+<Reveal>
+
+不同的 7 列两个数都公开了，每列 2 种选择；相同的 9 列只有 1 种。一共 $2^7 = 128$ 种，其中 2 种是你自己签过的，另外 126 种是伪造。
+
+</Reveal>
+
+**2.** 有状态的钱包，为什么最怕“从旧备份恢复”？
+
+<Reveal>
+
+备份里记的是当时用到第几片叶子。恢复后，它会以为后面的叶子都没用过，把已经用过的一次性钥匙再签一次。签两条不同的消息，就泄露更多秘密数，安全性大幅下降。
+
+</Reveal>
+
+**3.** 一笔比特币转账 1,074 vB，区块最多 100 万 vB。大约能装多少笔？每 10 分钟一块，每秒几笔？
+
+<Reveal>
+
+$1{,}000{,}000 / 1{,}074 \approx 931$ 笔，$931 / 600 \approx 1.6$ 笔每秒。今天的签名约是 7,117 笔、11.9 笔每秒。
+
+</Reveal>
+
+<Box kind="summary">
+
+只靠哈希就能签名：公开秘密数的哈希，按摘要的每一位揭开一半；同一把钥匙签两条不同消息会让伪造变得容易得多，所以要把许多一次性钥匙挂在默克尔树上，有状态的小但怕忘，无状态的大但省心；格密码（ML-DSA、Falcon）更小，多一个较新的假设；它们都比今天的签名大约 10 到 100 多倍，需要更大的区块或把签名合成一份证明。
+
+</Box>
+
+## 来源与延伸阅读
+
+- NIST，[FIPS 204（ML-DSA）](https://csrc.nist.gov/pubs/fips/204/final)、[FIPS 205（SLH-DSA）](https://csrc.nist.gov/pubs/fips/205/final)；[FN-DSA 的新计划（2026-09-28）](https://groups.google.com/a/list.nist.gov/g/pqc-forum/c/7z-y5qp-W2Y/m/a11CmUsuBQAJ)；[Falcon 官网](https://falcon-sign.info/)
+- Delving Bitcoin，[SHRINCS](https://delvingbitcoin.org/t/shrincs-324-byte-stateful-post-quantum-signatures-with-static-backups/2158)、[Waystone](https://delvingbitcoin.org/t/waystone-bitcoin-cryptography-upgrade-proposal/3789)（含各种签名的字节数）
+- [EIP-8141](https://eips.ethereum.org/EIPS/eip-8141)：leanSPHINCS 的大小和每字节 gas；[pq.ethereum.org 问答](https://pq.ethereum.org/faq/)：抗量子转账大约要多少 gas
+- 格密码的新结果和各方评估：[PostQuantum.com](https://postquantum.com/security-pqc/nsa-post-quantum-advisory/)

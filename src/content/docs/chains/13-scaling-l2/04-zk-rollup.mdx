@@ -90,7 +90,7 @@ $$
 ## SNARK 与 STARK，一句话
 
 - **SNARK**：证明很小（几百字节）、L1 上验证便宜；常见的构造需要可信设置。
-- **STARK**：只用哈希函数，不需要可信设置，一般认为能抵抗量子计算机（量子威胁见[第 30 章](../../../protocols/30-frontiers/)）；但证明大得多。Starknet 用 STARK；ZKsync、Scroll 等先生成 STARK，再用一个 SNARK 把它“包”起来，缩小上链的证明。
+- **STARK**：只用哈希函数，不需要可信设置，一般认为能抵抗量子计算机（量子威胁见[第 30 章](../../../protocols/30-frontiers/)）；但证明大得多。Starknet 用 STARK；ZKsync、Scroll 等先生成 STARK，再用一个 SNARK 把它“包”起来，缩小上链的证明。2026-12-06，以太坊基金会警告许多 SNARK 使用的 BN254 曲线应视为不安全（对普通电脑也是），建议用到它的 Rollup 和桥重新检查自己的多重防线（[第 30.9 节](../../../protocols/30-frontiers/09-other-frontiers/)）。
 
 ## zkEVM：让以太坊的程序也能被证明
 
@@ -165,6 +165,7 @@ ZK Rollup 给每个状态根附上有效性证明，L1 合约检查通过就立�
 
 ## 来源与延伸阅读
 
+- 以太坊基金会，[BN254 曲线安全警告](https://blog.ethereum.org/2026/12/06/bn254-security-warning)（2026-12-06）
 - Vitalik Buterin，“The different types of ZK-EVMs”（2022）：[vitalik.eth.limo/general/2022/08/04/zkevm.html](https://vitalik.eth.limo/general/2022/08/04/zkevm.html)
 - ethereum.org，“Zero-knowledge rollups”与“Zero-knowledge proofs”：[ethereum.org/en/developers/docs/scaling/zk-rollups/](https://ethereum.org/en/developers/docs/scaling/zk-rollups/)
 - ZKsync 文档，“Withdrawal delay”：[docs.zksync.io/zksync-protocol/security/withdrawal-delay](https://docs.zksync.io/zksync-protocol/security/withdrawal-delay)
