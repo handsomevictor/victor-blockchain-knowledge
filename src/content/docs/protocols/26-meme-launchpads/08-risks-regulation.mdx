@@ -1,0 +1,154 @@
+---
+title: 26.8　风险、诉讼与监管
+description: 2026-08-31 纽约南区联邦法院裁定：针对 pump.fun 运营方和三位创始人的 RICO 指控可以继续审理，证券和不当得利指控被驳回；这只是“起诉书说得通”，不是认定有罪。直播在 2024-11 因危险内容停摆、2025-04 恢复；2024-05 一名前员工盗走约 200 万美元，2025-12 获刑六年。TRUMP 与 LIBRA 等名人币按各方说法分层介绍。美国 SEC 的立场是典型的 meme 币不是证券，这同时意味着买家得不到证券法保护，欺诈仍可被追究。最后是一张风险清单。
+sidebar:
+  label: 26.8　风险与监管
+  order: 8
+---
+import Box from "~/components/Box.astro";
+import Reveal from "~/components/Reveal.astro";
+import Flow from "~/components/diagram/Flow.astro";
+
+法律新闻最容易读错的一点：**指控、裁定、判决是三件不同的事**。本节每个案子都标明走到了哪一步。
+
+## 集体诉讼：走到哪一步了
+
+2025-01-30，一名亏了钱的用户在纽约南区联邦法院起诉 pump.fun 的运营公司（英国的 Baton Corporation）和三位联合创始人，指控他们发售未注册的证券。此案后来和另一起合并，原告增加到三名；2025-07 修改起诉书时，又加上了 Solana Labs、Solana 基金会等被告和有组织犯罪法（RICO）的指控。
+
+<Flow
+  width={510} height={440}
+  caption="民事诉讼的阶段，和这个案子的位置。“驳回动议”阶段，法官假设起诉书里写的都是真的，只问：如果是真的，法律上说得通吗？说得通才进入取证，之后才可能有审判与责任认定。"
+  nodes={[
+    { id: "a", x: 0, y: 0, w: 230, label: "起诉", sub: "2025-01-30", tone: "muted" },
+    { id: "b", x: 280, y: 0, w: 230, label: "被告申请驳回", sub: "称法律上不成立", tone: "muted" },
+    { id: "c", x: 105, y: 130, w: 300, h: 64, label: "法院裁定（现在在这里）", sub: "2026-08-31，部分驳回、部分继续", tone: "accent" },
+    { id: "d", x: 105, y: 260, w: 300, label: "取证、可能的和解", sub: "本书没有查到公开进展", tone: "ghost" },
+    { id: "e", x: 105, y: 380, w: 300, label: "审判：有没有责任", sub: "尚未发生", tone: "ghost" },
+  ]}
+  edges={[
+    { from: "a", to: "b" },
+    { from: "b", to: "c" },
+    { from: "c", to: "d" },
+    { from: "d", to: "e", dashed: true },
+  ]}
+/>
+
+原告**指控**：内部人在公开之前就拿到选定的币，再由推广者集中宣传，把散户引进来接盘。被告**反对**，申请驳回全部指控，主张这些说法在法律上不成立。
+
+法院 2026-08-31 的**裁定**（79 页）：
+
+| 指控 | 结果 |
+|---|---|
+| 有组织犯罪法（RICO），针对运营公司和三位创始人 | 两名原告的**可以继续**；另一名原告的驳回 |
+| RICO 里的“非法赌博”理由 | 法官不接受：买卖这些币不符合纽约州法律对赌博的定义 |
+| RICO，针对 Solana 相关被告 | 全部驳回 |
+| 卖了未注册证券 | 驳回。原告买过的两种币，没说清“共同事业”在哪里；没买过的 18 种，无权代别人主张 |
+| 不当得利 | 驳回 |
+
+**“可以继续”不等于“说得对”。** 截至 2026-12，没有任何法院认定 pump.fun 或其创始人有责任。
+
+## 平台自己出过的事
+
+**前员工盗款（2024-05）。** 一名入职约六周的高级开发者利用内部权限，转走约 200 万美元的 SOL，撒给数千个随机地址。他自称是在“揭发”，检方和法官没有接受。他认罪后，2025-12 在伦敦被判六年。**教训**：合约没有漏洞，也挡不住手握权限的人。
+
+**直播（2024-11）。** 平台允许边直播边推自己的币，结果出现威胁自残、伤人、虐待动物的画面，只为把价格推高。2024-11-25 平台无限期关停直播，2025-04 先对 5% 用户恢复、再逐步放开，并公布了审核规则。**教训**：当“被关注”直接等于“赚钱”，人会做出极端的事。
+
+**登录方式（2026-11）。** pump.fun 宣布网页版不再支持外部钱包登录，改用邮箱或社交账号，并提供把已有钱包的私钥导入的选项。前 Mt. Gox 负责人批评这种做法，认为所谓“端到端加密”的说法不准确；平台称密钥在浏览器里加密，由登录服务商保管。
+
+<Box kind="pitfall" title="和立场无关的一条底线">
+
+**任何网站要你粘贴私钥或助记词，都不要把存着主要资产的钱包交出去。** 哪怕网站是真的：2026-03-11，Bonk.fun 的官方域名被劫持，页面上弹出的“服务条款签名”其实是掏空钱包的授权。用一个只放小额的专用钱包去玩高风险应用，是最便宜的保险。更多案例在[第 29 章](../../29-security-lessons/)。
+
+</Box>
+
+## 名人与政治人物的币
+
+**TRUMP（2025-01）。** 美国总统特朗普就职前几天推出的币，两天内从不到 1 美元涨到约 75 美元，到 2026-07 约 1.78 美元，比高点低约 97%。
+
+- 数据：Nansen 统计约三分之二的买入钱包亏损（26.4 节）。
+- 当事人：据媒体对其财产申报的报道，特朗普从中得到约 6.36 亿美元。白宫发言人称他的政策让美国成为“加密之都”，一切以美国人的利益为先；项目方没有回应记者的置评请求。
+- 法律：两位参议员 2026-08 致信 SEC，要求调查它是否涉及欺诈或不当得利；白宫把问题转给特朗普集团，SEC 不予置评。截至 2026-12，本书没有查到就它提起的投资者集体诉讼。
+
+**LIBRA（2025-02）。** 阿根廷总统米莱在 X 上发帖提到它，市值几小时内冲到 45 亿美元以上，随后跌去约 95%；链上分析称与团队有关的钱包套现约 1 亿美元。
+
+- 阿根廷刑事案：2026-10-23，联邦法官裁定米莱等 11 人不构成犯罪，认为证据不足以证明有“刑法意义上的欺骗”；检察官此前也请求撤案。反对党议员批评这是掩盖。截至 2026-12-21，另一个检察机构（PIA）仍在向上级法院申诉，要求重启。
+- 美国民事集体诉讼：2026-09-29，纽约联邦法官驳回且不得再诉。理由是起诉书达不到法律要求：约六个月的行为撑不起 RICO 指控，没有充分说明一名被告有欺诈故意，对另一些被告没有管辖权。案子停在起诉书阶段，**没有经过取证和审判**。
+
+两个案子的共同点不在结论，而在机制：**名人带来的是瞬间的注意力，早到的钱包赚走了晚到的钱包的钱**，和 26.4 节的模拟是同一件事，只是放大了几百万倍。
+
+<Box kind="asof" date="2026-12" source="纽约南区联邦法院裁定书 25-cv-880（2026-08-31）；Decrypt（前员工判刑，2025-12）；CNN（KEYT 转载，2026-08-04）；The Block（直播 2024-11-25、2025-04；登录方式 2026-11-23；Bonk.fun 2026-03-12；TRUMP 2026-07-04、2026-08-04；LIBRA 2026-10-24）；Infobae（2026-12-21）；Protos 与 crypto.news（LIBRA 美国民事案，2026-10）">
+
+案件会继续变化，引用前请查最新进展。本节的说法只来自公开文件和报道，不代表本书对任何个人或公司的判断。
+
+</Box>
+
+## 监管怎么看 meme 币
+
+**美国 SEC：典型的 meme 币不是证券。** 2025-02-27 工作人员声明说，这类币更像收藏品：买的人图好玩、图投机，没有公司靠努力为持有人赚钱。2026-03-17 SEC 与 CFTC 的联合解释把 meme 币列为“数字收藏品”，不算证券（分类见 [19.8 节](../../19-tokens-tokenomics/08-risks-checklist/)）。
+
+很多人把它读成利好。原文紧接着的两句话更重要：
+
+1. 既然不是证券，**买家也就得不到证券法的保护**：没有强制披露，没有内幕交易规则替你盯着。
+2. 欺诈照样能追究，只是由别的联邦或州机构、按别的法律来。贴个“meme 币”标签来逃避证券法，也不管用。
+
+**欺诈是真的会被起诉的。** 2026-05，韩国检方就一个在 pump.fun 上发行的币提起诉讼：指控团伙假扮独立博主宣传、虚报锁仓、用多个钱包对敲掩盖持仓，约 256 人合计损失 9 亿韩元。检方称这是当地《虚拟资产用户保护法》第一次用于撤资跑路案。（这些是指控，尚无判决。）
+
+**税与法律**：许多国家对买卖差额征税，亏损能不能抵扣、按什么价格算各不相同；有的国家限制或禁止这类平台。规则因地而异，以当地规定和专业人士为准。
+
+## 风险清单
+
+| 风险 | 具体是什么 | 哪一节 |
+|---|---|---|
+| 归零 | 没有收入支撑，没人接手就到头 | 26.5 |
+| 负和 | 所有人加起来一定亏，亏的是手续费 | 26.4 |
+| 顺序 | 你几乎总比创建者和程序晚 | 26.4、26.6 |
+| 集中抛售 | 少数人（或一个人的多个钱包）一次卖穿 | 26.6 |
+| 假热度 | 成交额、笔数、评论都能刷 | 26.6 |
+| 假币与私人池 | 同名山寨、随时能撤的池子 | 26.3、26.6 |
+| 代币机关 | 增发、冻结、转账费、永久代理 | 26.6 |
+| 退出 | 账面 10 倍，全卖只能拿到一小部分 | 26.4 |
+| 平台 | 内部人、域名劫持、规则和费率随时改 | 本节 |
+| 法律 | 出了事，能追回的渠道很少 | 本节 |
+
+读到这里你应该看得出：表里没有一条是靠“更努力地研究”就能消除的。前三条是这个游戏的**结构**，不是运气。
+
+## 自测
+
+**1.** 标题写：“法院判定 pump.fun 构成有组织犯罪。”根据本节，哪里错了？
+
+<Reveal>
+
+法院没有判定任何事实。2026-08-31 的裁定只是说：假设起诉书写的都是真的，两名原告针对运营公司和三位创始人的 RICO 指控在法律上说得通，可以进入下一阶段。这之后还有取证和审判，同一份裁定还驳回了证券等其他指控。
+
+</Reveal>
+
+**2.** “SEC 说 meme 币不是证券，所以买它更安全了。”为什么推不出来？
+
+<Reveal>
+
+“不是证券”只说明适用哪套法律，不说明风险大小。它的直接后果恰恰是：买家得不到证券法要求的信息披露和保护。工作人员声明里也写明了这一点，并提醒欺诈仍可由其他机构追究。
+
+</Reveal>
+
+**3.** 前员工盗款、域名劫持这两件事，为什么审计合约代码防不住？
+
+<Reveal>
+
+因为出问题的都不是合约代码。前者是有权限的内部人滥用权限；后者是网站入口被换掉，用户在假页面上签了授权。合约安全只是整条链上的一环，人、网站、权限都是攻击面。
+
+</Reveal>
+
+<Box kind="summary">
+
+截至 2026-12，pump.fun 的集体诉讼处在“RICO 指控可以继续、证券指控被驳回”的阶段，没有任何责任认定；平台经历过内部人盗款、直播失控和登录方式争议；TRUMP、LIBRA 等名人币把“早到赚晚到”放大到几十亿美元，法律结果各不相同；SEC 认为典型的 meme 币不是证券，这同时意味着买家没有证券法保护，欺诈仍可被起诉；负和、顺序劣势和归零是这个游戏的结构，不是研究得更努力就能避开的。
+
+</Box>
+
+## 来源与延伸阅读
+
+- 纽约南区联邦法院，Aguilar 诉 Baton Corporation：最初的起诉状（2025-01-30，PDF）：[courtlistener.com](https://storage.courtlistener.com/recap/gov.uscourts.nysd.635992/gov.uscourts.nysd.635992.1.0.pdf)；裁定书全文（2026-08-31，PDF，原告律所网站）：[wolfpopper.com](https://www.wolfpopper.com/siteFiles/News/Pump.funOpinionandOrder.pdf)；合并案件、追加被告与 RICO 指控（2025-07-23）：[theblock.co](https://www.theblock.co/news/regulation/2025-07-23-burwick-law-names-solana-and-jito-executives-in-expanded-rico-case-against-pump-363996)、[原告律所新闻稿](https://www.mondaq.com/pressrelease/171670/pumpfun-class-action-lawsuit-expands-with-consolidated-amended-complaint-adding-rico-allegations-and-new-defendants)
+- SEC 公司金融部，关于 meme 币的工作人员声明（2025-02-27）：[sec.gov](https://www.sec.gov/newsroom/speeches-statements/staff-statement-meme-coins)；DLA Piper 对 2026-03-17 联合解释的摘要：[dlapiper.com](https://www.dlapiper.com/en-us/insights/publications/2026/03/sec-and-cftc-issue-interpretive-release-on-crypto)
+- Decrypt，前员工判刑（2025-12）：[decrypt.co/352876](https://decrypt.co/352876/former-pump-fun-dev-sentenced-six-years-prison-2-million-solana-fraud)；The Block，直播争议（2024-11-25）：[theblock.co](https://www.theblock.co/news/ecosystems/2024-11-25-pump-fun-live-streams-are-going-too-far-even-for-the-crypto-communitys-liking-328061)、恢复直播（2025-04）：[theblock.co/post/349647](https://www.theblock.co/post/349647/memecoin-launchpad-pump-fun-reopens-livestreaming-to-5-of-users-with-stricter-moderation-rules)
+- The Block，登录方式争议（2026-11-23）：[theblock.co](https://www.theblock.co/news/ecosystems/2026-11-23-pump-fun-draws-criticism-over-private-key-imports-as-it-retires-external-wallet-sign-in-on-web-444926)；Bonk.fun 域名劫持：[theblock.co/post/393345](https://www.theblock.co/post/393345/bonk-fun-hijacked)
+- The Block，LIBRA 刑事案（2026-10-24）：[theblock.co](https://www.theblock.co/news/regulation/2026-10-24-argentine-judge-clears-milei-and-10-others-in-libra-case-finding-no-criminally-relevant-deception-431606)；Infobae（2026-12-21）：[infobae.com](https://www.infobae.com/politica/2026/12/21/la-pia-insiste-con-un-nuevo-recurso-de-queja-para-reclamar-la-reapertura-de-la-causa-libra)；Protos，美国民事案（2026-10-01）：[protos.com](https://protos.com/burwick-law-loses-libra-lawsuit-against-hayden-davis/)
+- The Block，韩国首起撤资跑路案（2026-05-27）：[theblock.co](https://www.theblock.co/news/ecosystems/2026-05-27-south-korea-first-rugpull-memecoin-402697)；TRUMP 币（2026-07-04）：[theblock.co/post/407170](https://www.theblock.co/post/407170/nearly-1-million-wallets-are-down-3-81-billion-on-trumps-memecoin-report)；参议员致 SEC 的信（2026-08-04）：[theblock.co](https://www.theblock.co/news/regulation/2026-08-04-senators-seek-sec-probe-president-trump-memecoin-crypto-bill-enters-pivotal-week-410624)、[keyt.com（CNN）](https://keyt.com/news/money-and-business/cnn-business-consumer/2026/08/04/exclusive-elizabeth-warren-demands-sec-investigate-if-trumps-memecoin-is-an-illegal-scam/)

@@ -1,0 +1,146 @@
+---
+title: 26.7　竞争与现状：谁在做发射台
+description: 发射台几乎没有门槛，份额能在几周内翻转：2025-07 LetsBonk 一度占 Solana 毕业数的 79%，8 月就被 pump.fun 夺回；2026-09 Robinhood Chain 上的 Pons 单月费用约 1.37 亿美元，逼近 pump.fun 全家的 1.52 亿，12 月只剩约 200 万。截至 2026-12 pump.fun 仍是最大的一家，过去一年费用约 12.4 亿、收入约 4.86 亿美元。PUMP 代币没有对收入的法律请求权，回购从 100% 改为 50%。
+sidebar:
+  label: 26.7　竞争与现状
+  order: 7
+---
+import Box from "~/components/Box.astro";
+import Reveal from "~/components/Reveal.astro";
+import Flow from "~/components/diagram/Flow.astro";
+
+## 为什么这门生意翻脸这么快
+
+一个借贷协议要攒几年存款，才敢说自己安全。发射台不需要：曲线合约几百行，没有存款要保管，币是用户自己发的。用户今天在这家、明天去那家，什么都不用搬。
+
+它卖的其实是**注意力**：哪家的榜单上有暴涨的币，人就去哪家。
+
+<Flow
+  width={500} height={400}
+  caption="发射台的正反馈。它转得快，倒着转也一样快：一旦暴涨的币少了，关注、创建和手续费会一起掉。补贴和新花样能推它一把，但推不久。"
+  nodes={[
+    { id: "a", x: 130, y: 0, w: 240, label: "榜单上有暴涨的币", sub: "吸引眼球", tone: "accent" },
+    { id: "b", x: 280, y: 150, w: 220, h: 64, label: "更多人来买", sub: "手续费上升", tone: "def" },
+    { id: "c", x: 130, y: 310, w: 240, label: "更多人来发币", sub: "创建者拿分成", tone: "def" },
+    { id: "d", x: 0, y: 150, w: 220, h: 64, label: "更多币被推上去", sub: "也更多币无人问津" },
+  ]}
+  edges={[
+    { from: "a", to: "b" },
+    { from: "b", to: "c" },
+    { from: "c", to: "d" },
+    { from: "d", to: "a" },
+  ]}
+/>
+
+## 两次“被超越”
+
+**第一次：LetsBonk，2025-07。** 由 BONK 社区推出、跑在 Raydium 的 LaunchLab 上。The Block 统计，7 月 18 日它占 Solana 发射台毕业数的 79%，pump.fun 只剩 18%；一个月前 pump.fun 的创建份额还在九成以上。到 8 月 6 日，pump.fun 的创建数重回第一，8 月 11 日占毕业数约 75%。LetsBonk 后来改名 Bonk.fun，2026-12 的月费用只有约 10 万美元。
+
+**第二次：Pons，2026-09。** Robinhood 的二层网络 Robinhood Chain 2026-07-01 上线，头 90 天免网络费，上面的 Pons 迅速爆发。同期 Solana 上的 StonkFun 主打“拿代币化股票来计价”。
+
+<Box kind="asof" date="2026-12" source="本书据 DeFiLlama 公开接口 /summary/fees/{协议} 的逐日费用按月加总（2026-12-22 读取；12 月只到 21 日）">
+
+各家每月的**费用**（用户付出的手续费，单位百万美元）：
+
+| 月份 | pump.fun（曲线＋PumpSwap） | Pons | Flap |
+|---|---|---|---|
+| 2026-07 | 81.6 | 15.5 | 16.3 |
+| 2026-08 | 134.4 | 32.7 | 50.8 |
+| 2026-09 | **152.5** | **137.1** | 42.0 |
+| 2026-10 | 168.9 | 16.8 | 29.3 |
+| 2026-11 | 93.1 | 4.6 | 14.2 |
+| 2026-12（至 21 日） | 48.1 | 2.1 | 10.9 |
+
+- 三家都含毕业后外盘的手续费（Pons 的外盘在 Uniswap v4，也计入）。只拿 pump.fun 的**曲线**比，9 月只有 46.4，那就是 Pons 遥遥领先；加上 PumpSwap 才是 152.5。**比较之前先看口径。**
+- StonkFun：2026-09 约 32.5，12 月约 1.3。
+- Flap 主要在 BNB Chain，也部署到 Robinhood Chain、Base、X Layer、Monad。
+
+</Box>
+
+## 各家的设计差别
+
+| 平台 | 在哪条链 | 和 pump.fun 不同的地方 |
+|---|---|---|
+| LaunchLab（Raydium） | Solana | 给别人搭发射台用的底座；曲线可选恒定乘积、固定价、直线三种；Bonk.fun、StonkFun 用它 |
+| Meteora DBC | Solana | 也是底座；曲线最多可拼 16 段，毕业进 Meteora 池子；据 RootData，Bags 的币在它上面发行；据 CoinGecko（2025-05），Believe 的币毕业后进 Meteora |
+| four.meme、Flap | BNB Chain 等 | 毕业后进 DEX，在 BNB Chain 上常是 PancakeSwap；Flap 流行“税币”：创建者自己设定买卖税率和税款去向，协议另外收费 |
+| Pons | Robinhood Chain | 曲线之后进 Uniswap v4；每笔约 1%，大部分给创建者 |
+| Clanker | Base 等 | 直接在 Uniswap 放单边流动性，没有“毕业”这一步 |
+
+归纳起来，差别只在四个旋钮：**曲线形状、毕业去哪、手续费怎么分、怎么对付抢跑**。底层的数学都是 26.2 节那一套。
+
+## pump.fun 现在有多大
+
+按 [18.6 节](../../18-chains-and-protocols/06-revenue/)的 DeFiLlama 口径，过去 365 天：费用约 **12.4 亿**美元，收入约 **4.86 亿**，持有者收入（用于回购）约 **2.71 亿**。拆开看：
+
+| 部分 | 费用（亿美元） | 平台留下的收入 |
+|---|---|---|
+| 联合曲线 | 4.42 | 3.33 |
+| PumpSwap 外盘 | 7.44 | 1.21 |
+| 交易终端与手机 App | 0.53 | 0.32 |
+
+外盘收的费更多，平台留下的却更少，因为大头给了创建者和池子。
+
+**规模的低谷和高峰差很远**：曲线费用在 2025-01（TRUMP 币那个月）约 1.5 亿美元，2025-07 只有约 1,800 万，2026-06 约 2,400 万，2026-10 回到约 6,200 万。用某一个月的数字乘以 12 去估“年收入”，会错得离谱。
+
+这些年它也在往外扩：手机 App、交易终端、永续合约、预测市场入口，以及跨链买卖其他链上的 meme 币。
+
+## PUMP 代币
+
+- 总量 1 万亿枚。2025-07-12 公开发售 15%，每枚 0.004 美元，12 分钟筹得 6 亿美元（[19.7 节](../../19-tokens-tokenomics/07-launch-listing/)）。
+- 2025-07 起用收入回购。2026-04-28 把已回购的约 3.7 亿美元 PUMP 一次销毁（约占流通量 36%），同时把回购比例从**全部收入**降为**净收入的 50%**，写进一个锁定一年、自动执行的合约（[19.5 节](../../19-tokens-tokenomics/05-value-accrual/)）。
+- 官方代币页写明累计回购约 5.25 亿美元、销毁约 1,840 亿枚（截至 2026-12-21），并提示自从开放其他计价币后，页面上的收入与回购数**暂时不准**。
+- 团队和早期投资人的份额 2026-07 起开始解锁：据 SolanaFloor 报道，7 月 12 日首批解锁 825 亿枚，合总量的 8.25%。
+
+<Box kind="pitfall" title="回购 ≠ 分红，更不等于股权">
+
+持有 PUMP 不等于拥有平台的一部分：没有对收入的法律请求权，回购比例公司可以改，2026-04 就改过一次。19.5 节讲过，回购的效果还会被解锁抵消。这里只解释机制，不评价价格。
+
+</Box>
+
+<Box kind="asof" date="2026-12" source="DeFiLlama 公开接口（2026-12-22 读取，与 18.6 节同口径）；pump.fun 代币页（2026-12-21 数据）；The Block（2025-07-22、2025-08-11、2026-04-28）；CoinGecko（2026-09-08，Pons、StonkFun）；crypto.news（2026-09-05，Pons 的费率与免网络费）；Raydium、Meteora、Clanker 文档；SolanaFloor（PUMP 解锁，2026-07）；IQ.wiki（Flap 的税币）">
+
+“收入最高的发射台”在 2026-09 的几天里换过好几次手：CoinGecko 记录 9 月 2 日 Pons、9 月 6 日 StonkFun 的单日收入先后超过 pump.fun，但按 30 天累计仍是 pump.fun 第一。单日榜首和长期份额是两件事。实时数据：[defillama.com/fees](https://defillama.com/fees)（选 Launchpad 类别）。
+
+</Box>
+
+## 自测
+
+**1.** 一篇文章说：“2026 年 9 月，Pons 的费用是 pump.fun 的三倍。”另一篇说：“pump.fun 仍然领先。”用上面的数字解释两者怎么都能成立。
+
+<Reveal>
+
+9 月 Pons 约 137.1，pump.fun 只算曲线是 46.4，约三倍；加上 PumpSwap 是 152.5，pump.fun 略多。Pons 的 137.1 包含毕业后外盘的费用，所以和“曲线＋PumpSwap”比才公平。
+
+</Reveal>
+
+**2.** PumpSwap 的费用是曲线的约 1.7 倍，平台收入却只有曲线的三分之一多。为什么？
+
+<Reveal>
+
+因为分法不同。曲线的 1.25% 里平台拿 0.95%；外盘过了 420 SOL 市值后，平台只拿 0.05%，创建者拿到 0.95% 以下的大头，0.20% 留在池子。
+
+</Reveal>
+
+**3.** 为什么发射台的份额比借贷协议更容易翻转？
+
+<Reveal>
+
+借贷要积累存款和安全记录，搬家有成本和风险。发射台没有沉淀的资金，合约简单，用户和创建者几乎零成本切换，人气跟着暴涨的币走。补贴、免网络费、新的计价方式都能在几周内拉走人，也会在几周内失效。
+
+</Reveal>
+
+<Box kind="summary">
+
+发射台卖的是注意力，没有资金沉淀，份额几周就能翻转：LetsBonk 在 2025-07、Pons 在 2026-09 都曾逼近或超过 pump.fun，随后迅速回落；各家的差别只在曲线形状、毕业去处、分成和防抢跑四个旋钮；截至 2026-12 pump.fun 仍最大，过去一年费用约 12.4 亿、收入约 4.86 亿美元，但月度波动极大；PUMP 的回购从全部收入改为净收入的 50%，持有它不等于拥有股权。
+
+</Box>
+
+## 来源与延伸阅读
+
+- The Block，LetsBonk 的份额（2025-07-22）：[theblock.co](https://www.theblock.co/news/ecosystems/2025-07-22-letsbonks-market-share-of-solana-meme-token-launchpad-grows-to-64-363647)；pump.fun 夺回（2025-08-11）：[theblock.co/post/366395](https://www.theblock.co/post/366395/pump-fun-fends-off-letsbonk-in-battle-for-top-solana-memecoin-launchpad)
+- CoinGecko，“Memecoin Launchpad Wars”（2026-09-08）：[coingecko.com/learn/memecoin-launchpad-wars-pumpfun-stonkfun-ponsfamily](https://www.coingecko.com/learn/memecoin-launchpad-wars-pumpfun-stonkfun-ponsfamily)
+- The Block，PUMP 销毁与 50% 回购（2026-04-28）：[theblock.co/post/399288](https://www.theblock.co/news/ecosystems/2026-04-28-pump-fun-burns-370-million-pump-399288)；官方代币页：[pump.fun/pump-token](https://pump.fun/pump-token)
+- Raydium，LaunchLab 曲线类型：[docs.raydium.io/products/launchlab/bonding-curve](https://docs.raydium.io/products/launchlab/bonding-curve)；Meteora，DBC：[docs.meteora.ag](https://docs.meteora.ag/overview/products/dbc/what-is-dbc)；CoinGecko，Believe：[coingecko.com/learn/what-is-believe-token-launchpad](https://www.coingecko.com/learn/what-is-believe-token-launchpad)；RootData，Bags：[rootdata.com](https://www.rootdata.com/projects/detail/Bags?k=MTExOTI%3D)
+- crypto.news，Pons 与 pump.fun（2026-09-05）：[crypto.news](https://crypto.news/pons-vs-pumpfun-launchpad-war-robinhood-chain/)
+- SolanaFloor，BOOST 与 PUMP 首次解锁（2026-07）：[solanafloor.com](https://solanafloor.com/news/pump-fun-tackles-liquidity-criticism-with-boost-mode)；IQ.wiki，Flap：[iq.wiki/wiki/flap](https://iq.wiki/wiki/flap)
