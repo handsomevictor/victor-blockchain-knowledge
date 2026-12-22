@@ -1,0 +1,72 @@
+---
+title: 27.2　图鉴：61 个头部协议
+description: 可筛选、可排序、可搜索的协议图鉴：61 个头部协议、13 个类别，每个写明一句话介绍、主要的链、TVL、30 天费用与收入、代币用途、对应章节和官网域名。默认显示 2026-12-22 的 DeFiLlama 快照，点按钮可以在浏览器里换成实时数字，并看到和快照相比变了多少；另附未收录协议的实时榜单。
+sidebar:
+  label: 27.2　图鉴
+  order: 2
+---
+import Box from "~/components/Box.astro";
+import Reveal from "~/components/Reveal.astro";
+import Widget from "~/components/Widget.astro";
+import Atlas from "~/widgets/atlas/Atlas.svelte";
+import { snap } from "~/widgets/atlas/facts";
+
+先选一个类别，再看排名。点“代币”那一行，会展开代币用途、对应章节和官网。
+
+<Widget title="协议图鉴" desc="按类别、链筛选，按 TVL、费用、收入排序，也可以直接搜名字、代币或用途。每一类有自己的“主要指标”：DEX 看成交，永续看持仓量，稳定币看流通量。">
+  <Atlas client:load />
+</Widget>
+
+## 试试这样查
+
+1. **搜“kamino”**：Solana 的借贷。展开“代币”，看 KMNO 有没有回购。
+2. **类别选“DEX”，排序选“这一类的主要指标”**：第一名是谁？再改成按 TVL 排，Aero 掉到了哪里？（TVL 小、成交大，说明钱用得勤，见 [20.9 节](../../20-dex/09-landscape/)。）
+3. **链选“Hyperliquid”**：这条链上有交易所、质押凭证，还有在它上面开市场的团队。
+4. **搜“回购”**：哪些协议的说明里提到了回购？有的在执行，有的已经暂停。
+5. **点“实时刷新”**：看看和快照比，谁变化最大。一两天里变动超过一成的，多半是币价跳了，或者出了事。
+
+<Box kind="pitfall" title="官网链接也要自己核对">
+
+图鉴里的官网域名，本书都用至少两个来源对过（2026-12），但域名会换、会被劫持：2026-04-14，CoW Swap 的域名被人骗走约 26 小时，访问者被带到假网站，初步估计损失约 120 万美元；PancakeSwap 2026-11 改名并换了新域名。**不要从搜索广告、私信、群聊里点进协议网站。** 第一次去，从 DeFiLlama 或官方文档进，确认后存成书签。
+
+</Box>
+
+<Box kind="asof" date="2026-12" source={`DeFiLlama 公开接口，快照 ${snap.fetchedAt.replace("T", " ").replace("Z", " UTC")}；代币用途的来源逐条列在 27.5 节`}>
+
+- “代币用途”只写**现在已经能用的**；提案、草案、暂停的会注明。
+- 图鉴写“据报道”或“说法不一”的，是只找到一个来源，或来源互相矛盾。
+- 永续合约的成交量，DeFiLlama 只向付费用户开放，所以永续看持仓量。
+- RWA 的规模，DeFiLlama 的免费接口没有给出，所以这一类主要看费用，规模另查了 rwa.xyz，写在“口径”里。
+
+</Box>
+
+## 自测
+
+**1.** 在图鉴里把类别选成“全部”，按 TVL 排序，会出现一句提醒。它在提醒什么？
+
+<Reveal>
+
+不同类别做的生意不一样：质押靠“把钱放着”，交易所靠“反复买卖”。放在一起按 TVL 排，只说明谁锁的钱多，不说明谁更好、更忙（27.1 节）。
+
+</Reveal>
+
+**2.** 刷新后某个协议的 TVL 旁边写着“↓ 8.0%”。这一定表示有人在撤资吗？
+
+<Reveal>
+
+不一定。TVL 是“数量 × 价格”，币价跌 8%，一枚没少也会显示下降 8%。要分清，得看币的数量，或者对比同一条链上别的协议是不是也一起跌。
+
+</Reveal>
+
+<Box kind="summary">
+
+图鉴收录 61 个头部协议、13 类，默认是带日期的快照，点按钮才会联网换成实时数字；先选类别、再按这一类的主要指标排名；代币用途只写已经生效的，暂停和提案都会注明；未收录榜单里的名字没有经过核实；官网域名会变，第一次访问要交叉核对。
+
+</Box>
+
+## 来源与延伸阅读
+
+- DeFiLlama，公开接口文档：[api-docs.defillama.com](https://api-docs.defillama.com/)；协议总榜：[defillama.com](https://defillama.com/)
+- 各协议代币用途的来源：[27.5 节末尾](../05-token-uses/)
+- The Block，CoW Swap 域名被劫持（2026-04-14）：[theblock.co/post/397432](https://www.theblock.co/post/397432/cow-swap-pauses-protocol-amid-domain-hijacking)；损失与恢复：[domainnamewire.com](https://domainnamewire.com/2026/04/17/domain-hijack-led-to-crypto-heist/)
+- Pancake 改名公告（2026-11-18，新闻稿）：[chainwire.org](https://chainwire.org/2026/11/18/more-than-a-swap-pancakeswap-rebrands-as-pancake-ahead-of-mobile-app-launch/)

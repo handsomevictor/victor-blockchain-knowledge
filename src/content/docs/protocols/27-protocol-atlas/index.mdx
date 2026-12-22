@@ -5,8 +5,66 @@ sidebar:
   order: 0
 ---
 import BlockHeader from "~/components/BlockHeader.astro";
-import { Aside } from "@astrojs/starlight/components";
+import Flow from "~/components/diagram/Flow.astro";
+import Box from "~/components/Box.astro";
+import { snap } from "~/widgets/atlas/facts";
 
 <BlockHeader height={27} />
 
-<Aside type="note" title="写作中">本章正在编写，敬请期待。</Aside>
+你用过很多协议：在 Jupiter 上换币，在 Aave 上存钱，在 pump.fun 上看热闹。但要你说清楚“它是谁、靠什么赚钱、它的币有什么用”，多半答不上来。
+
+这一章是一本**可以查的通讯录**：61 个头部协议，13 个类别，每个用一句话说它做什么、代币干什么用、在本书哪一节细讲。数字来自 DeFiLlama 的一份快照（{snap.date}），你也可以在页面上点一下，换成此刻的实时数字。
+
+机制在第 14–26 章已经讲过，这里不重复。本章只介绍，**不构成任何投资建议**：收录不等于推荐，排名靠前不等于安全。
+
+## 本章地图
+
+<Flow
+  width={500} height={560}
+  caption="27.1 先讲怎么读数字，免得被排名骗；27.2 是图鉴本体，可以筛选、排序、搜索、实时刷新；27.3 和 27.4 把同一批协议按链、按类别各讲一遍；27.5 专门看代币用途和已经退场的协议；27.6 教你查图鉴里没有的协议。"
+  nodes={[
+    { id: "s1", x: 125, y: 0, w: 250, label: "27.1 怎么读", sub: "几把尺子，各骗人在哪" },
+    { id: "s2", x: 125, y: 120, w: 250, h: 64, label: "27.2 图鉴", sub: "61 个协议，可查可刷新", tone: "accent" },
+    { id: "s3", x: 0, y: 250, w: 230, label: "27.3 按链看", sub: "每条链的头部", tone: "def" },
+    { id: "s4", x: 270, y: 250, w: 230, label: "27.4 按类别看", sub: "每类解决什么", tone: "def" },
+    { id: "s5", x: 125, y: 375, w: 250, label: "27.5 代币有什么用", sub: "以及谁已经退场" },
+    { id: "s6", x: 125, y: 495, w: 250, label: "27.6 自己查一个新协议", sub: "六步清单", tone: "warn" },
+  ]}
+  edges={[
+    { from: "s1", to: "s2" },
+    { from: "s2", to: "s3" },
+    { from: "s2", to: "s4" },
+    { from: "s3", to: "s5" },
+    { from: "s4", to: "s5" },
+    { from: "s5", to: "s6" },
+  ]}
+/>
+
+## 本章各节
+
+1. [怎么读这份图鉴](01-how-to-read/)：TVL、成交量、费用、收入各量什么、各骗人在哪；为什么不同类别不能互比
+2. [图鉴：61 个头部协议](02-atlas/)：主页面（含组件 **协议图鉴**，可实时刷新）
+3. [按链看：每条链上谁最大](03-by-chain/)：以太坊、Solana、Base、BNB Chain、Hyperliquid、TRON 等（含组件 **一条链的构成**）
+4. [按类别看：每一类在解决什么](04-by-category/)：13 类各一段，看哪个指标
+5. [代币有什么用，谁已经退场](05-token-uses/)：投票、回购销毁、质押分钱、没有代币；2025–2026 的重大变故
+6. [自己查一个陌生协议](06-check-a-protocol/)：六步清单，只讲查证方法
+
+<Box kind="intuition" title="赶时间就这样用">
+
+听到一个名字不认识：直接去 [27.2 节](02-atlas/)搜。图鉴里没有：看 [27.6 节](06-check-a-protocol/)的清单。看到“某协议 TVL 第一”的新闻：先看 [27.1 节](01-how-to-read/)。
+
+</Box>
+
+<Box kind="asof" date="2026-12" source={`DeFiLlama 公开接口，快照时间 ${snap.fetchedAt.replace("T", " ").replace("Z", " UTC")}；代币用途逐个查官方文档、治理论坛和媒体，来源列在 27.5 节`}>
+
+快照里的数字和前面各章可能差一两天（各章多取自 2026-12-21），差别来自日期，不是口径不同。口径不同的地方，会在协议的“口径”一栏写明。
+
+</Box>
+
+## 前置知识
+
+- [18.6 节](../18-chains-and-protocols/06-revenue/)：费用、收入、持有者收入。**这一节最重要。**
+- [18.7 节](../18-chains-and-protocols/07-protocol-map/)：协议分类和重复计算。
+- [19.5 节](../19-tokens-tokenomics/05-value-accrual/)：代币的价值从哪来。
+
+往后：自己动手做一个 dApp 在[第 28 章](../28-build-a-dapp/)；本章提到的被盗与关停，逐案复盘在[第 29 章](../29-security-lessons/)；下一代设计在[第 30 章](../30-frontiers/)。

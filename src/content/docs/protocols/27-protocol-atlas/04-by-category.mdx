@@ -1,0 +1,165 @@
+---
+title: 27.4　按类别看：每一类在解决什么
+description: 13 类协议各用一段话说清：它解决什么问题、头部是谁、该看哪个指标、去哪一章细看。交易类（DEX、聚合器、永续、预测市场、发射台）看成交、持仓和费用；存钱类（借贷、质押、再质押、收益金库、稳定币、RWA）看 TVL 或流通量；底层类（跨链、预言机）常常自己不锁钱，却被所有人依赖。每类附一张取自快照的小表。
+sidebar:
+  label: 27.4　按类别看
+  order: 4
+---
+import Box from "~/components/Box.astro";
+import Reveal from "~/components/Reveal.astro";
+import Flow from "~/components/diagram/Flow.astro";
+import CatTable from "~/widgets/atlas/CatTable.astro";
+import { usd, snap } from "~/widgets/atlas/facts";
+
+## 先看关系：三层
+
+13 类不是平铺的，它们有上下之分。下面的一层出事，上面的都会晃：
+
+<Flow
+  width={500} height={420}
+  caption="13 类协议的三层关系。最下面是底层服务：预言机给价格，跨链桥运资产，稳定币当共同的钱，质押凭证当共同的抵押品。中间是存钱和借钱的地方。最上面是反复买卖的地方。箭头表示“被谁用到”。"
+  nodes={[
+    { id: "t", x: 0, y: 0, w: 500, h: 84, label: "交易：反复买卖", sub: "DEX、聚合器、永续、预测市场、发射台", tone: "accent" },
+    { id: "m", x: 0, y: 165, w: 500, h: 84, label: "存钱：放着生息、借出去", sub: "借贷、再质押、收益与金库、RWA", tone: "def" },
+    { id: "a", x: 0, y: 330, w: 240, h: 84, label: "共同的钱和抵押品", sub: "稳定币、流动性质押" },
+    { id: "b", x: 260, y: 330, w: 240, h: 84, label: "底层服务", sub: "预言机、跨链" },
+  ]}
+  edges={[
+    { from: "a", to: "m", label: "存进去" },
+    { from: "b", to: "m", label: "报价、运输" },
+    { from: "m", to: "t", label: "流动性、杠杆" },
+  ]}
+/>
+
+下面每段都是同一个格式：解决什么、谁在前面、看哪个数。表里的数字取自 {snap.date} 的快照，单位美元。
+
+## 交易类
+
+### DEX：没有柜台也能换币
+
+谁都可以把两种币放进池子，别人来换就付手续费。各链常有一个主导者，因为池子越深、换得越划算，人就越多。看**成交量**，再看手续费留给了谁。细讲：[第 20 章](../../20-dex/)。
+
+<CatTable cat="dex" />
+
+### 聚合器：替你货比三家
+
+同一对币散在几十个池子里，聚合器替你拆单找最好的总价。它自己几乎不锁钱，所以 TVL 没有意义，看**经它路由的成交量**。注意：这些成交最后也落在 DEX 里，和 DEX 的成交量不能相加。细讲：[20.7 节](../../20-dex/07-aggregators-solana/)。
+
+<CatTable cat="agg" />
+
+### 永续：不用到期的杠杆合约
+
+用一点保证金押涨跌，靠资金费贴住现货价。看**持仓量**，因为成交量容易刷。Hyperliquid 一家独大，但 trade[XYZ] 的仓位也跑在它的引擎上。细讲：[第 21 章](../../21-perpetuals/)。
+
+<CatTable cat="perp" />
+
+### 预测市场：给事件的结果定价
+
+“会不会发生”的合约，到期值 1 美元或 0。成交最大的 Kalshi 是链下的持牌交易所，Polymarket 才是链上的。看**成交额**，并且问清是按钱算还是按份数算，两者能差六倍。细讲：[第 25 章](../../25-prediction-markets/)。
+
+<CatTable cat="predict" />
+
+### 发射台：一键发币
+
+按曲线定价，卖满搬去 DEX。没有存款可锁，看**费用**。份额几周就能翻转，别拿某一个月的数字乘 12。细讲：[第 26 章](../../26-meme-launchpads/)。
+
+<CatTable cat="launch" />
+
+## 存钱类
+
+### 借贷：超额抵押借钱
+
+押 100 借 70，跌破线就被清算。看 **TVL**（不含已借出的部分），也看借出额和坏账。细讲：[第 22 章](../../22-lending/)。
+
+<CatTable cat="lending" />
+
+### 流动性质押：质押了还能用
+
+质押的币会被锁住，这类协议给你一张可以转让的凭证。看 **TVL**，也看它占全网质押的比例：一家占太多，对链本身是风险。细讲：[24.4 节](../../24-staking-restaking/04-lido-eth-lst/)、[24.5 节](../../24-staking-restaking/05-solana-other-lst/)。
+
+<CatTable cat="lst" />
+
+### 再质押：同一份押金担保几件事
+
+从 2024 年的大热到现在明显退潮：EigenCloud 30 天费用只有 {usd("eigencloud", "fees")}，相对它的 TVL 几乎可以忽略。看 **TVL**，更要看服务方真的付了多少钱。细讲：[24.6 节](../../24-staking-restaking/06-restaking/)、[24.7 节](../../24-staking-restaking/07-lrt-points/)。
+
+<CatTable cat="restake" />
+
+### 稳定币：链上的“现金”
+
+让一枚币稳定地值 1 美元。看**流通量**，但更该看它背后押着什么、谁能赎回。Tether 和 Circle 的收入等于储备的利息，是全行业最赚钱的两家。细讲：[第 23 章](../../23-stablecoins/)。
+
+<CatTable cat="stable" />
+
+### 收益与金库：替你安排钱
+
+有的把收益拆开卖（Pendle），有的替你抢奖励（Convex），有的替你选市场（Yearn、Steakhouse）。它们的钱大多实际存在别的协议里，所以 **TVL 和那些协议重复**。细讲：[22.5 节](../../22-lending/05-pools-vs-markets/)、[19.6 节](../../19-tokens-tokenomics/06-ve-model/)、[23.7 节](../../23-stablecoins/07-yield/)。
+
+<CatTable cat="yield" />
+
+Pendle 值得多说一句：一份 100 元、一年后到期的生息资产，可以拆成“一年后拿回 100 元本金”和“这一年的利息”。前者现在卖 95 元，买它的人等于锁定约 5.3% 的利率（$5 \div 95$）；后者卖 5 元，买它的人赌实际利息会超过 5 元。
+
+### 现实资产（RWA）：把美债、基金搬上链
+
+代币背后是链外的资产，所以要信任发行方和托管人。DeFiLlama 的免费接口没有给出 Securitize、Ondo 的规模，表里主要看**费用**。费用几乎等于资产产生的利息，收入才是平台抽走的那点管理费。细讲：[23.7 节](../../23-stablecoins/07-yield/)。
+
+<CatTable cat="rwa" />
+
+## 底层类
+
+### 跨链：把资产和消息送过去
+
+看 **TVL** 能知道“一旦出事会丢多少”，但看不出用得多不多：Across 只锁了 {usd("across", "tvl")}，因为垫款的人用的是自己的钱。判断一座桥，先问谁在签字证明消息是真的。细讲：[第 17 章](../../../chains/17-bridges-oracles/)。
+
+<CatTable cat="bridge" />
+
+### 预言机：把链外价格搬上链
+
+借贷要靠它才知道该不该清算。它自己不锁用户的钱，表里只能看费用；行业常用的指标是“它保护着多少钱”。报错一次，上层的借贷就可能出坏账（[17.6 节](../../../chains/17-bridges-oracles/06-oracle-manipulation/)）。细讲：[17.5 节](../../../chains/17-bridges-oracles/05-oracles/)。
+
+<CatTable cat="oracle" />
+
+<Box kind="asof" date="2026-12" source={`DeFiLlama 公开接口，${snap.date} 快照；各协议现状的来源见 27.5 节末尾`}>
+
+同一个协议常常横跨几类：Jupiter 有借贷和永续，Hyperliquid 有现货和预测市场。本书按它**最主要的身份**放进一类。Maple 在 DeFiLlama 属于“借贷”，本书因为它主要借给机构，放在 RWA。
+
+</Box>
+
+## 自测
+
+**1.** 某人说“DEX 30 天成交 1,850 亿，聚合器 400 亿，所以链上现货成交一共 2,250 亿”。错在哪？
+
+<Reveal>
+
+聚合器自己没有池子，它把单子送进 DEX 或做市商成交。这 400 亿里的大部分已经算在 DEX 的 1,850 亿里了，相加就重复。
+
+</Reveal>
+
+**2.** 为什么说预言机出错，受伤的往往是借贷协议？
+
+<Reveal>
+
+借贷协议按预言机的价格判断抵押品值多少、该不该清算。价格报高了，有人能用不值钱的东西借走真钱；报低了，正常的仓位会被误清算。预言机自己不存用户的钱，亏损落在使用它的协议上。
+
+</Reveal>
+
+**3.** 一份一年后值 100 元的本金凭证，现在卖 96 元。买入并持有到期，相当于锁定了多少年利率？
+
+<Reveal>
+
+$(100 - 96) \div 96 \approx 4.17\%$。前提是到期时底层资产真的能兑付。
+
+</Reveal>
+
+<Box kind="summary">
+
+13 类协议分三层：交易类（DEX、聚合器、预测市场看成交，永续看持仓量，发射台看费用）、存钱类（借贷、质押、再质押、金库看 TVL，稳定币看流通量，RWA 看费用和规模）、底层类（跨链看出事会丢多少，预言机看保护着多少）；下层出事上层跟着晃；聚合器和 DEX 的成交、金库和借贷的 TVL 都会重复，不能相加。
+
+</Box>
+
+## 来源与延伸阅读
+
+- DeFiLlama，按类别排名：[defillama.com/categories](https://defillama.com/categories)；费用与收入：[defillama.com/fees](https://defillama.com/fees)
+- Pendle 文档，本金与收益的拆分：[docs.pendle.finance](https://docs.pendle.finance/)
+- rwa.xyz，代币化资产规模：[app.rwa.xyz](https://app.rwa.xyz/)
+- 本书的分类说明：[18.7 节](../../18-chains-and-protocols/07-protocol-map/)

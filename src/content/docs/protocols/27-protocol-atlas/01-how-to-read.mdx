@@ -1,0 +1,130 @@
+---
+title: 27.1　怎么读这份图鉴
+description: “谁最大”没有唯一答案，换一把尺子，第一名就换人。TVL 量锁了多少钱，成交量量多忙，持仓量量押着多少仓位，流通量量发了多少，费用量用户付了多少，收入量协议留下多少。每把尺子都能骗人：同一笔钱在四个协议里各算一次，TVL 就变成四倍；成交量可以自己和自己刷；费用高不等于代币持有人赚钱。不同类别不能放在一起比。
+sidebar:
+  label: 27.1　怎么读
+  order: 1
+---
+import Box from "~/components/Box.astro";
+import Reveal from "~/components/Reveal.astro";
+import Flow from "~/components/diagram/Flow.astro";
+import { topBy, usd, fmtUsd, snap } from "~/widgets/atlas/facts";
+
+## “谁最大”没有唯一答案
+
+问“北京和上海哪个更大”，你得先说比什么：面积、人口，还是经济。协议也一样。下面是图鉴里 61 个协议，用四把不同的尺子量出来的前三名：
+
+<table>
+  <thead><tr><th>尺子</th><th>前三名</th></tr></thead>
+  <tbody>
+    {[["TVL", "tvl"], ["30 天成交", "vol"], ["30 天费用", "fees"], ["流向代币持有者", "holders"]].map(([label, key]) => (
+      <tr><td>{label}</td><td>{topBy(key, 3).map(({ p, v }) => `${p.name}（${fmtUsd(v)}）`).join(" → ")}</td></tr>
+    ))}
+  </tbody>
+</table>
+
+金额单位为美元，{snap.date} 快照。**没有一个协议在四行里都出现。** 所以看到“某某是最大的协议”，先问：按什么算的？
+
+## 六把尺子
+
+| 尺子 | 量的是什么 | 适合看哪类 | 它怎样骗人 |
+|---|---|---|---|
+| TVL | 合约里锁着多少钱 | 借贷、质押、桥 | 同一笔钱算几遍；跟着币价涨跌 |
+| 成交量 | 一段时间里买卖了多少 | DEX、聚合器、预测市场 | 可以自己和自己刷；聚合器和 DEX 会各算一次 |
+| 持仓量 | 此刻没平掉的仓位有多大 | 永续 | 比成交量难刷，但只是一瞬间 |
+| 流通量 | 市面上有多少枚 | 稳定币 | 不说明储备好不好 |
+| 费用 | 用户一共付了多少钱 | 所有类 | 大头常常归存钱的人，不归协议 |
+| 收入 | 协议自己留下多少 | 所有类 | 不等于代币持有人能分到 |
+
+费用、收入、持有者收入的准确定义在 [18.6 节](../../18-chains-and-protocols/06-revenue/)。这里只看一个例子：Morpho 30 天费用 {usd("morpho", "fees")}，收入是 {usd("morpho", "revenue")}，因为利息全部给了存款人，协议一分没抽。Tether 30 天费用 {usd("tether", "fees")}，收入也是 {usd("tether", "revenue")}，因为储备的利息全归公司。
+
+## TVL 最会骗人：一笔钱变成四笔
+
+假设你有 100 万美元的 ETH。按现在常见的玩法，它可以这样走一圈：
+
+<Flow
+  width={500} height={500}
+  caption="100 万美元的 ETH 依次经过四个协议。每个协议的 TVL 都如实写了 100 万，加起来是 400 万，但真正的钱从头到尾只有 100 万。每一步，你手里拿到的都只是一张新的“凭证”。"
+  nodes={[
+    { id: "a", x: 125, y: 0, w: 250, label: "你有 100 万美元的 ETH", tone: "accent" },
+    { id: "b", x: 125, y: 105, w: 250, label: "存进 Lido，拿到 stETH", sub: "Lido 的 TVL ＋100 万", tone: "def" },
+    { id: "c", x: 125, y: 210, w: 250, label: "存进 Kelp，拿到 rsETH", sub: "Kelp 的 TVL ＋100 万", tone: "def" },
+    { id: "d", x: 0, y: 325, w: 235, label: "Kelp 拿 stETH 去再质押", sub: "EigenCloud 的 TVL ＋100 万", tone: "def" },
+    { id: "e", x: 265, y: 325, w: 235, label: "你把 rsETH 押进 Aave", sub: "Aave 的 TVL ＋100 万", tone: "def" },
+    { id: "f", x: 75, y: 440, w: 350, label: "TVL 合计 400 万，真钱 100 万", tone: "warn" },
+  ]}
+  edges={[
+    { from: "a", to: "b" }, { from: "b", to: "c" }, { from: "c", to: "d" }, { from: "c", to: "e" }, { from: "d", to: "f" }, { from: "e", to: "f" },
+  ]}
+/>
+
+DeFiLlama 知道这件事，所以它的**全链总数**会去掉重复。但**单个协议的 TVL 不会**，图鉴里的也不会。结论很简单：协议的 TVL 可以看，**不能加**。
+
+还有一点：TVL 是用美元算的。ETH 跌一半，Lido 里一枚 ETH 都没少，TVL 也会少一半。
+
+## 为什么不同类别不能互比
+
+Lido 的 TVL 是 {usd("lido", "tvl")}，Hyperliquid 是 {usd("hyperliquid", "tvl")}。能说 Lido 更成功吗？不能：
+
+- 质押的生意就是“把币放着”，钱越多越好，所以 TVL 是它的命根子；
+- 永续交易所的生意是“反复买卖”，同一笔保证金一天能交易很多次。30 天里 Hyperliquid 收了 {usd("hyperliquid", "fees")}费用，Lido 是 {usd("lido", "fees")}。
+
+拿 TVL 比这两家，就像拿“停车位数量”比较仓库和餐馆。**先选类别，再选这一类的尺子，然后才排名。** 图鉴里每一类都标了“主要指标”，就是这个意思。
+
+<Box kind="pitfall" title="读 DeFiLlama 时最常踩的坑">
+
+- **借贷的 TVL 不含借出去的钱。** 存款总额大约等于 TVL 加借出额（[22.8 节](../../22-lending/08-landscape-risks/)）。
+- **一个团队分成好几条。** 例如 Aave v2、v3、v4 分开列，又归在同一个“父协议”下。看到两个数对不上，先看是一条还是全家。
+- **“月变化”是一天对一天。** change_1m 拿今天比 30 天前那一天，不是 30 天合计比上个 30 天（[20.9 节](../../20-dex/09-landscape/)）。
+- **“没有数据”不是 0。** 有些数字要付费才给（例如永续的成交量），有些没人统计。图鉴里写“无数据”。
+
+</Box>
+
+## 图鉴的数据从哪来
+
+<Box kind="asof" date="2026-12" source={`DeFiLlama 公开接口（免费、不需要密钥），${snap.fetchedAt.replace("T", " ").replace("Z", " UTC")} 读取。实时页面：defillama.com`}>
+
+- **TVL**：默认字段，同一协议的各版本相加；只统计其中一部分的，会写在“口径”里。
+- **30 天费用、收入、成交量**：最近 30 天的合计。成交量对聚合器来说是“经它路由的成交”。
+- **持仓量**：最近一天的数，不做 30 天相加，因为它是存量。
+- **怎么挑的协议**：每类取 DeFiLlama 排名靠前的几个，再保证主要的链都有代表。少数规模已不大但前面章节讲过、有代表性的也保留（例如 dYdX、Liquity）。也有规模更大却没收的，例如 Metric、Sentora、KyberSwap、SSV；点图鉴里的“实时刷新”后，TVL 大的会出现在未收录榜单里。
+
+</Box>
+
+## 自测
+
+**1.** 你把 10 万美元 USDC 存进一个由 Steakhouse 管理的 Morpho 金库。Morpho 和 Steakhouse 的 TVL 各增加多少？能说“两家一共多了 20 万”吗？
+
+<Reveal>
+
+两边各显示增加约 10 万（在这笔钱被借走之前）。但钱只有一份：Steakhouse 是决定放哪儿的人，钱实际放在 Morpho 的合约里。加起来就重复了。
+
+</Reveal>
+
+**2.** 某 DEX 的 30 天费用是 1,000 万美元，收入是 0。它是不是快倒闭了？
+
+<Reveal>
+
+不一定。费用是交易者付的钱，可能全部给了提供资金的人（LP），协议选择一分不抽，早年的 Uniswap 就是这样。这说明代币持有人现在分不到钱，不说明没人用。
+
+</Reveal>
+
+**3.** ETH 从 3,000 美元跌到 1,500 美元，Lido 的 TVL 从 280 亿变成 140 亿。有多少人把钱取走了？
+
+<Reveal>
+
+从这两个数看，没有净流出：价格跌一半，TVL 正好跌一半，ETH 的数量没变。要判断钱有没有走，得看 ETH 的枚数，不看美元。
+
+</Reveal>
+
+<Box kind="summary">
+
+“谁最大”要先说按什么算：TVL 量锁了多少钱（同一笔钱会被几个协议各算一次，也跟着币价涨跌），成交量量多忙（可以刷），持仓量量押着的仓位，流通量量稳定币的规模，费用是用户付的，收入是协议留下的；不同类别做的是不同的生意，只能在同一类里、用这一类的主要指标来比；单个协议的 TVL 可以看，不能相加；“无数据”不等于 0。
+
+</Box>
+
+## 来源与延伸阅读
+
+- DeFiLlama，费用与收入各口径的定义：[docs.llama.fi/list-your-project/other-dashboards](https://docs.llama.fi/list-your-project/other-dashboards)
+- DeFiLlama，公开接口文档：[api-docs.defillama.com](https://api-docs.defillama.com/)
+- DeFiLlama，TVL 总榜（右上角可以切换是否计入重复部分）：[defillama.com](https://defillama.com/)

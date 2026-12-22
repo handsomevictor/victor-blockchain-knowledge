@@ -1,0 +1,12 @@
+---
+// 61 个协议的来源清单，按类别分组。
+import { CATS, ATLAS } from "./facts";
+import { SOURCES } from "../../data/atlas-sources";
+---
+{CATS.map((c) => (
+  <details class="kb-reveal"><summary>{c.label}</summary>
+    <ul>{ATLAS.filter((p) => p.cat === c.id).map((p) => (
+      <li>{p.name}：{SOURCES[p.id].map(([label, url], i) => <>{i > 0 && "、"}<a href={url}>{label}</a></>)}</li>
+    ))}</ul>
+  </details>
+))}

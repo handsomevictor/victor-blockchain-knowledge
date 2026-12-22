@@ -1,0 +1,3292 @@
+{
+ "fetchedAt": "2026-12-22T14:34Z",
+ "date": "2026-12-22",
+ "source": "DeFiLlama 公开接口：/protocols、/overview/fees（费用、收入、持有者收入）、/overview/dexs、/overview/aggregators、/overview/open-interest、/v2/chains；stablecoins.llama.fi 的 /stablecoins、/stablecoinchains",
+ "notes": {
+  "单位": "美元；null 表示接口没有给出可用数字，不等于 0",
+  "tvl": "默认 TVL 字段：借贷不含已借出的部分；同一协议的各版本相加，可能含重复计算",
+  "fees / revenue / holders": "最近 30 天合计（total30d）：用户付的费用 / 协议留下的收入 / 流向代币持有者的部分",
+  "vol": "最近 30 天成交合计（total30d）；聚合器取路由成交。永续合约的成交量接口不免费开放，所以没有",
+  "oi": "持仓量，取最近一天（total24h）",
+  "supply": "稳定币流通量（美元）",
+  "mixes.defi": "/v2/chains 的全链 TVL，DeFiLlama 已去掉重复计算、流动性质押和桥",
+  "mixes.sum": "该链上所有协议（不含中心化交易所）的 TVL 直接相加，有重复计算"
+ },
+ "rows": {
+  "aave": {
+   "slug": "aave",
+   "tvl": 13366687386,
+   "fees": 83914845,
+   "revenue": 20118292,
+   "holders": 0,
+   "vol": null,
+   "oi": null,
+   "supply": null,
+   "chains": [
+    {
+     "chain": "Ethereum",
+     "tvl": 11310031907
+    },
+    {
+     "chain": "Base",
+     "tvl": 396633733
+    },
+    {
+     "chain": "Arbitrum",
+     "tvl": 352196255
+    },
+    {
+     "chain": "Plasma",
+     "tvl": 281040859
+    }
+   ]
+  },
+  "morpho": {
+   "slug": "morpho",
+   "tvl": 8618888487,
+   "fees": 38202359,
+   "revenue": 0,
+   "holders": 0,
+   "vol": null,
+   "oi": null,
+   "supply": null,
+   "chains": [
+    {
+     "chain": "Ethereum",
+     "tvl": 3778502782
+    },
+    {
+     "chain": "Base",
+     "tvl": 2764210686
+    },
+    {
+     "chain": "Robinhood Chain",
+     "tvl": 658000065
+    },
+    {
+     "chain": "Stable",
+     "tvl": 382741206
+    }
+   ]
+  },
+  "spark": {
+   "slug": "spark",
+   "tvl": 2755117391,
+   "fees": 6242856,
+   "revenue": 576650,
+   "holders": 168194,
+   "vol": null,
+   "oi": null,
+   "supply": null,
+   "chains": [
+    {
+     "chain": "Ethereum",
+     "tvl": 2754998491
+    },
+    {
+     "chain": "xDai",
+     "tvl": 118901
+    }
+   ]
+  },
+  "justlend": {
+   "slug": "justlend",
+   "tvl": 2551347142,
+   "fees": 1369363,
+   "revenue": 218033,
+   "holders": 0,
+   "vol": null,
+   "oi": null,
+   "supply": null,
+   "chains": [
+    {
+     "chain": "Tron",
+     "tvl": 2551347142
+    }
+   ]
+  },
+  "kamino": {
+   "slug": "kamino-finance",
+   "tvl": 908036398,
+   "fees": 3313787,
+   "revenue": 479872,
+   "holders": 0,
+   "vol": null,
+   "oi": null,
+   "supply": null,
+   "chains": [
+    {
+     "chain": "Solana",
+     "tvl": 908036398
+    }
+   ]
+  },
+  "compound": {
+   "slug": "compound-finance",
+   "tvl": 994615974,
+   "fees": 1354878,
+   "revenue": 100817,
+   "holders": 0,
+   "vol": null,
+   "oi": null,
+   "supply": null,
+   "chains": [
+    {
+     "chain": "Ethereum",
+     "tvl": 933651087
+    },
+    {
+     "chain": "Arbitrum",
+     "tvl": 42059245
+    },
+    {
+     "chain": "Base",
+     "tvl": 12043541
+    },
+    {
+     "chain": "Optimism",
+     "tvl": 4049173
+    }
+   ]
+  },
+  "venus": {
+   "slug": "venus-finance",
+   "tvl": 731667444,
+   "fees": 1504566,
+   "revenue": 902886,
+   "holders": 192403,
+   "vol": null,
+   "oi": null,
+   "supply": null,
+   "chains": [
+    {
+     "chain": "Binance",
+     "tvl": 728851839
+    },
+    {
+     "chain": "Ethereum",
+     "tvl": 1573417
+    },
+    {
+     "chain": "Arbitrum",
+     "tvl": 1013389
+    },
+    {
+     "chain": "zkSync Era",
+     "tvl": 175947
+    }
+   ]
+  },
+  "uniswap": {
+   "slug": "uniswap",
+   "tvl": 2580836817,
+   "fees": 50688268,
+   "revenue": 6282886,
+   "holders": 6282886,
+   "vol": 52813377790,
+   "oi": null,
+   "supply": null,
+   "chains": [
+    {
+     "chain": "Ethereum",
+     "tvl": 1668175860
+    },
+    {
+     "chain": "Base",
+     "tvl": 369908653
+    },
+    {
+     "chain": "Robinhood Chain",
+     "tvl": 147590698
+    },
+    {
+     "chain": "Arbitrum",
+     "tvl": 96778357
+    }
+   ]
+  },
+  "aero": {
+   "slug": "aero-protocol",
+   "tvl": 256721569,
+   "fees": 10350472,
+   "revenue": 7959134,
+   "holders": 7819993,
+   "vol": 25025439141,
+   "oi": null,
+   "supply": null,
+   "chains": [
+    {
+     "chain": "Base",
+     "tvl": 225984099
+    },
+    {
+     "chain": "Ethereum",
+     "tvl": 12054872
+    },
+    {
+     "chain": "Optimism",
+     "tvl": 7144001
+    },
+    {
+     "chain": "Robinhood Chain",
+     "tvl": 3510437
+    }
+   ]
+  },
+  "pancakeswap": {
+   "slug": "pancakeswap",
+   "tvl": 1541289908,
+   "fees": 11418306,
+   "revenue": 3730535,
+   "holders": 2478646,
+   "vol": 19144429841,
+   "oi": null,
+   "supply": null,
+   "chains": [
+    {
+     "chain": "Binance",
+     "tvl": 1481424223
+    },
+    {
+     "chain": "Ethereum",
+     "tvl": 26185271
+    },
+    {
+     "chain": "Base",
+     "tvl": 14474808
+    },
+    {
+     "chain": "Robinhood Chain",
+     "tvl": 6291260
+    }
+   ]
+  },
+  "curve": {
+   "slug": "curve-finance",
+   "tvl": 996587363,
+   "fees": 5778851,
+   "revenue": 1558538,
+   "holders": 1481993,
+   "vol": 3988815648,
+   "oi": null,
+   "supply": null,
+   "chains": [
+    {
+     "chain": "Ethereum",
+     "tvl": 959125484
+    },
+    {
+     "chain": "Fraxtal",
+     "tvl": 6843776
+    },
+    {
+     "chain": "Etherlink",
+     "tvl": 6793609
+    },
+    {
+     "chain": "Arbitrum",
+     "tvl": 4647919
+    }
+   ]
+  },
+  "orca": {
+   "slug": "orca",
+   "tvl": 183555830,
+   "fees": 4474409,
+   "revenue": 581671,
+   "holders": 53692,
+   "vol": 6030025519,
+   "oi": null,
+   "supply": null,
+   "chains": [
+    {
+     "chain": "Solana",
+     "tvl": 183549323
+    },
+    {
+     "chain": "Eclipse",
+     "tvl": 6507
+    }
+   ]
+  },
+  "raydium": {
+   "slug": "raydium",
+   "tvl": 648980127,
+   "fees": 7652513,
+   "revenue": 1190551,
+   "holders": 773998,
+   "vol": 4435330279,
+   "oi": null,
+   "supply": null,
+   "chains": [
+    {
+     "chain": "Solana",
+     "tvl": 648980127
+    }
+   ]
+  },
+  "meteora": {
+   "slug": "meteora",
+   "tvl": 185051566,
+   "fees": 11533870,
+   "revenue": 1404238,
+   "holders": 383628,
+   "vol": 4049145101,
+   "oi": null,
+   "supply": null,
+   "chains": [
+    {
+     "chain": "Solana",
+     "tvl": 185051566
+    }
+   ]
+  },
+  "ekubo": {
+   "slug": "ekubo",
+   "tvl": 19337386,
+   "fees": 507526,
+   "revenue": 42823,
+   "holders": 42143,
+   "vol": 1078694340,
+   "oi": null,
+   "supply": null,
+   "chains": [
+    {
+     "chain": "Starknet",
+     "tvl": 15634150
+    },
+    {
+     "chain": "Ethereum",
+     "tvl": 3587183
+    },
+    {
+     "chain": "Arbitrum",
+     "tvl": 60569
+    },
+    {
+     "chain": "Robinhood Chain",
+     "tvl": 40026
+    }
+   ]
+  },
+  "jupiter": {
+   "slug": "jupiter",
+   "tvl": 1758892190,
+   "fees": 18575152,
+   "revenue": 6454056,
+   "holders": 2188608,
+   "vol": 8444527532,
+   "oi": 43130784,
+   "supply": null,
+   "chains": [
+    {
+     "chain": "Solana",
+     "tvl": 1758892190
+    }
+   ]
+  },
+  "cowswap": {
+   "slug": "cowswap",
+   "tvl": null,
+   "fees": 3774674,
+   "revenue": 2552481,
+   "holders": 0,
+   "vol": 5246478133,
+   "oi": null,
+   "supply": null,
+   "chains": []
+  },
+  "zerox": {
+   "slug": "0x-protocol",
+   "tvl": null,
+   "fees": null,
+   "revenue": null,
+   "holders": null,
+   "vol": 4805204355,
+   "oi": null,
+   "supply": null,
+   "chains": []
+  },
+  "oneinch": {
+   "slug": "1inch",
+   "tvl": 1894055,
+   "fees": 43944,
+   "revenue": 8196,
+   "holders": 0,
+   "vol": 2459213890,
+   "oi": null,
+   "supply": null,
+   "chains": [
+    {
+     "chain": "Ethereum",
+     "tvl": 1735201
+    },
+    {
+     "chain": "Binance",
+     "tvl": 158854
+    }
+   ]
+  },
+  "hyperliquid": {
+   "slug": "hyperliquid",
+   "tvl": 5434868880,
+   "fees": 115089951,
+   "revenue": 87425953,
+   "holders": 87425953,
+   "vol": 5342990750,
+   "oi": 5207735590,
+   "supply": null,
+   "chains": [
+    {
+     "chain": "Hyperliquid L1",
+     "tvl": 5355820328
+    },
+    {
+     "chain": "Arbitrum",
+     "tvl": 79048552
+    }
+   ]
+  },
+  "tradexyz": {
+   "slug": "trade[xyz]",
+   "tvl": null,
+   "fees": 10614218,
+   "revenue": 3480524,
+   "holders": null,
+   "vol": null,
+   "oi": 2254373903,
+   "supply": null,
+   "chains": []
+  },
+  "aster": {
+   "slug": "astherus",
+   "tvl": 455222788,
+   "fees": 5392149,
+   "revenue": null,
+   "holders": 3436423,
+   "vol": 223889438,
+   "oi": 788786745,
+   "supply": null,
+   "chains": [
+    {
+     "chain": "Binance",
+     "tvl": 237576914
+    },
+    {
+     "chain": "Ethereum",
+     "tvl": 161332002
+    },
+    {
+     "chain": "Arbitrum",
+     "tvl": 31536307
+    },
+    {
+     "chain": "Solana",
+     "tvl": 24157820
+    }
+   ]
+  },
+  "variational": {
+   "slug": "variational",
+   "tvl": null,
+   "fees": null,
+   "revenue": null,
+   "holders": null,
+   "vol": null,
+   "oi": 554833887,
+   "supply": null,
+   "chains": []
+  },
+  "lighter": {
+   "slug": "lighter",
+   "tvl": 597315215,
+   "fees": 8577740,
+   "revenue": 4386916,
+   "holders": 5777515,
+   "vol": 129654340,
+   "oi": 456785130,
+   "supply": null,
+   "chains": [
+    {
+     "chain": "Ethereum",
+     "tvl": 513931273
+    },
+    {
+     "chain": "Robinhood Chain",
+     "tvl": 83381913
+    },
+    {
+     "chain": "Arbitrum",
+     "tvl": 2030
+    }
+   ]
+  },
+  "gmx": {
+   "slug": "gmx",
+   "tvl": 160791669,
+   "fees": 3099543,
+   "revenue": 2249159,
+   "holders": 1869635,
+   "vol": 80741646,
+   "oi": 119604331,
+   "supply": null,
+   "chains": [
+    {
+     "chain": "Arbitrum",
+     "tvl": 139348312
+    },
+    {
+     "chain": "Solana",
+     "tvl": 14921130
+    },
+    {
+     "chain": "Avalanche",
+     "tvl": 6446496
+    },
+    {
+     "chain": "MegaETH",
+     "tvl": 75731
+    }
+   ]
+  },
+  "dydx": {
+   "slug": "dydx",
+   "tvl": 59596036,
+   "fees": 201841,
+   "revenue": 156771,
+   "holders": 148521,
+   "vol": null,
+   "oi": 45144450,
+   "supply": null,
+   "chains": [
+    {
+     "chain": "dYdX",
+     "tvl": 54441537
+    },
+    {
+     "chain": "Ethereum",
+     "tvl": 5154499
+    }
+   ]
+  },
+  "lido": {
+   "slug": "lido",
+   "tvl": 14107740001,
+   "fees": 37359082,
+   "revenue": 2445305,
+   "holders": 0,
+   "vol": null,
+   "oi": null,
+   "supply": null,
+   "chains": [
+    {
+     "chain": "Ethereum",
+     "tvl": 14104792187
+    },
+    {
+     "chain": "Solana",
+     "tvl": 2947814
+    }
+   ]
+  },
+  "wbeth": {
+   "slug": "binance-staked-eth",
+   "tvl": 5703639593,
+   "fees": 12586447,
+   "revenue": 943987,
+   "holders": null,
+   "vol": null,
+   "oi": null,
+   "supply": null,
+   "chains": [
+    {
+     "chain": "Ethereum",
+     "tvl": 5391741796
+    },
+    {
+     "chain": "Binance",
+     "tvl": 311897797
+    }
+   ]
+  },
+  "etherfi": {
+   "slug": "ether-fi",
+   "tvl": 2884890912,
+   "fees": 8556360,
+   "revenue": 333864,
+   "holders": 0,
+   "vol": null,
+   "oi": null,
+   "supply": null,
+   "chains": [
+    {
+     "chain": "Ethereum",
+     "tvl": 2879761748
+    },
+    {
+     "chain": "Base",
+     "tvl": 4352262
+    },
+    {
+     "chain": "Arbitrum",
+     "tvl": 750422
+    },
+    {
+     "chain": "Berachain",
+     "tvl": 26480
+    }
+   ]
+  },
+  "rocketpool": {
+   "slug": "rocket-pool",
+   "tvl": 692011542,
+   "fees": 1324405,
+   "revenue": 18126,
+   "holders": 18126,
+   "vol": null,
+   "oi": null,
+   "supply": null,
+   "chains": [
+    {
+     "chain": "Ethereum",
+     "tvl": 692011542
+    }
+   ]
+  },
+  "sanctum": {
+   "slug": "sanctum",
+   "tvl": 879192705,
+   "fees": 5499320,
+   "revenue": 722291,
+   "holders": 0,
+   "vol": 27791172,
+   "oi": null,
+   "supply": null,
+   "chains": [
+    {
+     "chain": "Solana",
+     "tvl": 879192705
+    }
+   ]
+  },
+  "jito": {
+   "slug": "jito",
+   "tvl": 561339375,
+   "fees": 5591561,
+   "revenue": 298186,
+   "holders": 6862,
+   "vol": null,
+   "oi": null,
+   "supply": null,
+   "chains": [
+    {
+     "chain": "Solana",
+     "tvl": 561339375
+    }
+   ]
+  },
+  "kinetiq": {
+   "slug": "kinetiq",
+   "tvl": 602540910,
+   "fees": 1162969,
+   "revenue": 187250,
+   "holders": 109644,
+   "vol": 26446,
+   "oi": 89240,
+   "supply": null,
+   "chains": [
+    {
+     "chain": "Hyperliquid L1",
+     "tvl": 602540910
+    }
+   ]
+  },
+  "eigencloud": {
+   "slug": "eigencloud",
+   "tvl": 3074575687,
+   "fees": 55360,
+   "revenue": 0,
+   "holders": 0,
+   "vol": null,
+   "oi": null,
+   "supply": null,
+   "chains": [
+    {
+     "chain": "Ethereum",
+     "tvl": 3074575687
+    }
+   ]
+  },
+  "kelp": {
+   "slug": "kelp-dao",
+   "tvl": 410926957,
+   "fees": 1223424,
+   "revenue": 61173,
+   "holders": 0,
+   "vol": null,
+   "oi": null,
+   "supply": null,
+   "chains": [
+    {
+     "chain": "Ethereum",
+     "tvl": 410926957
+    }
+   ]
+  },
+  "symbiotic": {
+   "slug": "symbiotic",
+   "tvl": 181417864,
+   "fees": 89322,
+   "revenue": 0,
+   "holders": null,
+   "vol": null,
+   "oi": null,
+   "supply": null,
+   "chains": [
+    {
+     "chain": "Ethereum",
+     "tvl": 181417864
+    }
+   ]
+  },
+  "babylon": {
+   "slug": "babylon-protocol",
+   "tvl": 161714237,
+   "fees": null,
+   "revenue": null,
+   "holders": null,
+   "vol": null,
+   "oi": null,
+   "supply": null,
+   "chains": [
+    {
+     "chain": "Bitcoin",
+     "tvl": 161714237
+    }
+   ]
+  },
+  "tether": {
+   "slug": "tether",
+   "tvl": null,
+   "fees": 508073296,
+   "revenue": 508073296,
+   "holders": null,
+   "vol": null,
+   "oi": null,
+   "supply": 169958883951,
+   "chains": []
+  },
+  "circle": {
+   "slug": "circle",
+   "tvl": null,
+   "fees": 205178902,
+   "revenue": 205178902,
+   "holders": null,
+   "vol": null,
+   "oi": null,
+   "supply": 68962617642,
+   "chains": []
+  },
+  "sky": {
+   "slug": "maker",
+   "tvl": 4291961383,
+   "fees": 27232472,
+   "revenue": 15511527,
+   "holders": 10887048,
+   "vol": null,
+   "oi": null,
+   "supply": 8086138671,
+   "chains": [
+    {
+     "chain": "Ethereum",
+     "tvl": 4291961383
+    }
+   ]
+  },
+  "ethena": {
+   "slug": "ethena",
+   "tvl": 4969384080,
+   "fees": 19221361,
+   "revenue": 259311,
+   "holders": 0,
+   "vol": 5486592,
+   "oi": null,
+   "supply": 4968349004,
+   "chains": [
+    {
+     "chain": "Ethereum",
+     "tvl": 4969384080
+    }
+   ]
+  },
+  "liquity": {
+   "slug": "liquity",
+   "tvl": 142090288,
+   "fees": 339519,
+   "revenue": 99276,
+   "holders": 25570,
+   "vol": null,
+   "oi": null,
+   "supply": 42860512,
+   "chains": [
+    {
+     "chain": "Ethereum",
+     "tvl": 142090288
+    }
+   ]
+  },
+  "pendle": {
+   "slug": "pendle",
+   "tvl": 454290492,
+   "fees": 448394,
+   "revenue": 443978,
+   "holders": 276100,
+   "vol": 989520334,
+   "oi": 112229421,
+   "supply": null,
+   "chains": [
+    {
+     "chain": "Ethereum",
+     "tvl": 304315764
+    },
+    {
+     "chain": "X Layer",
+     "tvl": 55595794
+    },
+    {
+     "chain": "Monad",
+     "tvl": 42503173
+    },
+    {
+     "chain": "Arbitrum",
+     "tvl": 36561093
+    }
+   ]
+  },
+  "convex": {
+   "slug": "convex-finance",
+   "tvl": 308435176,
+   "fees": 875436,
+   "revenue": 350361,
+   "holders": 331197,
+   "vol": null,
+   "oi": null,
+   "supply": null,
+   "chains": [
+    {
+     "chain": "Ethereum",
+     "tvl": 302926683
+    },
+    {
+     "chain": "Fraxtal",
+     "tvl": 4714478
+    },
+    {
+     "chain": "Arbitrum",
+     "tvl": 678646
+    },
+    {
+     "chain": "Polygon",
+     "tvl": 115369
+    }
+   ]
+  },
+  "yearn": {
+   "slug": "yearn",
+   "tvl": 162971868,
+   "fees": 957627,
+   "revenue": 50605,
+   "holders": 41758,
+   "vol": null,
+   "oi": null,
+   "supply": null,
+   "chains": [
+    {
+     "chain": "Ethereum",
+     "tvl": 137338309
+    },
+    {
+     "chain": "Katana",
+     "tvl": 15325710
+    },
+    {
+     "chain": "Base",
+     "tvl": 8544092
+    },
+    {
+     "chain": "Optimism",
+     "tvl": 1276989
+    }
+   ]
+  },
+  "steakhouse": {
+   "slug": "steakhouse-financial",
+   "tvl": 2239268788,
+   "fees": 7535664,
+   "revenue": 524705,
+   "holders": 0,
+   "vol": null,
+   "oi": null,
+   "supply": null,
+   "chains": [
+    {
+     "chain": "Base",
+     "tvl": 913724399
+    },
+    {
+     "chain": "Ethereum",
+     "tvl": 606071105
+    },
+    {
+     "chain": "Robinhood Chain",
+     "tvl": 591829592
+    },
+    {
+     "chain": "Arbitrum",
+     "tvl": 59899050
+    }
+   ]
+  },
+  "polymarket": {
+   "slug": "polymarket",
+   "tvl": 291400316,
+   "fees": 31583032,
+   "revenue": 20426945,
+   "holders": null,
+   "vol": 2212345682,
+   "oi": 313842383,
+   "supply": null,
+   "chains": [
+    {
+     "chain": "Polygon",
+     "tvl": 291400316
+    }
+   ]
+  },
+  "kalshi": {
+   "slug": "kalshi",
+   "tvl": null,
+   "fees": null,
+   "revenue": null,
+   "holders": null,
+   "vol": 20460686112,
+   "oi": 1457527501,
+   "supply": null,
+   "chains": []
+  },
+  "predictfun": {
+   "slug": "predict-fun",
+   "tvl": 7670186,
+   "fees": 5750457,
+   "revenue": 2710788,
+   "holders": null,
+   "vol": 564995851,
+   "oi": null,
+   "supply": null,
+   "chains": [
+    {
+     "chain": "Binance",
+     "tvl": 7670186
+    }
+   ]
+  },
+  "pump": {
+   "slug": "pump",
+   "tvl": 202263351,
+   "fees": 75527059,
+   "revenue": 33321748,
+   "holders": 13801436,
+   "vol": 6401696390,
+   "oi": null,
+   "supply": null,
+   "chains": [
+    {
+     "chain": "Solana",
+     "tvl": 202263351
+    }
+   ]
+  },
+  "flap": {
+   "slug": "flap-sh",
+   "tvl": 2946521,
+   "fees": 15665863,
+   "revenue": 4183159,
+   "holders": null,
+   "vol": 278088317,
+   "oi": null,
+   "supply": null,
+   "chains": [
+    {
+     "chain": "Binance",
+     "tvl": 2878376
+    },
+    {
+     "chain": "Robinhood Chain",
+     "tvl": 46611
+    },
+    {
+     "chain": "X Layer",
+     "tvl": 14186
+    },
+    {
+     "chain": "Base",
+     "tvl": 6037
+    }
+   ]
+  },
+  "pons": {
+   "slug": "pons",
+   "tvl": null,
+   "fees": 3241474,
+   "revenue": 451857,
+   "holders": 294974,
+   "vol": 34062431,
+   "oi": null,
+   "supply": null,
+   "chains": []
+  },
+  "layerzero": {
+   "slug": "layerzero",
+   "tvl": 7005124411,
+   "fees": 343746,
+   "revenue": 133690,
+   "holders": 133690,
+   "vol": 2399,
+   "oi": 4164042,
+   "supply": null,
+   "chains": [
+    {
+     "chain": "Ethereum",
+     "tvl": 6651266982
+    },
+    {
+     "chain": "Arbitrum",
+     "tvl": 61817512
+    },
+    {
+     "chain": "ApeChain",
+     "tvl": 49812488
+    },
+    {
+     "chain": "Base",
+     "tvl": 43850822
+    }
+   ]
+  },
+  "wormhole": {
+   "slug": "portal",
+   "tvl": 827815186,
+   "fees": 10677,
+   "revenue": 0,
+   "holders": null,
+   "vol": null,
+   "oi": null,
+   "supply": null,
+   "chains": [
+    {
+     "chain": "Ethereum",
+     "tvl": 759549031
+    },
+    {
+     "chain": "Solana",
+     "tvl": 32673834
+    },
+    {
+     "chain": "Binance",
+     "tvl": 24285119
+    },
+    {
+     "chain": "Polygon",
+     "tvl": 4422831
+    }
+   ]
+  },
+  "across": {
+   "slug": "across",
+   "tvl": 7150263,
+   "fees": 331535,
+   "revenue": 0,
+   "holders": 0,
+   "vol": null,
+   "oi": null,
+   "supply": null,
+   "chains": [
+    {
+     "chain": "Ethereum",
+     "tvl": 7150263
+    }
+   ]
+  },
+  "lifi": {
+   "slug": "li.fi-bridge-aggregator",
+   "tvl": null,
+   "fees": 1795218,
+   "revenue": 432263,
+   "holders": null,
+   "vol": 796542914,
+   "oi": null,
+   "supply": null,
+   "chains": []
+  },
+  "securitize": {
+   "slug": "securitize",
+   "tvl": null,
+   "fees": 10064052,
+   "revenue": 2566738,
+   "holders": 0,
+   "vol": null,
+   "oi": null,
+   "supply": null,
+   "chains": []
+  },
+  "ondo": {
+   "slug": "ondo-finance",
+   "tvl": null,
+   "fees": 9152942,
+   "revenue": 58072,
+   "holders": 0,
+   "vol": 475322438,
+   "oi": 125944003,
+   "supply": null,
+   "chains": []
+  },
+  "maple": {
+   "slug": "maple-finance",
+   "tvl": 1745210860,
+   "fees": 8469422,
+   "revenue": 1276539,
+   "holders": 127654,
+   "vol": null,
+   "oi": null,
+   "supply": null,
+   "chains": [
+    {
+     "chain": "Ethereum",
+     "tvl": 1078555489
+    },
+    {
+     "chain": "Bitcoin",
+     "tvl": 476281130
+    },
+    {
+     "chain": "Ripple",
+     "tvl": 190374241
+    }
+   ]
+  },
+  "chainlink": {
+   "slug": "chainlink",
+   "tvl": null,
+   "fees": 4614194,
+   "revenue": 4545588,
+   "holders": 4545588,
+   "vol": null,
+   "oi": null,
+   "supply": null,
+   "chains": []
+  },
+  "pyth": {
+   "slug": "pyth",
+   "tvl": null,
+   "fees": 1225523,
+   "revenue": 734999,
+   "holders": 734765,
+   "vol": null,
+   "oi": null,
+   "supply": null,
+   "chains": []
+  }
+ },
+ "mixes": {
+  "ethereum": {
+   "defi": 31815191877,
+   "stables": 129377190826,
+   "sum": 108417083384,
+   "cats": [
+    {
+     "cat": "Liquid Staking",
+     "tvl": 24889163985
+    },
+    {
+     "cat": "Lending",
+     "tvl": 20805297675
+    },
+    {
+     "cat": "Bridge",
+     "tvl": 12849089272
+    },
+    {
+     "cat": "Staking Pool",
+     "tvl": 8928734666
+    },
+    {
+     "cat": "Canonical Bridge",
+     "tvl": 8872272997
+    },
+    {
+     "cat": "Basis Trading",
+     "tvl": 6647633693
+    },
+    {
+     "cat": "CDP",
+     "tvl": 4587314660
+    },
+    {
+     "cat": "Onchain Capital Allocator",
+     "tvl": 4366278060
+    },
+    {
+     "cat": "Risk Curators",
+     "tvl": 3391014358
+    },
+    {
+     "cat": "Restaking",
+     "tvl": 3077364856
+    },
+    {
+     "cat": "Dexs",
+     "tvl": 2843439391
+    },
+    {
+     "cat": "Yield",
+     "tvl": 2114964771
+    },
+    {
+     "cat": "RWA",
+     "tvl": 1147078250
+    },
+    {
+     "cat": "Liquid Restaking",
+     "tvl": 520066759
+    },
+    {
+     "cat": "Yield Aggregator",
+     "tvl": 516077975
+    },
+    {
+     "cat": "Privacy",
+     "tvl": 499744138
+    },
+    {
+     "cat": "CDP Manager",
+     "tvl": 406841625
+    },
+    {
+     "cat": "Stablecoin Issuer",
+     "tvl": 295043815
+    },
+    {
+     "cat": "Chain",
+     "tvl": 185430262
+    },
+    {
+     "cat": "Collateral Markets",
+     "tvl": 181417864
+    },
+    {
+     "cat": "Stablecoin Wrapper",
+     "tvl": 172611937
+    },
+    {
+     "cat": "Options",
+     "tvl": 157257875
+    },
+    {
+     "cat": "Cross Chain Bridge",
+     "tvl": 149507470
+    },
+    {
+     "cat": "Leveraged Farming",
+     "tvl": 120071209
+    },
+    {
+     "cat": "Uncollateralized Lending",
+     "tvl": 113849379
+    },
+    {
+     "cat": "Token Locker",
+     "tvl": 81957306
+    },
+    {
+     "cat": "Insurance",
+     "tvl": 78423347
+    },
+    {
+     "cat": "Indexes",
+     "tvl": 60128417
+    },
+    {
+     "cat": "Farm",
+     "tvl": 57337847
+    },
+    {
+     "cat": "Restaked BTC",
+     "tvl": 39465261
+    },
+    {
+     "cat": "Derivatives",
+     "tvl": 36922792
+    },
+    {
+     "cat": "DOR",
+     "tvl": 32925714
+    },
+    {
+     "cat": "Synthetics",
+     "tvl": 28731178
+    },
+    {
+     "cat": "Dual-Token Stablecoin",
+     "tvl": 27729910
+    },
+    {
+     "cat": "Liquidity Manager",
+     "tvl": 25003532
+    },
+    {
+     "cat": "Algo-Stables",
+     "tvl": 19221379
+    },
+    {
+     "cat": "Launchpad",
+     "tvl": 18454707
+    },
+    {
+     "cat": "Options Vault",
+     "tvl": 14499669
+    },
+    {
+     "cat": "NFT Marketplace",
+     "tvl": 10113256
+    },
+    {
+     "cat": "Collateral Management",
+     "tvl": 9840426
+    },
+    {
+     "cat": "AI Agents",
+     "tvl": 5772597
+    },
+    {
+     "cat": "Payments",
+     "tvl": 4753751
+    },
+    {
+     "cat": "Decentralized BTC",
+     "tvl": 4602580
+    },
+    {
+     "cat": "Yield Lottery",
+     "tvl": 4428955
+    },
+    {
+     "cat": "Reserve Currency",
+     "tvl": 4340131
+    },
+    {
+     "cat": "NFT Lending",
+     "tvl": 3792982
+    },
+    {
+     "cat": "Prediction Market",
+     "tvl": 2752233
+    },
+    {
+     "cat": "DEX Aggregator",
+     "tvl": 1835008
+    },
+    {
+     "cat": "Luck Games",
+     "tvl": 1682559
+    },
+    {
+     "cat": "NFT Automated Strategies",
+     "tvl": 1538967
+    },
+    {
+     "cat": "CeDeFi",
+     "tvl": 1410833
+    },
+    {
+     "cat": "Liquidations",
+     "tvl": 641049
+    },
+    {
+     "cat": "SoFi",
+     "tvl": 355273
+    },
+    {
+     "cat": "OTC Marketplace",
+     "tvl": 283804
+    },
+    {
+     "cat": "Interest Rate Derivatives",
+     "tvl": 163770
+    },
+    {
+     "cat": "Anchor BTC",
+     "tvl": 93442
+    },
+    {
+     "cat": "DCA Tools",
+     "tvl": 65097
+    },
+    {
+     "cat": "Treasury Manager",
+     "tvl": 63337
+    },
+    {
+     "cat": "Services",
+     "tvl": 60654
+    },
+    {
+     "cat": "Partially Algorithmic Stablecoin",
+     "tvl": 53650
+    },
+    {
+     "cat": "Bug Bounty",
+     "tvl": 31778
+    },
+    {
+     "cat": "Charity Fundraising",
+     "tvl": 20319
+    },
+    {
+     "cat": "Gaming",
+     "tvl": 10163
+    }
+   ],
+   "tops": [
+    {
+     "name": "Lido",
+     "cat": "Liquid Staking",
+     "tvl": 14104792187,
+     "id": "lido"
+    },
+    {
+     "name": "Aave",
+     "cat": "Lending",
+     "tvl": 11310031907,
+     "id": "aave"
+    },
+    {
+     "name": "SSV Network",
+     "cat": "Staking Pool",
+     "tvl": 7864971334
+    },
+    {
+     "name": "LayerZero",
+     "cat": "Bridge",
+     "tvl": 6651266982,
+     "id": "layerzero"
+    },
+    {
+     "name": "币安质押 ETH",
+     "cat": "Liquid Staking",
+     "tvl": 5391741796,
+     "id": "wbeth"
+    },
+    {
+     "name": "Ethena",
+     "cat": "Basis Trading",
+     "tvl": 5276204693,
+     "id": "ethena"
+    },
+    {
+     "name": "Spark",
+     "cat": "Lending",
+     "tvl": 4942111568,
+     "id": "spark"
+    },
+    {
+     "name": "Sky",
+     "cat": "CDP",
+     "tvl": 4425997537,
+     "id": "sky"
+    }
+   ]
+  },
+  "solana": {
+   "defi": 3962457868,
+   "stables": 12412912707,
+   "sum": 9084459014,
+   "cats": [
+    {
+     "cat": "Liquid Staking",
+     "tvl": 3127227953
+    },
+    {
+     "cat": "Lending",
+     "tvl": 1884913911
+    },
+    {
+     "cat": "Dexs",
+     "tvl": 1423425736
+    },
+    {
+     "cat": "Derivatives",
+     "tvl": 588463344
+    },
+    {
+     "cat": "Risk Curators",
+     "tvl": 480485169
+    },
+    {
+     "cat": "Bridge",
+     "tvl": 468834366
+    },
+    {
+     "cat": "RWA",
+     "tvl": 285625395
+    },
+    {
+     "cat": "Staking Pool",
+     "tvl": 214468587
+    },
+    {
+     "cat": "Basis Trading",
+     "tvl": 201514502
+    },
+    {
+     "cat": "Yield",
+     "tvl": 108760595
+    },
+    {
+     "cat": "Onchain Capital Allocator",
+     "tvl": 61854812
+    },
+    {
+     "cat": "Yield Aggregator",
+     "tvl": 55772067
+    },
+    {
+     "cat": "Liquidity Manager",
+     "tvl": 52129811
+    },
+    {
+     "cat": "Stablecoin Issuer",
+     "tvl": 49121299
+    },
+    {
+     "cat": "Restaking",
+     "tvl": 15722826
+    },
+    {
+     "cat": "Dual-Token Stablecoin",
+     "tvl": 13666939
+    },
+    {
+     "cat": "Liquid Restaking",
+     "tvl": 11725445
+    },
+    {
+     "cat": "Governance Incentives",
+     "tvl": 9076702
+    },
+    {
+     "cat": "Payments",
+     "tvl": 8360769
+    },
+    {
+     "cat": "Canonical Bridge",
+     "tvl": 7314177
+    },
+    {
+     "cat": "Indexes",
+     "tvl": 2262260
+    },
+    {
+     "cat": "Reserve Currency",
+     "tvl": 2218723
+    },
+    {
+     "cat": "Prediction Market",
+     "tvl": 2189069
+    },
+    {
+     "cat": "Launchpad",
+     "tvl": 1804949
+    },
+    {
+     "cat": "CDP",
+     "tvl": 1502268
+    },
+    {
+     "cat": "Privacy",
+     "tvl": 1371307
+    },
+    {
+     "cat": "Token Locker",
+     "tvl": 1142050
+    },
+    {
+     "cat": "Options Vault",
+     "tvl": 1130402
+    },
+    {
+     "cat": "Options",
+     "tvl": 759658
+    },
+    {
+     "cat": "Gamified Mining",
+     "tvl": 544149
+    },
+    {
+     "cat": "Partially Algorithmic Stablecoin",
+     "tvl": 297557
+    },
+    {
+     "cat": "NFT Marketplace",
+     "tvl": 212418
+    },
+    {
+     "cat": "OTC Marketplace",
+     "tvl": 198112
+    },
+    {
+     "cat": "Interface",
+     "tvl": 145383
+    },
+    {
+     "cat": "NFT Lending",
+     "tvl": 139393
+    },
+    {
+     "cat": "Yield Lottery",
+     "tvl": 28348
+    },
+    {
+     "cat": "AI Agents",
+     "tvl": 16030
+    },
+    {
+     "cat": "Farm",
+     "tvl": 15631
+    }
+   ],
+   "tops": [
+    {
+     "name": "Jupiter",
+     "cat": "Lending",
+     "tvl": 1758892190,
+     "id": "jupiter"
+    },
+    {
+     "name": "Kamino",
+     "cat": "Lending",
+     "tvl": 908036398,
+     "id": "kamino"
+    },
+    {
+     "name": "Sanctum",
+     "cat": "Liquid Staking",
+     "tvl": 879192705,
+     "id": "sanctum"
+    },
+    {
+     "name": "Raydium",
+     "cat": "Dexs",
+     "tvl": 648980127,
+     "id": "raydium"
+    },
+    {
+     "name": "Jito",
+     "cat": "Liquid Staking",
+     "tvl": 571660180,
+     "id": "jito"
+    },
+    {
+     "name": "Binance Staked SOL",
+     "cat": "Liquid Staking",
+     "tvl": 490182063
+    },
+    {
+     "name": "Sentora",
+     "cat": "Risk Curators",
+     "tvl": 356608134
+    },
+    {
+     "name": "Marinade",
+     "cat": "Staking Pool",
+     "tvl": 321781661
+    }
+   ]
+  },
+  "base": {
+   "defi": 3896432675,
+   "stables": 5039295053,
+   "sum": 6109581049,
+   "cats": [
+    {
+     "cat": "Lending",
+     "tvl": 3227335605
+    },
+    {
+     "cat": "Risk Curators",
+     "tvl": 1610668762
+    },
+    {
+     "cat": "Dexs",
+     "tvl": 614063927
+    },
+    {
+     "cat": "Onchain Capital Allocator",
+     "tvl": 238701187
+    },
+    {
+     "cat": "Bridge",
+     "tvl": 112656414
+    },
+    {
+     "cat": "Yield",
+     "tvl": 52561016
+    },
+    {
+     "cat": "Yield Aggregator",
+     "tvl": 51629880
+    },
+    {
+     "cat": "Basis Trading",
+     "tvl": 44253106
+    },
+    {
+     "cat": "Liquidity Manager",
+     "tvl": 27610462
+    },
+    {
+     "cat": "Launchpad",
+     "tvl": 21075945
+    },
+    {
+     "cat": "Derivatives",
+     "tvl": 19435837
+    },
+    {
+     "cat": "RWA",
+     "tvl": 17889948
+    },
+    {
+     "cat": "Leveraged Farming",
+     "tvl": 16149365
+    },
+    {
+     "cat": "Token Locker",
+     "tvl": 12331056
+    },
+    {
+     "cat": "Liquid Staking",
+     "tvl": 8990364
+    },
+    {
+     "cat": "Cross Chain Bridge",
+     "tvl": 8431812
+    },
+    {
+     "cat": "Indexes",
+     "tvl": 5809960
+    },
+    {
+     "cat": "AI Agents",
+     "tvl": 5444582
+    },
+    {
+     "cat": "Prediction Market",
+     "tvl": 3617474
+    },
+    {
+     "cat": "Synthetics",
+     "tvl": 2439630
+    },
+    {
+     "cat": "SoFi",
+     "tvl": 1841577
+    },
+    {
+     "cat": "Privacy",
+     "tvl": 1545703
+    },
+    {
+     "cat": "Payments",
+     "tvl": 1507427
+    },
+    {
+     "cat": "Canonical Bridge",
+     "tvl": 781834
+    },
+    {
+     "cat": "CDP",
+     "tvl": 647689
+    },
+    {
+     "cat": "ve-Incentive Automator",
+     "tvl": 572785
+    },
+    {
+     "cat": "Liquid Restaking",
+     "tvl": 381295
+    },
+    {
+     "cat": "Yield Lottery",
+     "tvl": 311432
+    },
+    {
+     "cat": "Options",
+     "tvl": 265247
+    },
+    {
+     "cat": "Treasury Manager",
+     "tvl": 245596
+    },
+    {
+     "cat": "Uncollateralized Lending",
+     "tvl": 142290
+    },
+    {
+     "cat": "Gaming",
+     "tvl": 63910
+    },
+    {
+     "cat": "Decentralized AI",
+     "tvl": 53403
+    },
+    {
+     "cat": "Farm",
+     "tvl": 40471
+    },
+    {
+     "cat": "OTC Marketplace",
+     "tvl": 30957
+    },
+    {
+     "cat": "CeDeFi",
+     "tvl": 25744
+    },
+    {
+     "cat": "Oracle",
+     "tvl": 11532
+    }
+   ],
+   "tops": [
+    {
+     "name": "Morpho",
+     "cat": "Lending",
+     "tvl": 2764210686,
+     "id": "morpho"
+    },
+    {
+     "name": "Steakhouse",
+     "cat": "Risk Curators",
+     "tvl": 913724399,
+     "id": "steakhouse"
+    },
+    {
+     "name": "Gauntlet",
+     "cat": "Risk Curators",
+     "tvl": 562917254
+    },
+    {
+     "name": "Aave",
+     "cat": "Lending",
+     "tvl": 396633733,
+     "id": "aave"
+    },
+    {
+     "name": "Uniswap",
+     "cat": "Dexs",
+     "tvl": 369908653,
+     "id": "uniswap"
+    },
+    {
+     "name": "Aero",
+     "cat": "Dexs",
+     "tvl": 225984099,
+     "id": "aero"
+    },
+    {
+     "name": "Grove Finance",
+     "cat": "Onchain Capital Allocator",
+     "tvl": 105932978
+    },
+    {
+     "name": "Aera",
+     "cat": "Onchain Capital Allocator",
+     "tvl": 60152109
+    }
+   ]
+  },
+  "tron": {
+   "defi": 3911295654,
+   "stables": 90304523319,
+   "sum": 8247573842,
+   "cats": [
+    {
+     "cat": "Liquid Staking",
+     "tvl": 2758664877
+    },
+    {
+     "cat": "Lending",
+     "tvl": 2551347142
+    },
+    {
+     "cat": "Bridge",
+     "tvl": 1566275494
+    },
+    {
+     "cat": "CDP",
+     "tvl": 863456421
+    },
+    {
+     "cat": "Dexs",
+     "tvl": 492753044
+    },
+    {
+     "cat": "Staking Pool",
+     "tvl": 8782344
+    },
+    {
+     "cat": "RWA",
+     "tvl": 2551825
+    },
+    {
+     "cat": "Launchpad",
+     "tvl": 1733528
+    },
+    {
+     "cat": "Cross Chain Bridge",
+     "tvl": 1263658
+    },
+    {
+     "cat": "Derivatives",
+     "tvl": 655572
+    },
+    {
+     "cat": "Payments",
+     "tvl": 73546
+    },
+    {
+     "cat": "Privacy",
+     "tvl": 12743
+    }
+   ],
+   "tops": [
+    {
+     "name": "JustLend",
+     "cat": "Liquid Staking",
+     "tvl": 5309997289,
+     "id": "justlend"
+    },
+    {
+     "name": "JustCryptos",
+     "cat": "Bridge",
+     "tvl": 1509822101
+    },
+    {
+     "name": "USDD",
+     "cat": "CDP",
+     "tvl": 863456421
+    },
+    {
+     "name": "SUN（SunSwap）",
+     "cat": "Dexs",
+     "tvl": 506485967
+    },
+    {
+     "name": "LayerZero",
+     "cat": "Bridge",
+     "tvl": 32880064,
+     "id": "layerzero"
+    },
+    {
+     "name": "NEAR Intents",
+     "cat": "Bridge",
+     "tvl": 9547114
+    },
+    {
+     "name": "CatFee Staking Vault",
+     "cat": "Staking Pool",
+     "tvl": 8766055
+    },
+    {
+     "name": "stUSDT",
+     "cat": "RWA",
+     "tvl": 2551825
+    }
+   ]
+  },
+  "bnb": {
+   "defi": 3487353927,
+   "stables": 12952819693,
+   "sum": 5640512311,
+   "cats": [
+    {
+     "cat": "Dexs",
+     "tvl": 1658041218
+    },
+    {
+     "cat": "Lending",
+     "tvl": 1484708732
+    },
+    {
+     "cat": "Liquid Staking",
+     "tvl": 736203478
+    },
+    {
+     "cat": "Basis Trading",
+     "tvl": 395296704
+    },
+    {
+     "cat": "Risk Curators",
+     "tvl": 378969242
+    },
+    {
+     "cat": "Bridge",
+     "tvl": 317553494
+    },
+    {
+     "cat": "Yield",
+     "tvl": 189478510
+    },
+    {
+     "cat": "Launchpad",
+     "tvl": 122551840
+    },
+    {
+     "cat": "RWA",
+     "tvl": 77017726
+    },
+    {
+     "cat": "Token Locker",
+     "tvl": 66826215
+    },
+    {
+     "cat": "Cross Chain Bridge",
+     "tvl": 43087403
+    },
+    {
+     "cat": "Privacy",
+     "tvl": 33068943
+    },
+    {
+     "cat": "Onchain Capital Allocator",
+     "tvl": 25876677
+    },
+    {
+     "cat": "CDP",
+     "tvl": 23290469
+    },
+    {
+     "cat": "Stablecoin Wrapper",
+     "tvl": 13968076
+    },
+    {
+     "cat": "Derivatives",
+     "tvl": 13317514
+    },
+    {
+     "cat": "Yield Aggregator",
+     "tvl": 11524772
+    },
+    {
+     "cat": "Leveraged Farming",
+     "tvl": 10424536
+    },
+    {
+     "cat": "Prediction Market",
+     "tvl": 10390276
+    },
+    {
+     "cat": "Canonical Bridge",
+     "tvl": 6691650
+    },
+    {
+     "cat": "Liquidity Manager",
+     "tvl": 6297728
+    },
+    {
+     "cat": "CeDeFi",
+     "tvl": 5488685
+    },
+    {
+     "cat": "Indexes",
+     "tvl": 4128825
+    },
+    {
+     "cat": "Payments",
+     "tvl": 2588626
+    },
+    {
+     "cat": "Restaking",
+     "tvl": 830799
+    },
+    {
+     "cat": "Farm",
+     "tvl": 708080
+    },
+    {
+     "cat": "Options",
+     "tvl": 572164
+    },
+    {
+     "cat": "Synthetics",
+     "tvl": 377135
+    },
+    {
+     "cat": "Ponzi",
+     "tvl": 251312
+    },
+    {
+     "cat": "DEX Aggregator",
+     "tvl": 231651
+    },
+    {
+     "cat": "Algo-Stables",
+     "tvl": 177767
+    },
+    {
+     "cat": "Luck Games",
+     "tvl": 157535
+    },
+    {
+     "cat": "AI Agents",
+     "tvl": 115692
+    },
+    {
+     "cat": "Insurance",
+     "tvl": 85847
+    },
+    {
+     "cat": "Liquid Restaking",
+     "tvl": 75826
+    },
+    {
+     "cat": "Services",
+     "tvl": 42514
+    },
+    {
+     "cat": "SoFi",
+     "tvl": 40223
+    },
+    {
+     "cat": "Gaming",
+     "tvl": 10489
+    },
+    {
+     "cat": "Anchor BTC",
+     "tvl": 10288
+    }
+   ],
+   "tops": [
+    {
+     "name": "PancakeSwap",
+     "cat": "Dexs",
+     "tvl": 1481424223,
+     "id": "pancakeswap"
+    },
+    {
+     "name": "Lista DAO",
+     "cat": "Lending",
+     "tvl": 1095433572
+    },
+    {
+     "name": "Venus",
+     "cat": "Lending",
+     "tvl": 728851839,
+     "id": "venus"
+    },
+    {
+     "name": "Aster",
+     "cat": "Bridge",
+     "tvl": 386613518,
+     "id": "aster"
+    },
+    {
+     "name": "Gauntlet",
+     "cat": "Risk Curators",
+     "tvl": 377334484
+    },
+    {
+     "name": "币安质押 ETH",
+     "cat": "Liquid Staking",
+     "tvl": 311897797,
+     "id": "wbeth"
+    },
+    {
+     "name": "Aave",
+     "cat": "Lending",
+     "tvl": 147135449,
+     "id": "aave"
+    },
+    {
+     "name": "Solv Protocol",
+     "cat": "Basis Trading",
+     "tvl": 143702139
+    }
+   ]
+  },
+  "hyperliquid": {
+   "defi": 2249362031,
+   "stables": 5629679619,
+   "sum": 8668830117,
+   "cats": [
+    {
+     "cat": "Bridge",
+     "tvl": 5394502342
+    },
+    {
+     "cat": "Lending",
+     "tvl": 1866287493
+    },
+    {
+     "cat": "Liquid Staking",
+     "tvl": 767012933
+    },
+    {
+     "cat": "Dexs",
+     "tvl": 185146586
+    },
+    {
+     "cat": "Derivatives",
+     "tvl": 155087662
+    },
+    {
+     "cat": "Onchain Capital Allocator",
+     "tvl": 82206333
+    },
+    {
+     "cat": "Canonical Bridge",
+     "tvl": 43836227
+    },
+    {
+     "cat": "Yield Aggregator",
+     "tvl": 42300344
+    },
+    {
+     "cat": "Options Vault",
+     "tvl": 33561434
+    },
+    {
+     "cat": "Basis Trading",
+     "tvl": 28519330
+    },
+    {
+     "cat": "Yield",
+     "tvl": 25399003
+    },
+    {
+     "cat": "Risk Curators",
+     "tvl": 15305146
+    },
+    {
+     "cat": "CDP",
+     "tvl": 13508908
+    },
+    {
+     "cat": "Restaking",
+     "tvl": 7230843
+    },
+    {
+     "cat": "Indexes",
+     "tvl": 6661423
+    },
+    {
+     "cat": "Collateral Management",
+     "tvl": 882901
+    },
+    {
+     "cat": "Options",
+     "tvl": 407698
+    },
+    {
+     "cat": "Cross Chain Bridge",
+     "tvl": 385274
+    },
+    {
+     "cat": "Interface",
+     "tvl": 305318
+    },
+    {
+     "cat": "Liquidity Manager",
+     "tvl": 69535
+    },
+    {
+     "cat": "NFT Automated Strategies",
+     "tvl": 61323
+    },
+    {
+     "cat": "Launchpad",
+     "tvl": 42631
+    },
+    {
+     "cat": "DEX Aggregator",
+     "tvl": 33790
+    },
+    {
+     "cat": "SoFi",
+     "tvl": 28043
+    },
+    {
+     "cat": "AI Agents",
+     "tvl": 12227
+    },
+    {
+     "cat": "Synthetics",
+     "tvl": 12209
+    },
+    {
+     "cat": "Yield Lottery",
+     "tvl": 10471
+    }
+   ],
+   "tops": [
+    {
+     "name": "Hyperliquid",
+     "cat": "Bridge",
+     "tvl": 7118027775,
+     "id": "hyperliquid"
+    },
+    {
+     "name": "Kinetiq",
+     "cat": "Liquid Staking",
+     "tvl": 671938737,
+     "id": "kinetiq"
+    },
+    {
+     "name": "HyperLend",
+     "cat": "Lending",
+     "tvl": 229070832
+    },
+    {
+     "name": "Valantis（stHYPE）",
+     "cat": "Liquid Staking",
+     "tvl": 154738815
+    },
+    {
+     "name": "Morpho",
+     "cat": "Lending",
+     "tvl": 117728753,
+     "id": "morpho"
+    },
+    {
+     "name": "Felix",
+     "cat": "Onchain Capital Allocator",
+     "tvl": 39500446
+    },
+    {
+     "name": "Rysk Finance",
+     "cat": "Options Vault",
+     "tvl": 34211376
+    },
+    {
+     "name": "Project X",
+     "cat": "Dexs",
+     "tvl": 31403179
+    }
+   ]
+  },
+  "arbitrum": {
+   "defi": 1070914563,
+   "stables": 3232705489,
+   "sum": 2149560798,
+   "cats": [
+    {
+     "cat": "Lending",
+     "tvl": 695550974
+    },
+    {
+     "cat": "Yield",
+     "tvl": 373846465
+    },
+    {
+     "cat": "Bridge",
+     "tvl": 282171010
+    },
+    {
+     "cat": "Derivatives",
+     "tvl": 226584465
+    },
+    {
+     "cat": "Dexs",
+     "tvl": 143636364
+    },
+    {
+     "cat": "Risk Curators",
+     "tvl": 133878930
+    },
+    {
+     "cat": "Canonical Bridge",
+     "tvl": 84182648
+    },
+    {
+     "cat": "RWA",
+     "tvl": 66373447
+    },
+    {
+     "cat": "Onchain Capital Allocator",
+     "tvl": 58981606
+    },
+    {
+     "cat": "Basis Trading",
+     "tvl": 21645933
+    },
+    {
+     "cat": "Yield Aggregator",
+     "tvl": 13389306
+    },
+    {
+     "cat": "CDP Manager",
+     "tvl": 11231728
+    },
+    {
+     "cat": "Cross Chain Bridge",
+     "tvl": 8102139
+    },
+    {
+     "cat": "Liquidity Manager",
+     "tvl": 5206823
+    },
+    {
+     "cat": "Interest Rate Derivatives",
+     "tvl": 4294405
+    },
+    {
+     "cat": "CeDeFi",
+     "tvl": 3471757
+    },
+    {
+     "cat": "Privacy",
+     "tvl": 3254886
+    },
+    {
+     "cat": "Indexes",
+     "tvl": 2408946
+    },
+    {
+     "cat": "Liquid Restaking",
+     "tvl": 2245937
+    },
+    {
+     "cat": "CDP",
+     "tvl": 1667891
+    },
+    {
+     "cat": "Leveraged Farming",
+     "tvl": 1334729
+    },
+    {
+     "cat": "Options",
+     "tvl": 885817
+    },
+    {
+     "cat": "Liquid Staking",
+     "tvl": 817887
+    },
+    {
+     "cat": "Payments",
+     "tvl": 672684
+    },
+    {
+     "cat": "Uncollateralized Lending",
+     "tvl": 585690
+    },
+    {
+     "cat": "AI Agents",
+     "tvl": 459331
+    },
+    {
+     "cat": "Restaking",
+     "tvl": 457636
+    },
+    {
+     "cat": "Farm",
+     "tvl": 418119
+    },
+    {
+     "cat": "Prediction Market",
+     "tvl": 324161
+    },
+    {
+     "cat": "Chain",
+     "tvl": 230165
+    },
+    {
+     "cat": "Synthetics",
+     "tvl": 225314
+    },
+    {
+     "cat": "NFT Marketplace",
+     "tvl": 211446
+    },
+    {
+     "cat": "Token Locker",
+     "tvl": 164002
+    },
+    {
+     "cat": "Bug Bounty",
+     "tvl": 131620
+    },
+    {
+     "cat": "Launchpad",
+     "tvl": 109896
+    },
+    {
+     "cat": "Algo-Stables",
+     "tvl": 96693
+    },
+    {
+     "cat": "SoFi",
+     "tvl": 69363
+    },
+    {
+     "cat": "DEX Aggregator",
+     "tvl": 61586
+    },
+    {
+     "cat": "Yield Lottery",
+     "tvl": 38787
+    },
+    {
+     "cat": "Staking Pool",
+     "tvl": 35636
+    },
+    {
+     "cat": "OTC Marketplace",
+     "tvl": 30186
+    },
+    {
+     "cat": "DCA Tools",
+     "tvl": 22008
+    },
+    {
+     "cat": "Liquidity Automation",
+     "tvl": 15188
+    },
+    {
+     "cat": "Liquidations",
+     "tvl": 11357
+    },
+    {
+     "cat": "Insurance",
+     "tvl": 11327
+    }
+   ],
+   "tops": [
+    {
+     "name": "Aave",
+     "cat": "Lending",
+     "tvl": 352196255,
+     "id": "aave"
+    },
+    {
+     "name": "Spark",
+     "cat": "Yield",
+     "tvl": 335886579,
+     "id": "spark"
+    },
+    {
+     "name": "Morpho",
+     "cat": "Lending",
+     "tvl": 152854292,
+     "id": "morpho"
+    },
+    {
+     "name": "Fluid",
+     "cat": "Lending",
+     "tvl": 147581714
+    },
+    {
+     "name": "GMX",
+     "cat": "Derivatives",
+     "tvl": 139348312,
+     "id": "gmx"
+    },
+    {
+     "name": "Uniswap",
+     "cat": "Dexs",
+     "tvl": 96778357,
+     "id": "uniswap"
+    },
+    {
+     "name": "Popdex",
+     "cat": "Canonical Bridge",
+     "tvl": 81956660
+    },
+    {
+     "name": "Hyperliquid",
+     "cat": "Bridge",
+     "tvl": 79048552,
+     "id": "hyperliquid"
+    }
+   ]
+  },
+  "robinhood": {
+   "defi": 973743881,
+   "stables": 913446951,
+   "sum": 1612383993,
+   "cats": [
+    {
+     "cat": "Lending",
+     "tvl": 663560719
+    },
+    {
+     "cat": "Risk Curators",
+     "tvl": 592467231
+    },
+    {
+     "cat": "Dexs",
+     "tvl": 178645535
+    },
+    {
+     "cat": "Derivatives",
+     "tvl": 132623553
+    },
+    {
+     "cat": "Onchain Capital Allocator",
+     "tvl": 17781609
+    },
+    {
+     "cat": "Liquidity Manager",
+     "tvl": 7774210
+    },
+    {
+     "cat": "Yield",
+     "tvl": 7558119
+    },
+    {
+     "cat": "Token Locker",
+     "tvl": 3368678
+    },
+    {
+     "cat": "Launchpad",
+     "tvl": 2629463
+    },
+    {
+     "cat": "Yield Aggregator",
+     "tvl": 2431447
+    },
+    {
+     "cat": "Prediction Market",
+     "tvl": 908097
+    },
+    {
+     "cat": "Indexes",
+     "tvl": 531752
+    },
+    {
+     "cat": "Bridge",
+     "tvl": 428633
+    },
+    {
+     "cat": "Liquidity Automation",
+     "tvl": 419823
+    },
+    {
+     "cat": "Cross Chain Bridge",
+     "tvl": 262708
+    },
+    {
+     "cat": "Gamified Mining",
+     "tvl": 249037
+    },
+    {
+     "cat": "CDP",
+     "tvl": 216488
+    },
+    {
+     "cat": "Options",
+     "tvl": 142129
+    },
+    {
+     "cat": "Reserve Currency",
+     "tvl": 137209
+    },
+    {
+     "cat": "Privacy",
+     "tvl": 61036
+    },
+    {
+     "cat": "Leveraged Farming",
+     "tvl": 39298
+    },
+    {
+     "cat": "AI Agents",
+     "tvl": 37138
+    },
+    {
+     "cat": "NFT Automated Strategies",
+     "tvl": 27694
+    },
+    {
+     "cat": "SoFi",
+     "tvl": 24907
+    },
+    {
+     "cat": "Interest Rate Derivatives",
+     "tvl": 24334
+    },
+    {
+     "cat": "Uncollateralized Lending",
+     "tvl": 20603
+    }
+   ],
+   "tops": [
+    {
+     "name": "Morpho",
+     "cat": "Lending",
+     "tvl": 658000065,
+     "id": "morpho"
+    },
+    {
+     "name": "Steakhouse",
+     "cat": "Risk Curators",
+     "tvl": 591829592,
+     "id": "steakhouse"
+    },
+    {
+     "name": "Uniswap",
+     "cat": "Dexs",
+     "tvl": 147590698,
+     "id": "uniswap"
+    },
+    {
+     "name": "Lighter",
+     "cat": "Derivatives",
+     "tvl": 83381913,
+     "id": "lighter"
+    },
+    {
+     "name": "Arcus",
+     "cat": "Derivatives",
+     "tvl": 47737491
+    },
+    {
+     "name": "Grove Finance",
+     "cat": "Onchain Capital Allocator",
+     "tvl": 15190929
+    },
+    {
+     "name": "Spark",
+     "cat": "Yield",
+     "tvl": 7196282,
+     "id": "spark"
+    },
+    {
+     "name": "PancakeSwap",
+     "cat": "Dexs",
+     "tvl": 6291260,
+     "id": "pancakeswap"
+    }
+   ]
+  },
+  "monad": {
+   "defi": 630171993,
+   "stables": 442801699,
+   "sum": 1217141125,
+   "cats": [
+    {
+     "cat": "Lending",
+     "tvl": 580400428
+    },
+    {
+     "cat": "Risk Curators",
+     "tvl": 236492773
+    },
+    {
+     "cat": "RWA",
+     "tvl": 110537147
+    },
+    {
+     "cat": "Onchain Capital Allocator",
+     "tvl": 109559512
+    },
+    {
+     "cat": "CDP",
+     "tvl": 69666276
+    },
+    {
+     "cat": "Yield",
+     "tvl": 51663185
+    },
+    {
+     "cat": "Dexs",
+     "tvl": 43310322
+    },
+    {
+     "cat": "Yield Aggregator",
+     "tvl": 4121003
+    },
+    {
+     "cat": "Liquid Staking",
+     "tvl": 3653136
+    },
+    {
+     "cat": "Uncollateralized Lending",
+     "tvl": 2899417
+    },
+    {
+     "cat": "Derivatives",
+     "tvl": 2423161
+    },
+    {
+     "cat": "Bridge",
+     "tvl": 896001
+    },
+    {
+     "cat": "Prediction Market",
+     "tvl": 589631
+    },
+    {
+     "cat": "Stablecoin Wrapper",
+     "tvl": 475202
+    },
+    {
+     "cat": "Leveraged Farming",
+     "tvl": 186790
+    },
+    {
+     "cat": "Launchpad",
+     "tvl": 126742
+    },
+    {
+     "cat": "Algo-Stables",
+     "tvl": 116388
+    },
+    {
+     "cat": "Cross Chain Bridge",
+     "tvl": 10300
+    }
+   ],
+   "tops": [
+    {
+     "name": "Aave",
+     "cat": "Lending",
+     "tvl": 224031299,
+     "id": "aave"
+    },
+    {
+     "name": "Euler",
+     "cat": "Lending",
+     "tvl": 124734066
+    },
+    {
+     "name": "Curvance",
+     "cat": "Lending",
+     "tvl": 124021651
+    },
+    {
+     "name": "Valos",
+     "cat": "RWA",
+     "tvl": 106853604
+    },
+    {
+     "name": "Morpho",
+     "cat": "Lending",
+     "tvl": 104709755,
+     "id": "morpho"
+    },
+    {
+     "name": "Hyperithm",
+     "cat": "Risk Curators",
+     "tvl": 90416882
+    },
+    {
+     "name": "Veda",
+     "cat": "Onchain Capital Allocator",
+     "tvl": 77784838
+    },
+    {
+     "name": "Reservoir",
+     "cat": "CDP",
+     "tvl": 69666276
+    }
+   ]
+  },
+  "polygon": {
+   "defi": 588277618,
+   "stables": 2701694727,
+   "sum": 648452972,
+   "cats": [
+    {
+     "cat": "Prediction Market",
+     "tvl": 291440943
+    },
+    {
+     "cat": "Lending",
+     "tvl": 123673477
+    },
+    {
+     "cat": "Dexs",
+     "tvl": 95561177
+    },
+    {
+     "cat": "Derivatives",
+     "tvl": 70803049
+    },
+    {
+     "cat": "Bridge",
+     "tvl": 29450741
+    },
+    {
+     "cat": "RWA",
+     "tvl": 9261449
+    },
+    {
+     "cat": "Yield",
+     "tvl": 7286286
+    },
+    {
+     "cat": "Onchain Capital Allocator",
+     "tvl": 5973789
+    },
+    {
+     "cat": "Yield Aggregator",
+     "tvl": 3376422
+    },
+    {
+     "cat": "Token Locker",
+     "tvl": 1725725
+    },
+    {
+     "cat": "Cross Chain Bridge",
+     "tvl": 1614812
+    },
+    {
+     "cat": "CDP",
+     "tvl": 1250732
+    },
+    {
+     "cat": "Indexes",
+     "tvl": 1226814
+    },
+    {
+     "cat": "Risk Curators",
+     "tvl": 1081454
+    },
+    {
+     "cat": "Payments",
+     "tvl": 1043236
+    },
+    {
+     "cat": "Basis Trading",
+     "tvl": 615308
+    },
+    {
+     "cat": "Privacy",
+     "tvl": 561037
+    },
+    {
+     "cat": "Liquidity Manager",
+     "tvl": 514912
+    },
+    {
+     "cat": "Yield Lottery",
+     "tvl": 510340
+    },
+    {
+     "cat": "Launchpad",
+     "tvl": 367807
+    },
+    {
+     "cat": "Canonical Bridge",
+     "tvl": 309874
+    },
+    {
+     "cat": "Options",
+     "tvl": 284134
+    },
+    {
+     "cat": "Farm",
+     "tvl": 181544
+    },
+    {
+     "cat": "Synthetics",
+     "tvl": 112712
+    },
+    {
+     "cat": "Insurance",
+     "tvl": 52001
+    },
+    {
+     "cat": "DEX Aggregator",
+     "tvl": 43372
+    },
+    {
+     "cat": "Luck Games",
+     "tvl": 41078
+    },
+    {
+     "cat": "DCA Tools",
+     "tvl": 26957
+    },
+    {
+     "cat": "Uncollateralized Lending",
+     "tvl": 17339
+    },
+    {
+     "cat": "Services",
+     "tvl": 11187
+    },
+    {
+     "cat": "AI Agents",
+     "tvl": 10248
+    }
+   ],
+   "tops": [
+    {
+     "name": "Polymarket",
+     "cat": "Prediction Market",
+     "tvl": 361427635,
+     "id": "polymarket"
+    },
+    {
+     "name": "Aave",
+     "cat": "Lending",
+     "tvl": 95539868,
+     "id": "aave"
+    },
+    {
+     "name": "Uniswap",
+     "cat": "Dexs",
+     "tvl": 43957859,
+     "id": "uniswap"
+    },
+    {
+     "name": "QuickSwap",
+     "cat": "Dexs",
+     "tvl": 31394947
+    },
+    {
+     "name": "RNT Lend",
+     "cat": "Lending",
+     "tvl": 20738661
+    },
+    {
+     "name": "Proxy",
+     "cat": "Bridge",
+     "tvl": 11849880
+    },
+    {
+     "name": "Binaryx",
+     "cat": "RWA",
+     "tvl": 9012207
+    },
+    {
+     "name": "LayerZero",
+     "cat": "Bridge",
+     "tvl": 7758415,
+     "id": "layerzero"
+    }
+   ]
+  },
+  "sui": {
+   "defi": 329796517,
+   "stables": 530310777,
+   "sum": 517041158,
+   "cats": [
+    {
+     "cat": "Lending",
+     "tvl": 259388545
+    },
+    {
+     "cat": "Liquid Staking",
+     "tvl": 67268187
+    },
+    {
+     "cat": "Anchor BTC",
+     "tvl": 57924344
+    },
+    {
+     "cat": "RWA",
+     "tvl": 40285190
+    },
+    {
+     "cat": "Dexs",
+     "tvl": 36687633
+    },
+    {
+     "cat": "CDP",
+     "tvl": 28986079
+    },
+    {
+     "cat": "Yield",
+     "tvl": 14222624
+    },
+    {
+     "cat": "Risk Curators",
+     "tvl": 4550254
+    },
+    {
+     "cat": "Derivatives",
+     "tvl": 3098088
+    },
+    {
+     "cat": "Bridge",
+     "tvl": 1362567
+    },
+    {
+     "cat": "Options Vault",
+     "tvl": 874207
+    },
+    {
+     "cat": "Yield Aggregator",
+     "tvl": 851570
+    },
+    {
+     "cat": "Leveraged Farming",
+     "tvl": 765549
+    },
+    {
+     "cat": "Farm",
+     "tvl": 546376
+    },
+    {
+     "cat": "Luck Games",
+     "tvl": 197962
+    },
+    {
+     "cat": "Liquidity Manager",
+     "tvl": 22559
+    }
+   ],
+   "tops": [
+    {
+     "name": "Suilend",
+     "cat": "Lending",
+     "tvl": 124740870
+    },
+    {
+     "name": "NAVI",
+     "cat": "Lending",
+     "tvl": 78621085
+    },
+    {
+     "name": "Avalon Labs",
+     "cat": "Anchor BTC",
+     "tvl": 57913516
+    },
+    {
+     "name": "Fluid",
+     "cat": "Lending",
+     "tvl": 55748920
+    },
+    {
+     "name": "Current",
+     "cat": "Lending",
+     "tvl": 43808822
+    },
+    {
+     "name": "Ember",
+     "cat": "RWA",
+     "tvl": 32103578
+    },
+    {
+     "name": "Bucket",
+     "cat": "CDP",
+     "tvl": 28727731
+    },
+    {
+     "name": "Haedal",
+     "cat": "Liquid Staking",
+     "tvl": 21425423
+    }
+   ]
+  },
+  "starknet": {
+   "defi": 32086840,
+   "stables": 32509602,
+   "sum": 82495629,
+   "cats": [
+    {
+     "cat": "Staking Pool",
+     "tvl": 25536841
+    },
+    {
+     "cat": "Dexs",
+     "tvl": 17558186
+    },
+    {
+     "cat": "Lending",
+     "tvl": 12644375
+    },
+    {
+     "cat": "Liquid Staking",
+     "tvl": 8198025
+    },
+    {
+     "cat": "RWA",
+     "tvl": 6223644
+    },
+    {
+     "cat": "Risk Curators",
+     "tvl": 5269550
+    },
+    {
+     "cat": "Yield",
+     "tvl": 4309226
+    },
+    {
+     "cat": "Privacy",
+     "tvl": 1581683
+    },
+    {
+     "cat": "Onchain Capital Allocator",
+     "tvl": 807808
+    },
+    {
+     "cat": "CDP",
+     "tvl": 278756
+    },
+    {
+     "cat": "Options",
+     "tvl": 70402
+    },
+    {
+     "cat": "Launchpad",
+     "tvl": 16722
+    }
+   ],
+   "tops": [
+    {
+     "name": "Starknet BTC Staking",
+     "cat": "Staking Pool",
+     "tvl": 25536841
+    },
+    {
+     "name": "Ekubo",
+     "cat": "Dexs",
+     "tvl": 15634150,
+     "id": "ekubo"
+    },
+    {
+     "name": "Vesu",
+     "cat": "Lending",
+     "tvl": 12371388
+    },
+    {
+     "name": "Endur",
+     "cat": "Liquid Staking",
+     "tvl": 8066695
+    },
+    {
+     "name": "Defa By InvoiceMate",
+     "cat": "RWA",
+     "tvl": 6223644
+    },
+    {
+     "name": "Re7 Labs",
+     "cat": "Risk Curators",
+     "tvl": 4649393
+    },
+    {
+     "name": "Troves",
+     "cat": "Yield",
+     "tvl": 3103703
+    },
+    {
+     "name": "STRK20",
+     "cat": "Privacy",
+     "tvl": 1581683
+    }
+   ]
+  }
+ }
+}

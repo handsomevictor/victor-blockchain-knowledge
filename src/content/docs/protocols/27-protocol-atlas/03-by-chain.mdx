@@ -1,0 +1,135 @@
+---
+title: 27.3　按链看：每条链上谁最大
+description: 同一批协议换个角度：以太坊是大额资金的仓库，Lido、Aave、Morpho、Sky 都在这里；Solana 以交易见长，Jupiter、Kamino、Raydium、pump.fun；Base 主要是 Morpho 和 Aero；BNB Chain 是 PancakeSwap、Lista、Venus；Hyperliquid 是一家交易所撑起的链；TRON 是 USDT 的通道加 JustLend；Arbitrum、Starknet、Polygon、Robinhood Chain 各有特色。附一条链的构成组件。
+sidebar:
+  label: 27.3　按链看
+  order: 3
+---
+import Box from "~/components/Box.astro";
+import Reveal from "~/components/Reveal.astro";
+import Flow from "~/components/diagram/Flow.astro";
+import Widget from "~/components/Widget.astro";
+import ChainMix from "~/widgets/atlas/ChainMix.svelte";
+import { usd, chainUsd, snap } from "~/widgets/atlas/facts";
+
+## 每条链像一座城市
+
+城市有自己的主业：有的靠金融，有的靠港口，有的靠一家大工厂。链也一样。先看一句话的印象：
+
+<Flow
+  width={500} height={460}
+  caption="八条链各自的“主业”。这是按协议构成归纳的印象，不是官方定位。每条链细看见下文和组件。"
+  nodes={[
+    { id: "e", x: 0, y: 0, w: 240, h: 70, label: "以太坊", sub: "大额资金的仓库：质押、借贷", tone: "accent" },
+    { id: "s", x: 260, y: 0, w: 240, h: 70, label: "Solana", sub: "交易快又便宜：兑换、meme", tone: "accent" },
+    { id: "b", x: 0, y: 100, w: 240, h: 70, label: "Base", sub: "Coinbase 的入口：借贷、Aero", tone: "def" },
+    { id: "n", x: 260, y: 100, w: 240, h: 70, label: "BNB Chain", sub: "币安的流量：Pancake 等", tone: "def" },
+    { id: "h", x: 0, y: 200, w: 240, h: 70, label: "Hyperliquid", sub: "一家交易所撑起一条链", tone: "def" },
+    { id: "t", x: 260, y: 200, w: 240, h: 70, label: "TRON", sub: "USDT 的转账通道", tone: "def" },
+    { id: "a", x: 0, y: 300, w: 240, h: 70, label: "Arbitrum", sub: "老牌 L2：借贷、GMX" },
+    { id: "k", x: 260, y: 300, w: 240, h: 70, label: "Starknet", sub: "小而特别：Ekubo" },
+    { id: "o", x: 0, y: 400, w: 500, h: 56, label: "Polygon、Robinhood Chain、Monad、Sui……", sub: "各有一两家撑场面", tone: "ghost" },
+  ]}
+  edges={[]}
+/>
+
+## 动手：一条链的构成
+
+<Widget title="一条链的构成" desc="选一条链，看它上面的钱按类别怎么分、头部协议是谁。开头那句话告诉你：把各协议的 TVL 直接相加，会比去掉重复后的数大多少。">
+  <ChainMix client:visible />
+</Widget>
+
+试试：
+
+1. 在以太坊和 Base 之间切换。以太坊的“直接相加”是去重后的三倍多：流动性质押、再质押、桥都集中在这里，同一笔 ETH 被数了好几遍。
+2. 切到 Hyperliquid：六成以上是“桥”，那其实是用户存进交易所的 USDC。
+3. 切到 Starknet：总数很小，Ekubo 排第二，第一是比特币质押。
+
+## 以太坊：大额资金的仓库
+
+去重后的 TVL 约 {chainUsd("ethereum", "defi")}美元，占全部链的一半以上，稳定币也最多（{chainUsd("ethereum", "stables")}）。最贵的钱、最怕出事的钱大多放在这里，因为它最老、验证者最多。
+
+头部几乎是一条流水线：**Lido** 质押 ETH → 凭证押进 **Aave**、**Morpho** 借钱 → **Sky**、**Ethena** 造稳定币 → 在 **Uniswap**、**Curve** 兑换。上下游互相依赖，这叫可组合性（[18.3 节](../../18-chains-and-protocols/03-composability/)），也意味着一家出事会牵连一串。
+
+## Solana：快、便宜，适合反复买卖
+
+去重后约 {chainUsd("solana", "defi")}。**Jupiter** 是总入口，大部分人在它那里换币；背后的池子是 **Orca**、**Raydium**、**Meteora**，以及做市商自己报价的池子（[20.7 节](../../20-dex/07-aggregators-solana/)）。借贷是 **Kamino** 和 Jupiter Lend 两家对打；质押凭证是 **Jito** 和 **Sanctum**；meme 币的源头是 **pump.fun**。
+
+Solana 的 TVL 只有以太坊的八分之一左右，但 pump.fun 一家 30 天就收了 {usd("pump", "fees")}费用，比 Uniswap 的 {usd("uniswap", "fees")}还多。又一次说明 TVL 和“忙不忙”是两回事。
+
+## Base 与 BNB Chain：背后各有一家交易所
+
+**Base** 由 Coinbase 推出，去重后约 {chainUsd("base", "defi")}。钱主要在 **Morpho**（Coinbase App 里的 USDC 出借就接在它上面），由 **Steakhouse** 等策展人管理；交易主要在 **Aero**。
+
+**BNB Chain** 约 {chainUsd("bnb", "defi")}，靠币安带来用户。**PancakeSwap** 是最大的 DEX；**Lista DAO**（质押 BNB、借贷）和 **Venus** 是主要借贷；永续有 **Aster**，发射台有 **Flap** 和 four.meme，预测市场有 **Predict.fun**。
+
+## Hyperliquid：一家交易所撑起一条链
+
+这条链（[第 15 章](../../../chains/15-hyperliquid/)）先有交易所，后有生态。用户存款约 {usd("hyperliquid", "tvl")}，永续持仓量 {usd("hyperliquid", "oi")}。上面长出来的协议，大多围着它转：**Kinetiq** 把质押的 HYPE 变成 kHYPE；**trade[XYZ]** 借它的引擎开美股、指数的永续，持仓量已有 {usd("tradexyz", "oi")}；HyperLend、Morpho 做借贷。
+
+DeFiLlama 给这条链的去重 TVL 只有 {chainUsd("hyperliquid", "defi")}，因为它把交易所的存款归在“桥”里，不计入。
+
+## TRON：USDT 的转账通道
+
+TRON 上的稳定币有 {chainUsd("tron", "stables")}美元，几乎全是 USDT，只比以太坊少（[23.8 节](../../23-stablecoins/08-landscape/)）。大多数人在这里只做一件事：转 USDT。DeFi 主要是同一个圈子的产品：**JustLend** 借贷和质押、USDD 稳定币、SunSwap 兑换。
+
+## Arbitrum、Starknet 和其他
+
+| 链 | TVL | 头部与特点 |
+|---|---|---|
+| Arbitrum | {chainUsd("arbitrum", "defi")} | 老牌 L2，GMX 的老家。Aave、Spark、Morpho、Uniswap 也在 |
+| Robinhood Chain | {chainUsd("robinhood", "defi")} | 券商 Robinhood 的 L2，2026-07 上线。Morpho、Uniswap、Lighter、Pons |
+| Monad | {chainUsd("monad", "defi")} | 高速 EVM 链，以借贷为主：Aave、Euler、Curvance |
+| Polygon | {chainUsd("polygon", "defi")} | Polymarket 一家占一半左右，其次 Aave、Uniswap |
+| Sui | {chainUsd("sui", "defi")} | Move 语言的链：Suilend、NAVI（图鉴没有收录） |
+| Starknet | {chainUsd("starknet", "defi")} | 用 ZK 证明的 L2；DEX 成交几乎全在 Ekubo，借贷有 Vesu |
+
+表里的 TVL 都是去重后的。
+
+**Robinhood Chain 的钱为什么这么多？** 主要是一个产品：Robinhood App 的“赚利息”功能，把用户的稳定币 USDG 直接存进一个由 Steakhouse 管理的 Morpho 金库。所以 DeFiLlama 上 Morpho 和 Steakhouse 在这条链上各约 6 亿美元，**基本是同一笔钱**。据一份研究报告，它宣传的约 7% 收益里，有约 3 个百分点是 Robinhood 自己出钱补贴的。补贴停了以后钱还在不在，才看得出真需求。
+
+<Box kind="asof" date="2026-12" source={`DeFiLlama 公开接口 /protocols、/v2/chains、stablecoins.llama.fi/stablecoinchains（${snap.date}）；Robinhood 帮助中心；Alea Research 与 O2O Capital（2026 年三季度数据，补贴比例为单一来源）`}>
+
+“去重后的 TVL”是 DeFiLlama 的全链总数：不含重复计算、流动性质押和跨链桥。比特币没有放进组件：它上面的“TVL”约九成是 WBTC、币安 BTC 这类包装币的储备，不是链上应用（[16.7 节](../../../chains/16-other-chains/07-bitcoin-ecosystem/)）。
+
+</Box>
+
+## 自测
+
+**1.** 以太坊上各协议的 TVL 直接相加，为什么会是去重后的三倍多？
+
+<Reveal>
+
+同一笔 ETH 在 Lido、再质押、借贷里各算一次；策展人的钱其实存在 Morpho 里，又算一次；L2 官方桥锁着的钱，在 L2 上还会再算一次。DeFiLlama 的全链总数把重复的部分、流动性质押和桥去掉，所以小得多。
+
+</Reveal>
+
+**2.** 有人说：“Robinhood Chain 上 Morpho 有 6 亿、Steakhouse 有 6 亿，一共 12 亿。”错在哪？
+
+<Reveal>
+
+Steakhouse 是策展人，它管的钱就存在 Morpho 的合约里。两个 6 亿基本是同一笔，不能相加。
+
+</Reveal>
+
+**3.** Hyperliquid 的用户存款约 54 亿美元，DeFiLlama 给这条链的 TVL 却只有约 22.5 亿。为什么？
+
+<Reveal>
+
+DeFiLlama 把用户存进交易所的 USDC 归在“桥”这一类，全链总数不计入桥。剩下的约 22.5 亿主要是链上的借贷等应用。
+
+</Reveal>
+
+<Box kind="summary">
+
+以太坊是大额资金的仓库，去重后占全部链一半以上，头部协议上下游相连；Solana 以交易见长，TVL 只有以太坊的约八分之一，但 pump.fun 的费用超过 Uniswap；Base 靠 Morpho 和 Aero，BNB Chain 靠 PancakeSwap、Lista、Venus；Hyperliquid 是一家交易所长出一条链；TRON 主要用来转 USDT；Starknet 小，但 Ekubo 几乎包办了 DEX；看一条链要用去重后的数，不要把各协议的 TVL 相加。
+
+</Box>
+
+## 来源与延伸阅读
+
+- DeFiLlama，各链 TVL：[defillama.com/chains](https://defillama.com/chains)
+- Robinhood，Earn 功能说明：[robinhood.com/us/en/support/articles/crypto-earn](https://robinhood.com/us/en/support/articles/crypto-earn/)
+- Alea Research，Morpho 金库存款（2026 年三季度）：[alearesearch.substack.com](https://alearesearch.substack.com/p/morpho-vault-deposits-grow-51)；O2O Capital，金库收益拆分（2026-10-29）：[o2ocapital.com](https://o2ocapital.com/research/steakhouse-usdg-vault-brief)
+- The Block，Coinbase 的 USDC 出借接入 Morpho、由 Steakhouse 策展（2025-09）：[theblock.co/post/371281](https://www.theblock.co/post/371281/coinbase-usdc-onchain-lending)
+- 本书对各链的介绍：[第 13 章](../../../chains/13-scaling-l2/)、[第 14 章](../../../chains/14-solana/)、[第 15 章](../../../chains/15-hyperliquid/)、[第 16 章](../../../chains/16-other-chains/)

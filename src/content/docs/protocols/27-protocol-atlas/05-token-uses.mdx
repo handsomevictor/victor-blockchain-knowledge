@@ -1,0 +1,142 @@
+---
+title: 27.5　代币有什么用，谁已经退场
+description: 把 61 个协议的代币按用途分组：治理投票最普遍，用收入回购销毁的有 HYPE、UNI、CAKE、PUMP 等，质押后分到收入的有 CRV、AERO、PENDLE 等，还有十多个头部协议没有代币，或没有查到代币。再看过去 30 天真正有多少钱流向代币持有者，以及 2025–2026 年改规则、暂停回购、退场的协议。来源逐个列在末尾，截至 2026-12。
+sidebar:
+  label: 27.5　代币用途与退场
+  order: 5
+---
+import Box from "~/components/Box.astro";
+import Reveal from "~/components/Reveal.astro";
+import Flow from "~/components/diagram/Flow.astro";
+import UseTable from "~/widgets/atlas/UseTable.astro";
+import SourceList from "~/widgets/atlas/SourceList.astro";
+import { topBy, fmtUsd, snap, withUse } from "~/widgets/atlas/facts";
+
+## 先问三个问题
+
+[19.5 节](../../19-tokens-tokenomics/05-value-accrual/)讲过代币价值的来源。拿到一个具体的币，可以用三个问题快速归类：
+
+<Flow
+  width={500} height={440}
+  caption="三个问题给代币归类。没有代币的协议，你只能当用户。有代币的，先看协议收入会不会流向它，再看流过来之后是销毁、留存还是发给质押的人。都没有的，就只剩投票权和使用需求。"
+  nodes={[
+    { id: "q1", x: 0, y: 0, w: 250, h: 64, label: "① 有代币吗？", tone: "accent" },
+    { id: "n1", x: 320, y: 0, w: 180, h: 64, label: "没有，或没查到", sub: "Tether、Polymarket", tone: "ghost" },
+    { id: "q2", x: 0, y: 130, w: 250, h: 64, label: "② 收入会流向代币吗？", tone: "accent" },
+    { id: "n2", x: 320, y: 130, w: 180, h: 64, label: "不会", sub: "只剩投票等用途", tone: "muted" },
+    { id: "q3", x: 0, y: 260, w: 250, h: 64, label: "③ 流过来之后呢？", tone: "accent" },
+    { id: "a", x: 0, y: 380, w: 150, h: 58, label: "买来销毁", sub: "HYPE、UNI", tone: "def" },
+    { id: "b", x: 175, y: 380, w: 150, h: 58, label: "发给质押者", sub: "CRV、PENDLE", tone: "def" },
+    { id: "c", x: 350, y: 380, w: 150, h: 58, label: "买来存着", sub: "JUP、LINK", tone: "def" },
+  ]}
+  edges={[
+    { from: "q1", to: "n1" }, { from: "q1", to: "q2", label: "有" },
+    { from: "q2", to: "n2" }, { from: "q2", to: "q3", label: "会" },
+    { from: "q3", to: "a" }, { from: "q3", to: "b" }, { from: "q3", to: "c" },
+  ]}
+/>
+
+## 一张表：谁属于哪种
+
+一个代币可以有好几种用途，所以会重复出现。这里只算**已经在运行**的：投票通过了但还没启动（Lido、Ethena 的回购）、已经暂停（Aave、dYdX 的回购）、上一阶段结束而新规则未公布（JustLend）、查不到是否在执行（ether.fi）的都不算；每个代币的细节在[图鉴](../02-atlas/)里点开看。
+
+<UseTable />
+
+三点观察：
+
+- **投票最普遍，也最不值钱。** 投票权能管多大的钱，才值多大的钱；很多协议的收入根本不由持币人决定怎么花。
+- **“回购”要问去向。** 销毁是永远消失；放进国库只是换个口袋；发给质押者，你得先质押才有份。
+- **头部协议里有 {withUse("none").length} 个没有代币，或没有查到代币。** 其中 Tether、Circle、Kalshi、Securitize 是普通公司，赚的钱归股东。市面上如果有人卖“它们的币”，先当成假的。
+
+## 真正流到持有人手里的钱
+
+说法再多，不如看钱。DeFiLlama 把流向代币持有者的钱（回购、销毁、分给质押者）单独记一栏。图鉴里过去 30 天最多的十个：
+
+<table>
+  <thead><tr><th>协议</th><th>代币</th><th>流向持有者</th></tr></thead>
+  <tbody>{topBy("holders", 10).map(({ p, v }) => <tr><td>{p.name}</td><td>{p.token}</td><td>{fmtUsd(v)}</td></tr>)}</tbody>
+</table>
+
+第一名一家就超过后面九家的总和。也要小心三件事：
+
+1. 这一栏**不扣掉新发的币**。一边回购一边增发，净效果可能是零（[19.5 节](../../19-tokens-tokenomics/05-value-accrual/)）。Chainlink 的质押奖励目前主要来自增发，也被记在这一栏。
+2. DeFiLlama 的归类和官方说法有时不同，某些协议显示 0，可能只是没人统计。
+3. 过去 30 天有，不代表以后有。看下一节。
+
+## 规则会变：2026 年改过的
+
+| 协议 | 变化 | 对持有人 |
+|---|---|---|
+| Aave | 2026-04-19 起暂停回购 | 没有新的买盘，恢复时间未定 |
+| dYdX | 2026-10-29 起暂停回购 | 原本收入的 75% 用于回购 |
+| GMX | 2026-03 起买回的币不再发放 | 堆在国库，等币价到 90 美元 |
+| Venus | 2026-07 起质押金库不再分收入 | 改为补贴排名靠前的质押者 |
+| Orca | 据报道 2026-10-30 起，分给质押者的费用从 40% 降到 10% | 大部分改归团队 |
+| pump.fun | 2026-04 起，回购从全部收入降为净收入的 50% | 但改由锁定的合约自动执行 |
+| Pendle | 2026-01 起停用长期锁仓 vePENDLE | 改为 14 天可退的 sPENDLE |
+| 1inch | 2026-11 起停用委托投票权赚奖励 | 普通质押者少了一项收益 |
+
+八条里有七条，是持有人分到的变少、暂停或变慢。**“现在的规则”只是现在的规则**：改它的人可能是持币人投票，也可能是团队自己。
+
+## 已退场或重大变故
+
+有些名字你也许用过，现在不在图鉴的排名里，或者已经面目全非：
+
+| 名字 | 发生了什么 | 细讲 |
+|---|---|---|
+| Drift / Velocity（Solana 永续） | 2026-04 被盗约 2.8 亿美元，改名重开后宣布 2026-12-31 下线 | [21.4 节](../../21-perpetuals/04-architectures/) |
+| BitMEX（永续的发明者） | 2026-09-23 永久关闭 | [21.8 节](../../21-perpetuals/08-landscape-risks/) |
+| Perpetual Protocol | 2025-12 宣布停运 | [21.8 节](../../21-perpetuals/08-landscape-risks/) |
+| Stream Finance（xUSD） | 2025-11 崩盘，拖累多个借贷金库 | [22.5 节](../../22-lending/05-pools-vs-markets/) |
+| Kelp（rsETH） | 2026-04 跨链被盗约 2.9 亿，Aave 留下坏账；仍在运营 | [24.7 节](../../24-staking-restaking/07-lrt-points/) |
+| EigenDA | 2026-12-17 宣布关停，EigenLayer 自身收缩 | [24.6 节](../../24-staking-restaking/06-restaking/) |
+| Karak（再质押） | 改名 OpenGDP，转做别的 | [24.6 节](../../24-staking-restaking/06-restaking/) |
+| Across 的代币 ACX | 协议转给公司，持有人 2027-01-08 前换股权或换钱 | 图鉴 |
+| LetsBonk（发射台） | 2025-07 一度第一，现在月费用只有约 10 万美元 | [26.7 节](../../26-meme-launchpads/07-landscape/) |
+
+退场的原因大致三种：**被盗**（Drift、Kelp）、**撑不住生意**（Perpetual、LetsBonk）、**背后的玩法本来就不成立**（Stream）。逐案复盘在[第 29 章](../../29-security-lessons/)。
+
+<Box kind="asof" date="2026-12" source={`代币用途：各协议官方文档、治理论坛与媒体（清单见下）；流向持有者的金额：DeFiLlama 公开接口 dataType=dailyHoldersRevenue，${snap.date} 快照；退场事件：本书相应章节的来源`}>
+
+截至 2026-12-22 本书没能核实的：Aave 是否会恢复回购；ether.fi 2026-09 的新回购规则执行到哪一步；Wormhole 宣布的 W 储备有没有在运作；KMNO、MET、KNTQ、KERNEL 的投票是否真的可用。图鉴里对应的条目都写了“说法不一”或“没能核实”。
+
+</Box>
+
+## 自测
+
+**1.** 甲协议用收入回购代币后销毁，乙协议回购后放进国库。两家每月都花 100 万美元。对持有人有什么不同？
+
+<Reveal>
+
+花钱买的时候，效果一样：市场上多了 100 万美元的买盘。之后不同：甲买到的币永远消失，每枚占总量的比例确定变大；乙的币还在，以后可能拿去发奖励、付工资，再回到市场上。
+
+</Reveal>
+
+**2.** 有人私信你：“Polymarket 官方代币预售，最后 24 小时。”用本节的信息怎么判断？
+
+<Reveal>
+
+截至 2026-12，Polymarket 官方帮助页写明没有宣布任何空投或发币计划，并提醒小心这类骗局。官方没有公布过发币计划，就不会有“官方预售”，先当成骗局。以后就算真的发币，也应从官网公告确认，不从私信。
+
+</Reveal>
+
+**3.** 一个代币“质押年化 12%”，协议过去 30 天流向持有者的钱却是 0。这 12% 可能从哪来？
+
+<Reveal>
+
+多半来自新发的币，或项目事先留好的份额。大家的币都变多，每个人占的比例不一定变大；不质押的人被稀释。这类奖励发完或停发，收益就没了。
+
+</Reveal>
+
+<Box kind="summary">
+
+给代币归类只要三问：有没有代币、收入会不会流向它、流过来是销毁还是发给质押者还是存着；61 个头部协议里投票最普遍，真正有大笔钱流向持有人的是少数，Hyperliquid 一家超过第二到第十名之和；规则随时会改，2026 年 Aave、dYdX 暂停回购，GMX、Venus、Orca 减少或停发给质押者的钱；Tether、Circle、Polymarket、Kalshi 都没有查到公开发行的平台代币，有人兜售就先当成假的；Drift、BitMEX、Stream 等已经退场。
+
+</Box>
+
+## 来源与延伸阅读
+
+- DeFiLlama，持有者收入的定义：[docs.llama.fi/list-your-project/other-dashboards](https://docs.llama.fi/list-your-project/other-dashboards)
+- 61 个协议的来源，按类别展开（2026-12 打开核对；没有注明的都是官方文档或官方论坛）：
+
+<SourceList />

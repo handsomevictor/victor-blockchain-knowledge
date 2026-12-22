@@ -121,7 +121,7 @@ v4（2025-01 上线）换了思路：所有池子都放进**一个**叫 PoolMana
 
 **Hyperliquid 为什么不写合约？** 订单簿每秒要处理大量挂单、撤单，如果每一笔都是合约调用、都付 gas，太慢太贵。它把撮合、保证金、清算直接写进节点软件，共识层甚至“认得”订单类交易（[15.1 节](../../../chains/15-hyperliquid/01-design/)）。代价是：你不能像读 Uniswap 合约那样逐行读它的规则，改规则也是改整条链。
 
-**dYdX 为什么自己造链？** 理由类似，它从以太坊上的 v3 搬到了自己的 Cosmos 链，交易手续费归本链质押者（[16.4 节](../../../chains/16-other-chains/04-cosmos-modular/)）。开发公司也有同样的“公司 vs 协议”区分：dYdX Trading Inc.（2025-08 起以 dYdX Labs 为名）、dYdX 基金会、dYdX 链是三样东西。
+**dYdX 为什么自己造链？** 理由类似，它从以太坊上的 v3 搬到了自己的 Cosmos 链，交易手续费由本链自己分配：起初归质押者，2025-11 起改为 75% 用于回购 DYDX（2026-10-29 起暂停），质押者只剩一小部分（[16.4 节](../../../chains/16-other-chains/04-cosmos-modular/)、[27.5 节](../../27-protocol-atlas/05-token-uses/)）。开发公司也有同样的“公司 vs 协议”区分：dYdX Trading Inc.（2025-08 起以 dYdX Labs 为名）、dYdX 基金会、dYdX 链是三样东西。
 
 <Box kind="asof" date="2026-12" source="Uniswap 文档（治理流程）、Uniswap v3 白皮书、Uniswap 治理论坛 DUNI 提案、Uniswap 博客 UNIfication；Hyperliquid 文档 HyperCore 概览；dYdX 博客（2025-08 路线图）">
 

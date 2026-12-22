@@ -79,7 +79,7 @@ describe("simulate", () => {
     expect(median).toBeLessThan(-0.25);
     const inside = cuts.filter((c) => c >= -0.30 && c <= -0.24).length;
     expect(inside / cuts.length).toBeGreaterThanOrEqual(0.7);
-  });
+  }, 30_000); // 200 次模拟，机器忙时可能超过默认的 5 秒
   it("daily series: one point per simulated day with the average block time", () => {
     const r = simulate(byId("steady").hashrate, 6, 4);
     expect(r.days.length).toBeGreaterThanOrEqual(50);

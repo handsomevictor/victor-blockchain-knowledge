@@ -1,0 +1,21 @@
+---
+// 一个类别的头部协议小表：主要指标、30 天费用、30 天收入，数字取自快照。
+import { inCat, usd, CATS, METRIC_LABEL } from "./facts";
+interface Props { cat: string }
+const { cat } = Astro.props;
+const list = inCat(cat);
+const main = CATS.find((c) => c.id === cat)!.metric;
+const mixed = list.some((p) => p.metric !== main);
+---
+<table class="cat-t">
+  <thead><tr><th>协议</th><th>{mixed ? "主要指标" : METRIC_LABEL[main]}</th>{main !== "fees" && <th>30 天费用</th>}<th>30 天收入</th></tr></thead>
+  <tbody>
+    {list.map((p) => (
+      <tr><td>{p.name}</td><td>{mixed && `${METRIC_LABEL[p.metric]} `}{usd(p.id, p.metric)}</td>{main !== "fees" && <td>{usd(p.id, "fees")}</td>}<td>{usd(p.id, "revenue")}</td></tr>
+    ))}
+  </tbody>
+</table>
+<style>
+  .cat-t :is(td, th):not(:first-child) { white-space: nowrap; font-variant-numeric: tabular-nums; }
+  @media (max-width: 44rem) { .cat-t { font-size: 0.86em; } .cat-t :is(td, th) { padding-inline: 0.45em; } .cat-t :is(td, th):first-child { padding-inline-start: 0; } }
+</style>

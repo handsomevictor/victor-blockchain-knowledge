@@ -1,0 +1,19 @@
+---
+// 代币用途 → 哪些协议。直接由 atlas.ts 生成，不会和图鉴对不上。
+import { USES, withUse } from "./facts";
+import type { UseKey } from "../../data/atlas";
+const keys = Object.keys(USES) as UseKey[];
+---
+<table class="use-t">
+  <thead><tr><th>用途</th><th>哪些协议</th></tr></thead>
+  <tbody>
+    {keys.map((k) => { const l = withUse(k); return (
+      <tr><td><strong>{USES[k].label}</strong>（{l.length}）<span>{USES[k].plain}</span></td><td>{l.map((p) => p.name).join("、")}</td></tr>
+    ); })}
+  </tbody>
+</table>
+<style>
+  .use-t { display: table; width: 100%; table-layout: fixed; }
+  .use-t :is(td, th):first-child { width: 46%; }
+  .use-t span { display: block; font-size: 0.88em; color: var(--sl-color-gray-3); line-height: 1.6; }
+</style>
