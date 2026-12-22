@@ -1,9 +1,167 @@
 ---
 title: "新增的 ETH 从哪里来？怎么防止过度通胀？"
+description: 新的 ETH 只来自发给验证者的共识层奖励，按总质押的平方根发行；同时每笔交易的 base fee 被销毁。截至 2026-12，一年约发行 110 万、销毁不到 7 万，净增约 0.84%。没有总量上限，但发行有上限。
 sidebar:
   label: "Q6　新增的 ETH 从哪里来？怎么防止过度通胀？"
   order: 6
 ---
-import { Aside } from "@astrojs/starlight/components";
+import Box from "~/components/Box.astro";
+import Reveal from "~/components/Reveal.astro";
+import Widget from "~/components/Widget.astro";
+import Flow from "~/components/diagram/Flow.astro";
+import NetIssuanceSim from "~/widgets/netissuance/NetIssuanceSim.svelte";
 
-<Aside type="note" title="写作中">这个问题的解答正在编写。</Aside>
+> 你的原话：“增加的以太坊从哪里来，机制是什么，怎么保证不会过度通货膨胀？”
+
+## 一句话答案
+
+<Box kind="summary">
+
+新的 ETH 只有一个来源：协议按公式印给验证者。印得有上限（全部 ETH 都质押，一年也只约 1.5%），用的人越多烧掉的越多。现在一年净增约 0.84%，但这靠规则维持，不是一个写死的总量。
+
+</Box>
+
+- **从哪里来？** 只来自发给验证者的奖励。2022 年 9 月以前是发给矿工。
+- **什么机制？** 一根进水管（发行），一根出水管（销毁）。总量的变化 = 进 − 出。
+- **怎么防止过度？** 发行随质押的**平方根**增长，越往后越慢；交易的基础费用被烧掉；改规则要全网同意。
+- **能“保证”吗？** 能算出按现有规则的上限。不能保证规则永远不改，也不能保证总量会减少。
+
+## 机制：一个水池，两根管子
+
+<Flow
+  width={500} height={350}
+  caption="ETH 总量像一个水池。小费和 MEV 只是在池子里换手，不改变水位。"
+  nodes={[
+    { id: "in", x: 0, y: 0, w: 220, h: 62, label: "进水：发给验证者", sub: "一年约 110 万 ETH", tone: "def" },
+    { id: "tip", x: 280, y: 0, w: 220, h: 62, label: "小费、MEV", sub: "只是换手", tone: "ghost" },
+    { id: "pool", x: 130, y: 140, w: 240, h: 66, label: "全部 ETH", sub: "约 1.2232 亿", tone: "accent" },
+    { id: "out", x: 130, y: 284, w: 240, h: 62, label: "出水：销毁基础费用", sub: "一年约 6.8 万 ETH", tone: "warn" },
+  ]}
+  edges={[ { from: "in", to: "pool" }, { from: "tip", to: "pool", dashed: true }, { from: "pool", to: "out" } ]}
+/>
+
+<Box kind="asof" date="2026-12" source="ultrasound.money 接口（2026-12-21，近 30 天速率与 365 天变化）；validatorqueue.com；详表见 11.6 节">
+
+总量约 1 亿 2,232 万 ETH。按近 30 天的速率折算：一年发行约 109.5 万，销毁约 6.8 万。最近 365 天实际净增约 101 万，即 +0.84%。
+
+</Box>
+
+## 一步一步算
+
+**第 1 步：进水。** $S$ 是全网总质押（ETH），一年新发行
+
+$$
+\begin{aligned}
+166.3 \times \sqrt{S} &= 166.3 \times \sqrt{4.46 \times 10^{7}} \\
+&\approx 111 \ \text{万 ETH}.
+\end{aligned}
+$$
+
+占总量约 0.91%。实际约 109.5 万，因为有人漏签。
+
+**第 2 步：进水的天花板。** 质押量不可能超过全部 ETH。令 $S = 1.22$ 亿：
+
+$$
+166.3 \times \sqrt{1.22 \times 10^{8}} \approx 1.8 \times 10^{6} \ \text{ETH} ,
+$$
+
+约占总量 1.5%。**这就是第一道闸：现有规则下，再怎么质押，一年也印不出超过约 1.5%。**
+
+**第 3 步：出水。** 每笔交易的手续费分两部分，其中**基础费用**（base fee）直接销毁，谁也拿不到。一年约 263 万个区块，每块平均用 3,000 万 gas（gas 是计算量的单位），基础费用若平均 1 gwei（$10^{-9}$ ETH）：
+
+$$
+\begin{aligned}
+&2.63 \times 10^{6} \times 3 \times 10^{7} \times 10^{-9} \\
+&\qquad \approx 7.9 \ \text{万 ETH}.
+\end{aligned}
+$$
+
+**第 4 步：打平点。** $111 \div 7.9 \approx 14$。平均基础费用超过约 **14 gwei**，总量就开始减少。截至 2026-12，多数时候只有零点几 gwei，所以总量在增加。
+
+<Widget title="净发行模拟器" desc="先看“当前”，再选“2021 年牛市那样”。然后把 base fee 拖到 14 gwei 附近，看总量什么时候从增加变成减少。">
+  <NetIssuanceSim client:visible />
+</Widget>
+
+**哪个假设最敏感？** 基础费用。它一年里可以差上百倍，而发行只随平方根慢慢变：质押翻倍，发行只多约 41%。
+
+## 合并之后实际发生了什么
+
+| 时间 | 总量 | 原因 |
+|---|---|---|
+| 2022-09 The Merge | 约 1 亿 2,052 万 | 停止挖矿，新发行少了近九成 |
+| 2024-04 | 约 1 亿 2,006 万（最低） | 链上忙，烧得比印得多 |
+| 2025-02 | 回到合并时水平 | L2 改用便宜的 blob，销毁大减 |
+| 2026-12-21 | 约 1 亿 2,232 万 | 比合并时多约 1.49% |
+
+所以“以太坊是通缩的”在 2022–2024 年初成立，**现在不成立**。
+
+## 和比特币比
+
+| | 比特币 | 以太坊 |
+|---|---|---|
+| 总量上限 | 有，约 2100 万 | 没有 |
+| 新发行怎么定 | 时间表，约 4 年减半 | 总质押的平方根 |
+| 协议里会销毁吗 | 不会 | 会 |
+| 近一年总量变化 | 约 +0.82% | 约 +0.84% |
+| 以后 | 确定会越来越低 | 不确定，看质押和使用量 |
+
+两边眼下很接近，性质却不同：比特币靠一张时间表，以太坊靠一套会自己调节的公式。
+
+## 你原来的想法：哪里对，哪里要改
+
+| 你的疑问 | 回答 |
+|---|---|
+| “增加的从哪里来” | 协议直接记账增加，没有人拿东西去换。验证者付出的是押金、机器和风险 |
+| “怎么保证” | 用“限制”更准确。公式给出上限；但规则可以通过全网升级修改 |
+| “不会过度” | 看你怎么定义。按现有规则每年不超过约 1.5%，没有“永不通胀”的承诺 |
+
+<Box kind="pitfall" title="“销毁”不等于“一定通缩”">
+
+销毁只有超过发行，总量才会减少。只看“今天又烧了多少 ETH”而不看新印了多少，会得到错误的印象。
+
+</Box>
+
+## 常见追问
+
+<Reveal label="以太坊基金会能不能自己多印一点？">
+
+不能。每个节点都按同一套公式检查奖励，多印的区块会被拒绝。要改公式，必须发布新软件，并且让节点运营者、验证者和用户都愿意升级。
+
+</Reveal>
+
+<Reveal label="有人在讨论改发行公式吗？">
+
+有。有人担心质押比例越来越高，主张多质押时少发。2026 年 7 月的草案 EIP-8363 就是一例，作者 10 月撤回了把它放进下一轮升级的申请。截至 2026-12，没有任何改变发行曲线的提案排进已定的升级。
+
+</Reveal>
+
+<Reveal label="为什么用平方根，不直接规定每年 1%？">
+
+固定收益率会让发行随质押成比例增加；固定总额又会让收益率掉得太快。平方根是折中：质押变成 4 倍，收益率减半，总发行翻倍。
+
+</Reveal>
+
+<Reveal label="我只是拿着 ETH，会被摊薄多少？">
+
+最近一年约 0.8%：你的 ETH 数量没变，占总量的比例少了这么多。和价格涨跌相比通常很小，但它是持续的。
+
+</Reveal>
+
+<Reveal label="以后可能再次通缩吗？">
+
+机制上可以，只要平均基础费用重新高过打平点。会不会发生取决于主网的使用量，没有人能保证。
+
+</Reveal>
+
+## 想再深入
+
+- [11.6 发行与销毁](../../chains/11-ethereum-pos/06-issuance-burn/)（完整数据）、[11.4 平方根公式的推导](../../chains/11-ethereum-pos/04-consensus-rewards/)
+- [10.4 gas 与基础费用](../../chains/10-ethereum/04-gas/)、[13 章 L2 与 blob](../../chains/13-scaling-l2/)
+- [8.4 比特币的 2100 万](../../foundations/08-bitcoin-blocks-mining/04-reward-supply/)；谁拿到新印的 ETH：[Q5](../05-ethereum-staking-yield/)
+
+## 来源
+
+- [ultrasound.money](https://ultrasound.money/)；[近 1/7/30 天速率接口](https://ultrasound.money/api/v2/fees/gauge-rates)
+- ethereum.org，[合并之后的 ETH 发行](https://ethereum.org/en/roadmap/merge/issuance/)
+- [EIP-1559](https://eips.ethereum.org/EIPS/eip-1559)（基础费用与销毁）；[EIP-8363](https://eips.ethereum.org/EIPS/eip-8363)（草案）
+- ultrasound.money，[供应量变化（公开接口）](https://ultrasound.money/api/v2/fees/supply-over-time)；Etherscan，[以太币供应量](https://etherscan.io/stat/supply)

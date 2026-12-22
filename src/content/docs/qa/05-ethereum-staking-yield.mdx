@@ -1,9 +1,158 @@
 ---
 title: "以太坊质押是怎么回事？利息从哪来？"
+description: 质押是把 ETH 锁作押金，换取参与出块和投票的资格。收益约 95% 是协议新印的 ETH，约 5% 是用户付的小费和 MEV，不是借款人付的利息。截至 2026-12 年化约 2.5%。
 sidebar:
   label: "Q5　以太坊质押是怎么回事？利息从哪来？"
   order: 5
 ---
-import { Aside } from "@astrojs/starlight/components";
+import Box from "~/components/Box.astro";
+import Reveal from "~/components/Reveal.astro";
+import Widget from "~/components/Widget.astro";
+import Flow from "~/components/diagram/Flow.astro";
+import ValidatorReward from "~/widgets/valreward/ValidatorReward.svelte";
 
-<Aside type="note" title="写作中">这个问题的解答正在编写。</Aside>
+> 你的原话：“以太坊的质押是怎么一回事，质押的利息从哪来，为什么要质押？”
+
+## 一句话答案
+
+<Box kind="summary">
+
+质押是交押金上岗：把 ETH 锁进协议，替网络出块和投票；做得好有报酬，违规会被没收押金。报酬大部分是协议新印的 ETH，不是谁借了你的钱付的利息。
+
+</Box>
+
+- **怎么一回事？** 存入至少 32 ETH，运行一个“验证者”，每 6.4 分钟投一次票，偶尔轮到出一个区块。
+- **利息从哪来？** 约 95% 是协议按公式新印的 ETH，约 5% 是用户付的小费和 MEV。
+- **谁在出这笔钱？** 主要是全体持币人：总量变多，不质押的人占的比例被摊薄一点。
+- **为什么要质押？** 对网络，押金越多，攻击越贵；对个人，有收益，但钱被锁住，还有被罚的风险。
+- **多少？** 截至 2026-12，年化约 2.5%。
+
+## 钱是怎么流动的
+
+<Flow
+  width={500} height={366}
+  caption="质押的钱从哪来、到哪去。左上是新印的 ETH，右上是从用户手里转来的 ETH。押金始终在协议里，没有借给任何人。"
+  nodes={[
+    { id: "p", x: 0, y: 0, w: 220, h: 62, label: "协议新印", sub: "约占收益 95%", tone: "accent" },
+    { id: "u", x: 280, y: 0, w: 220, h: 62, label: "用户的小费、MEV", sub: "约占收益 5%", tone: "def" },
+    { id: "v", x: 130, y: 145, w: 240, h: 62, label: "验证者", sub: "投票、出块" },
+    { id: "s", x: 0, y: 300, w: 220, h: 62, label: "你", sub: "拿回押金和报酬", tone: "accent" },
+    { id: "x", x: 280, y: 300, w: 220, h: 62, label: "违规：罚没押金", sub: "扣一部分，严重时全部", tone: "warn" },
+  ]}
+  edges={[
+    { from: "p", to: "v" }, { from: "u", to: "v" },
+    { from: "v", to: "s", both: true, label: "押金 ⇄ 报酬" }, { from: "v", to: "x", dashed: true },
+  ]}
+/>
+
+**MEV** 是靠决定交易先后顺序多赚的钱（[第 12 章](../../chains/12-mev-pbs/)）。
+
+为什么要押金？投票需要“选票”，而地址可以免费造一百万个，所以不能一个地址一票。比特币用电费当选票，以太坊用押金。押金还多一个好处：**作弊的人能被点名，押金能被没收**。
+
+## 一步一步算利息
+
+<Box kind="asof" date="2026-12" source="validatorqueue.com（2026-12-21）；CF Benchmarks ETH_SRR（2026-12-20）；stakefish（2026-10、2026-11）；推导见 11.4、11.5 节">
+
+总质押约 4,460 万 ETH，约占全部 ETH 的 36.45%；活跃验证者约 61.6 万个。
+
+</Box>
+
+**第 1 步：年化是多少。** 协议的公式可以化简成一个好记的式子，$S$ 是全网总质押（单位 ETH）：
+
+$$
+\begin{aligned}
+\text{理想年化} &\approx \frac{166.3}{\sqrt{S}} \\
+&= \frac{166.3}{\sqrt{4.46 \times 10^{7}}} \approx 2.49\% .
+\end{aligned}
+$$
+
+**第 2 步：32 ETH 一年多少。** $32 \times 2.49\% \approx 0.80$ ETH。
+
+**第 3 步：实际会少一点。** 有人漏投票、有区块空缺，实际约 2.44%–2.46%。
+
+**第 4 步：加上小费和 MEV。** 约 0.1 个百分点，合计约 2.5%–2.6%。通过服务商质押，还要扣服务费。
+
+| 总质押 | 理想年化 | 全网一年新印 |
+|---|---|---|
+| 1,000 万 ETH | 5.26% | 约 53 万 ETH |
+| **4,460 万 ETH（现在）** | **2.49%** | **约 111 万 ETH** |
+| 1 亿 ETH | 1.66% | 约 166 万 ETH |
+
+**最敏感的假设是总质押量。** 押的人越多，每个人分得越少：质押变成 4 倍，收益率变成一半。所以今天的 2.5% 不是承诺，会随参与的人数变化。
+
+<Widget title="单个验证者的收益拆解" desc="改质押数量、在线率和执行层年化，看一年的收益由哪几块组成。把在线率调到 40% 以下，看看会不会倒亏。">
+  <ValidatorReward client:visible />
+</Widget>
+
+组件里的“执行层年化”就是小费加 MEV。提款凭证类型和 source、target、head 可以先不管，想了解见 [11.1 节](../../chains/11-ethereum-pos/01-why-stake/)和 [11.4 节](../../chains/11-ethereum-pos/04-consensus-rewards/)。
+
+## 风险不是零
+
+| 情况 | 后果 |
+|---|---|
+| 掉线一天 | 少赚约 0.0022 ETH，另扣约 0.0014 ETH |
+| 单独一次误签 | 合计约损失 0.06 ETH，并被强制退出 |
+| 三分之一的质押一起违规 | 这些押金全部没收 |
+| 想拿回本金 | 要排队；2026-12-21 约需 25 天 |
+
+<Box kind="intuition" title="名义收益和实际收益">
+
+ETH 总量最近一年约增加 0.84%。你质押拿约 2.5%，占总量的份额大约每年只多出 $1.025 \div 1.0084 - 1 \approx 1.6\%$。不质押的人，份额约少 0.8%。这只是数量上的份额，和 ETH 的价格涨跌是两回事。
+
+</Box>
+
+## 你原来的想法：哪里对，哪里要改
+
+| 你说的 | 对不对 |
+|---|---|
+| “质押的利息” | 说法很通行，但它**不是借贷**：没有借款人，也没有人承诺固定利率。更像工资 |
+| “从哪来” | 问到了关键。主要是新印的，代价由所有持币人分摊 |
+| “为什么要质押” | 其实是两个问题：网络需要安全，个人想要收益 |
+
+对比一下：把 USDC 存进借贷协议，利息是**借款人**付的（[第 22 章](../../protocols/22-lending/)）。两者风险完全不同。
+
+## 常见追问
+
+<Reveal label="我没有 32 ETH，也能质押吗？">
+
+可以通过质押池、交易所或流动性质押参与，门槛低得多。代价是多一层信任：服务商可能出错，合约可能有漏洞。流动性质押会给你一个可以转让的凭证，见[第 24 章](../../protocols/24-staking-restaking/)。
+
+</Reveal>
+
+<Reveal label="我的 ETH 会被拿去借给别人吗？">
+
+以太坊协议本身不会，押金一直锁在协议里。但如果你把凭证代币再存进借贷或再质押协议，那是另外加上的风险，收益也来自另外的地方。
+
+</Reveal>
+
+<Reveal label="网站写着质押 8%，是真的吗？">
+
+以太坊协议本身给不出 8%。多出来的部分一定来自别处：补贴代币、加杠杆、再质押，或者根本就是骗局。先问清楚“多出来的钱是谁付的”。
+
+</Reveal>
+
+<Reveal label="验证者的机器被黑，本金会被转走吗？">
+
+机器上的签名密钥只能用来投票和出块，不能转走本金。提款只会去事先指定的地址。但黑客可以用它故意违规签名，让你被罚没一部分（[11.1 节](../../chains/11-ethereum-pos/01-why-stake/)）。
+
+</Reveal>
+
+<Reveal label="大家都不质押了会怎样？">
+
+收益率会自动升高，把人吸引回来：总质押降到 1,000 万时，理想年化约 5.3%。退出还要排队，所以不会一夜之间走光。
+
+</Reveal>
+
+## 想再深入
+
+- [11.1 为什么要质押](../../chains/11-ethereum-pos/01-why-stake/)、[11.4 共识层奖励与平方根公式](../../chains/11-ethereum-pos/04-consensus-rewards/)、[11.5 小费与 MEV](../../chains/11-ethereum-pos/05-execution-rewards/)
+- [11.7 进出排队](../../chains/11-ethereum-pos/07-deposits-exits/)、[24.1 流动性质押](../../protocols/24-staking-restaking/01-why-liquid/)
+- 新印的 ETH 会不会太多：[Q6](../06-eth-issuance/)
+
+本页只讲机制，不构成投资建议。
+
+## 来源
+
+- ethereum.org：[质押](https://ethereum.org/zh/staking/)、[奖励和惩罚](https://ethereum.org/zh/developers/docs/consensus-mechanisms/pos/rewards-and-penalties/)
+- 以太坊共识规范，[Altair 信标链](https://github.com/ethereum/consensus-specs/blob/master/specs/altair/beacon-chain.md)（基础奖励公式）
+- [validatorqueue.com](https://www.validatorqueue.com/)（质押量、排队时间）；CF Benchmarks，[ETH_SRR](https://www.cfbenchmarks.com/data/indices/eth_srr)

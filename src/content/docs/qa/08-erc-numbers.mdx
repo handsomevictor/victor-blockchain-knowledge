@@ -1,9 +1,171 @@
 ---
 title: "ERC-20、ERC-721 这些数字是什么意思？"
+description: 数字只是提案的编号，像议案第 20 号，不是版本，也不是等级。ERC 是大家约定的合约接口，EIP 是所有以太坊提案的总称。附常见编号速查表。
 sidebar:
   label: "Q8　ERC-20、ERC-721 这些数字是什么意思？"
   order: 8
 ---
-import { Aside } from "@astrojs/starlight/components";
+import Box from "~/components/Box.astro";
+import Reveal from "~/components/Reveal.astro";
+import Widget from "~/components/Widget.astro";
+import Flow from "~/components/diagram/Flow.astro";
+import Erc20Sandbox from "~/widgets/erc20/Erc20Sandbox.svelte";
 
-<Aside type="note" title="写作中">这个问题的解答正在编写。</Aside>
+> 你的原话：“ERC20、ERC 其他的那个数字是什么意思？”
+
+## 一句话答案
+
+<Box kind="summary">
+
+数字就是编号。ERC-20 是“第 20 号提案”，内容是代币合约该提供哪些功能。数字大只说明提得晚，不代表更新、更高级或更安全。
+
+</Box>
+
+- **ERC-721 是 ERC-20 的升级版吗？** 不是。一个管“每枚都一样”的币，一个管“每枚都不同”的 NFT。
+- **EIP 和 ERC 什么关系？** EIP 是所有以太坊改进提案。其中只约定应用怎么写、不改协议的那一类，叫 ERC。
+- **为什么需要标准？** 有了统一接口，一个钱包、一个交易所，就能认识成千上万种代币。
+- **符合标准就安全吗？** 不。标准只管接口长什么样，不管项目是不是骗局。
+
+## 编号是怎么来的
+
+<Flow
+  width={440} height={370}
+  caption="一份提案怎么拿到编号，之后走哪条路。改协议的要全网硬分叉；ERC 只是约定，谁想用谁用。"
+  nodes={[
+    { id: "a", x: 95, y: 0, w: 250, h: 60, label: "有人提出想法", sub: "写成公开文档" },
+    { id: "b", x: 95, y: 110, w: 250, h: 60, label: "编辑分配一个编号", sub: "例如 20、721、1559", tone: "accent" },
+    { id: "c", x: 0, y: 240, w: 200, h: 60, label: "改协议的 EIP", sub: "如 EIP-1559、EIP-7702", tone: "def" },
+    { id: "d", x: 240, y: 240, w: 200, h: 60, label: "应用约定：ERC", sub: "如 ERC-20、ERC-721", tone: "def" },
+    { id: "c2", x: 0, y: 330, w: 200, h: 40, label: "全网一起升级才生效", tone: "ghost" },
+    { id: "d2", x: 240, y: 330, w: 200, h: 40, label: "写个合约就能用", tone: "ghost" },
+  ]}
+  edges={[
+    { from: "a", to: "b" }, { from: "b", to: "c" }, { from: "b", to: "d" },
+    { from: "c", to: "c2" }, { from: "d", to: "d2" },
+  ]}
+/>
+
+- **EIP**：Ethereum Improvement Proposal，以太坊改进提案。
+- **ERC**：Ethereum Request for Comments，“以太坊征求意见稿”。
+
+早期的编号，就是它在 GitHub 上那个讨论帖的号码。ERC-20 是 2015 年 11 月的第 20 号讨论。现在由提案编辑分配，常直接用提交时的序号。所以编号**不连续**也很正常：20 和 721 之间的号码大多给了别的提案，或者根本没成为提案。
+
+## 常见编号速查
+
+<Box kind="asof" date="2026-12" source="eips.ethereum.org 各提案页的状态栏（2026-12-22 查看）">
+
+“定稿”表示文本不再改动；“草案”表示内容还可能变。两者都不表示“官方担保安全”。
+
+</Box>
+
+**代币类**
+
+| 编号 | 是什么 | 你在哪里碰到过 |
+|---|---|---|
+| ERC-20（定稿） | 每枚都一样的代币 | USDC、USDT、UNI，几乎所有以太坊代币 |
+| ERC-721（定稿） | 每枚都有独立编号的 NFT | 头像类 NFT；Uniswap v3 的流动性仓位 |
+| ERC-1155（定稿） | 一个合约放很多种代币 | 游戏道具、批量发行的 NFT |
+| ERC-4626（定稿） | 存入资产、拿份额的金库 | 各种收益金库的存款凭证 |
+
+**签名与钱包类**
+
+| 编号 | 是什么 | 你在哪里碰到过 |
+|---|---|---|
+| ERC-2612（定稿） | 签一条消息就完成授权 | DEX 弹出的“Permit”签名 |
+| ERC-4337（定稿） | 用合约当钱包 | 指纹登录、别人代付手续费的钱包 |
+| EIP-7702（已上线） | 普通地址也能挂上合约功能 | 钱包提示“升级为智能账户” |
+
+**较新的**
+
+| 编号 | 是什么 | 你在哪里碰到过 |
+|---|---|---|
+| ERC-7683（草案） | 跨链订单的统一格式 | 部分跨链应用的后台，界面上通常看不到 |
+| ERC-8004（草案） | 给 AI 代理做登记和评价 | 多数人还没碰到过 |
+
+**改协议的**
+
+| 编号 | 是什么 | 你在哪里碰到过 |
+|---|---|---|
+| EIP-1559（已上线） | 基础费用自动调整并销毁 | 钱包里的“最高费用”和“小费” |
+| EIP-4844（已上线） | 给 L2 的便宜数据空间 blob | 2024 年 3 月后 L2 变便宜 |
+
+EIP-7702 和 EIP-1559 这类改的是协议，所以写 EIP，不写 ERC。日常文章常混着叫，看到时想一想它改没改协议就行。
+
+## 为什么要标准：算一笔账
+
+假设有 $T$ 种代币，$A$ 个应用（钱包、交易所、借贷）。
+
+- **没有标准**：每个应用要为每种代币单独写对接代码，共 $T \times A$ 份。
+- **有标准**：代币各按标准写一次，应用各按标准对接一次，共 $T + A$ 份。
+
+拿 1,000 种代币、100 个应用算：
+
+$$
+\begin{aligned}
+1000 \times 100 &= 100{,}000 \ \text{份}, \\
+1000 + 100 &= 1{,}100 \ \text{份}.
+\end{aligned}
+$$
+
+差了约 90 倍。这和统一插座是一个道理。代币种类越多，标准越划算，这是对结论影响最大的假设。
+
+ERC-20 只规定了六个必备功能：查总量、查余额、转账、授权、查授权额度、按授权转走。你在 DEX 上第一次卖某个币要先“Approve”，用的就是其中的授权。
+
+<Widget title="ERC-20 授权沙盒" desc="按 ① ② 体验正常授权和兑换，再按 ③ ④ 看无限授权的风险，最后试试撤销。所有代币都遵守同一套功能，所以这个流程换成别的 ERC-20 也一样。">
+  <Erc20Sandbox client:visible />
+</Widget>
+
+## 你原来的想法：哪里对，哪里要改
+
+| 常见的理解 | 更准确的说法 |
+|---|---|
+| 数字是版本号 | 是提案编号 |
+| 数字越大越先进 | 只是越晚提出 |
+| ERC-20 是一种币 | 是一份接口约定；USDC 是按这份约定写的一种币 |
+| 有 ERC 编号，说明以太坊官方认可 | 任何人都能提案。任何人也都能发一个 ERC-20 代币 |
+| 所有链都用 ERC-20 | EVM 链大多沿用（BNB Chain 上叫 BEP-20）；Solana 有自己的 SPL 标准 |
+
+<Box kind="pitfall" title="同名的假币">
+
+ERC-20 不检查名字。任何人都能发一个也叫 “USDC” 的代币。要认的是**合约地址**，并从项目官网核对，不要只看名字和图标。
+
+</Box>
+
+## 常见追问
+
+<Reveal label="以太坊本身的 ETH 是 ERC-20 吗？">
+
+不是。ETH 是协议自带的，比 ERC-20 出现得早，也没有合约。很多应用需要它遵守 ERC-20，于是有了 WETH：存进 1 ETH，得到 1 个 ERC-20 形式的凭证，随时可以换回。
+
+</Reveal>
+
+<Reveal label="同一个代币能同时符合几个标准吗？">
+
+能。例如一个代币可以既是 ERC-20，又支持 ERC-2612 的签名授权。金库份额 ERC-4626 本身就要求是 ERC-20。
+
+</Reveal>
+
+<Reveal label="草案能直接用吗？">
+
+能，没人拦着。许多项目会先用起来。风险是以后内容可能会改，早期版本之间互不兼容。
+
+</Reveal>
+
+<Reveal label="BIP、SIP、SIMD 又是什么？">
+
+同一种做法在别的社区的名字：BIP 是比特币改进提案，SIMD 是 Solana 的，SIP 有好几个项目在用。数字同样只是编号，例如 BIP-39 是助记词的约定。
+
+</Reveal>
+
+## 想再深入
+
+- [10.6 EIP 与 ERC](../../chains/10-ethereum/06-erc-standards/)（授权的风险、USDT 哪里不标准）
+- [19 章 代币与代币经济](../../protocols/19-tokens-tokenomics/)、[30.7 账户抽象](../../protocols/30-frontiers/07-account-abstraction/)、[30.8 跨链意图](../../protocols/30-frontiers/08-intents-chain-abstraction/)
+- 改协议的 EIP 怎么上线：[Q7](../07-ethereum-upgrades/)
+
+## 来源
+
+- [EIP-1](https://eips.ethereum.org/EIPS/eip-1)（分类与流程）；[ERC 列表](https://eips.ethereum.org/erc)
+- 原文：[ERC-20](https://eips.ethereum.org/EIPS/eip-20)、[ERC-721](https://eips.ethereum.org/EIPS/eip-721)、[ERC-1155](https://eips.ethereum.org/EIPS/eip-1155)、[ERC-4626](https://eips.ethereum.org/EIPS/eip-4626)
+- 草案：[ERC-7683](https://eips.ethereum.org/EIPS/eip-7683)、[ERC-8004](https://eips.ethereum.org/EIPS/eip-8004)
+- ethereum.org，[代币标准](https://ethereum.org/en/developers/docs/standards/tokens/)

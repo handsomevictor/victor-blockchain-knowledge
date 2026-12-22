@@ -1,9 +1,174 @@
 ---
 title: "比特币挖矿到底在“挖”什么？"
+description: 挖矿就是反复算同一个哈希函数，直到碰巧算出一个足够小的数。谁先算出来，谁就能写下一个区块，并领取 3.125 BTC 补贴加手续费。截至 2026-12，全网平均每块要试约 5.8 × 10²³ 次。
 sidebar:
   label: "Q4　比特币挖矿到底在“挖”什么？"
   order: 4
 ---
-import { Aside } from "@astrojs/starlight/components";
+import Box from "~/components/Box.astro";
+import Reveal from "~/components/Reveal.astro";
+import Widget from "~/components/Widget.astro";
+import Flow from "~/components/diagram/Flow.astro";
+import MiningSim from "~/widgets/mining/MiningSim.svelte";
 
-<Aside type="note" title="写作中">这个问题的解答正在编写。</Aside>
+> 你的原话：“比特币的挖矿是怎么挖的？”
+
+## 一句话答案
+
+<Box kind="summary">
+
+挖矿是一场全球抽奖：矿工把一批交易打包，不停地换一个数字去算哈希，谁先碰巧算出一个足够小的结果，谁就有权写下一个区块，并领取新发行的比特币。
+
+</Box>
+
+- **挖的是什么？** 不是藏在某处的币，是“下一个区块由谁来写”的权利。币是写成之后的奖励。
+- **怎么挖？** 改一个数字，算一次哈希，看结果够不够小。不够就再改、再算。
+- **有技巧吗？** 没有已知的捷径。每次尝试的中奖率都一样，只能比谁试得快。
+- **能得多少？** 截至 2026-12，每块 3.125 BTC 补贴，加上本块手续费。
+- **为什么要这么费电？** 因为改历史就得把这些工作重做一遍。电费买来的是“难以篡改”。
+
+## 一步一步看
+
+<Flow
+  width={440} height={600}
+  caption="挖一个区块的全过程。中间的循环要重复约 10 的 23 次方次，最后的检查每个节点只要一瞬间。"
+  nodes={[
+    { id: "a", x: 0, y: 0, w: 250, label: "① 收集交易", sub: "从排队的交易里挑手续费高的" },
+    { id: "b", x: 0, y: 108, w: 250, label: "② 写好奖励交易", sub: "把补贴和手续费付给自己" },
+    { id: "c", x: 0, y: 216, w: 250, label: "③ 拼好区块头，填一个数", sub: "这个数叫 nonce", tone: "def" },
+    { id: "d", x: 0, y: 324, w: 250, label: "④ 算哈希，够小吗？", tone: "accent" },
+    { id: "r", x: 310, y: 270, w: 130, label: "不够小", sub: "换个数再来", tone: "muted" },
+    { id: "e", x: 0, y: 432, w: 250, label: "⑤ 够小：广播给全网", tone: "def" },
+    { id: "f", x: 0, y: 540, w: 250, label: "⑥ 每个节点自己检查", sub: "合规才接受，奖励才算数", tone: "accent" },
+  ]}
+  edges={[
+    { from: "a", to: "b" }, { from: "b", to: "c" }, { from: "c", to: "d" },
+    { from: "d", to: "r" }, { from: "r", to: "c", dashed: true },
+    { from: "d", to: "e", label: "是" }, { from: "e", to: "f" },
+  ]}
+/>
+
+**哈希**（hash）是把任意数据变成一个固定长度数字的函数。输入改一点点，输出就完全不同，而且看不出规律（[3.1 节](../../foundations/03-hashes-merkle/01-what-is-a-hash/)）。比特币用的是连做两次的 SHA-256，结果是 0 到 $2^{256}-1$ 之间的一个大数。
+
+规则只有一句：**这个数不能超过当前的“目标值”。**
+
+$$
+\text{哈希(区块头)} \le \text{目标值}
+$$
+
+目标值越小，中奖的结果越少，就越难。
+
+### 自己挖一块
+
+<Widget title="挖矿模拟器" desc="用真正的 SHA-256 对一个虚构的区块头逐个试。先用 12 位挖几次，再调到 16 位：平均次数会变成 16 倍。">
+  <MiningSim client:visible />
+</Widget>
+
+注意看两件事：每多要求 1 个开头的 0，平均次数就翻一倍；同样的难度，有时几百次就中，有时要一万多次。
+
+## 真实的数字有多大
+
+<Box kind="asof" date="2026-12" source="mempool.space（2026-12-21，难度与区块统计）；Hashrate Index 周报（2026-12-14）；推导见 8.2、8.3 节">
+
+难度约 $1.35 \times 10^{14}$，全网算力约 1 ZH/s，也就是每秒约 $10^{21}$ 次哈希。
+
+</Box>
+
+**第 1 步：每块平均要试多少次。** 难度的定义是“比最初的目标难多少倍”，最初约要 $2^{32}$ 次，所以
+
+$$
+\begin{aligned}
+\text{平均次数} &= 1.35 \times 10^{14} \times 2^{32} \\
+&\approx 5.8 \times 10^{23} .
+\end{aligned}
+$$
+
+相当于要求结果的开头约有 79 个二进制的 0。
+
+**第 2 步：全网要多久。** 除以每秒的次数：
+
+$$
+\frac{5.8 \times 10^{23}}{9.7 \times 10^{20}} \approx 600 \ \text{秒} = 10 \ \text{分钟}.
+$$
+
+这不是巧合。协议每 2016 块（约两周）看一次表：出块快了就把目标值调小，慢了就调大（[8.3 节](../../foundations/08-bitcoin-blocks-mining/03-difficulty/)）。**算力再涨，币也不会挖得更快，只会变得更难挖。**
+
+**第 3 步：一台矿机要多久。** 上面的 $9.7 \times 10^{20}$ 是由难度倒推的；[mempool.space](https://mempool.space/api/v1/mining/hashrate/3d) 按最近实际出块估计，约 $9 \times 10^{20}$ 次/秒，这里用后者。一台每秒 $2.5 \times 10^{14}$ 次的矿机，约占全网的 $2.8 \times 10^{-7}$。全网一天 144 块，所以它平均要
+
+$$
+\frac{1}{144 \times 2.8 \times 10^{-7}} \approx 25{,}000 \ \text{天} \approx 68 \ \text{年}
+$$
+
+才中一次（用前一个数算约 74 年，数量级一样）。所以矿工会加入**矿池**：大家一起抽，中了按出力分钱（[8.5 节](../../foundations/08-bitcoin-blocks-mining/05-miners-pools/)）。
+
+| 谁 | 每秒次数 | 平均多久挖到一块 |
+|---|---|---|
+| 你的浏览器（按 $5 \times 10^{5}$ 次算） | 约 $10^{5}$–$10^{6}$ | 几百亿年 |
+| 一台专用矿机 | 约 $2.5 \times 10^{14}$ | 约 70 年 |
+| 全网 | 约 $10^{21}$ | 约 10 分钟 |
+
+**结论最敏感的假设是全网算力。** 它随币价和矿机更新变化。算力翻倍，单台矿机的等待时间也翻倍，而全网的 10 分钟不变。
+
+## 挖到的币从哪来
+
+每个区块的第一笔交易叫 **coinbase 交易**（和那家同名交易所无关）。它没有付款人，直接产生新币，是比特币**唯一**的发行方式。
+
+- 补贴从 50 BTC 开始，每 21 万块（约 4 年）减半，2024 年 4 月起是 3.125 BTC。
+- 一天约 144 块，全网矿工约收入 $144 \times 3.145 \approx 453$ BTC（每块 3.125 补贴加约 0.02 手续费），其中手续费不到 1%。
+- 多写一聪，整个区块作废。规则由每个节点检查，不由矿工说了算。
+- 总量约 2100 万；截至 2026-12 已发行约 2013 万（[8.4 节](../../foundations/08-bitcoin-blocks-mining/04-reward-supply/)）。
+
+## 你原来的想法：哪里对，哪里要改
+
+| 常见的理解 | 更准确的说法 |
+|---|---|
+| 矿工在解复杂的数学题 | 题目极简单，就是重复算哈希、比大小。难的是次数多 |
+| 币埋在那里，等人挖出来 | 币是写成区块时按规则新发的，事先不存在 |
+| 挖得越久，越快轮到我 | 没有进度条。每次尝试都是新的一张彩票 |
+| 算这些数是白费电 | 结果本身确实没有别的用处，作用在于让篡改的代价很高 |
+| 矿工决定规则 | 矿工只能提议区块，规则由所有全节点检查 |
+
+## 常见追问
+
+<Reveal label="已经 9 分钟没出块了，是不是马上就要出了？">
+
+不是，平均还要再等 10 分钟。这叫“无记忆性”，和掷硬币一样：前面连出多少次反面，都不影响下一次。间隔服从指数分布，等超过 1 小时的概率约 0.25%，大约每三天会遇到一次。
+
+</Reveal>
+
+<Reveal label="用自己的电脑还能挖比特币吗？">
+
+能参加，但几乎不可能挖到。按上表，平均要几百亿年，电费却是每天都要付的。如今基本只有专用芯片（ASIC）在挖。
+
+</Reveal>
+
+<Reveal label="nonce 只有 43 亿种，试完了怎么办？">
+
+一台矿机十几微秒就能试完。之后可以改奖励交易里的一小段自由数据，区块头跟着变，43 亿种又能重来；也可以改时间和版本字段里允许变动的位（[8.2 节](../../foundations/08-bitcoin-blocks-mining/02-proof-of-work/)）。
+
+</Reveal>
+
+<Reveal label="币都发完以后，谁还愿意挖？">
+
+那时矿工只能靠手续费。补贴要到 2140 年前后才归零，但会每 4 年减半。手续费能不能撑起足够的安全，社区讨论了很多年，没有定论。
+
+</Reveal>
+
+<Reveal label="以太坊也这样挖吗？">
+
+以前是，2022 年 9 月起不是了。以太坊改成了质押：用押金代替电费来决定谁出块。见 [Q5](../05-ethereum-staking-yield/)。
+
+</Reveal>
+
+## 想再深入
+
+- [8.1 区块里有什么](../../foundations/08-bitcoin-blocks-mining/01-block-anatomy/)、[8.2 工作量证明](../../foundations/08-bitcoin-blocks-mining/02-proof-of-work/)、[8.3 难度调整](../../foundations/08-bitcoin-blocks-mining/03-difficulty/)
+- [8.4 奖励与 2100 万](../../foundations/08-bitcoin-blocks-mining/04-reward-supply/)、[8.5 矿机与矿池](../../foundations/08-bitcoin-blocks-mining/05-miners-pools/)
+- 有人掌握一半以上算力会怎样：[Q2](../02-bitcoin-51-percent/)
+
+## 来源
+
+- 中本聪，比特币白皮书第 4、6 节：[中文版](https://bitcoin.org/files/bitcoin-paper/bitcoin_zh_cn.pdf)
+- [mempool.space 挖矿统计](https://mempool.space/mining)（难度、算力、区块奖励）
+- [Hashrate Index 周报，2026-12-14](https://hashrateindex.com/blog/hashrate-index-roundup-december-14-2026/)
+- Bitcoin Core 源码 [`validation.cpp`](https://github.com/bitcoin/bitcoin/blob/master/src/validation.cpp)（补贴与减半）

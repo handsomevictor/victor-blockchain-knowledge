@@ -1,9 +1,164 @@
 ---
 title: "以太坊的各次升级分别在干什么？"
+description: 每次升级都是全网约好时间一起换规则。主线有四条：换掉挖矿、让手续费可预测、给 L2 便宜的数据空间、让钱包更好用。截至 2026-12，最近一次是 Fusaka，下一次 Glamsterdam 主网暂定 2027-01-26、尚未激活。
 sidebar:
   label: "Q7　以太坊的各次升级分别在干什么？"
   order: 7
 ---
-import { Aside } from "@astrojs/starlight/components";
+import Box from "~/components/Box.astro";
+import Reveal from "~/components/Reveal.astro";
+import Widget from "~/components/Widget.astro";
+import Flow from "~/components/diagram/Flow.astro";
+import UpgradeTimeline from "~/widgets/upgrades/UpgradeTimeline.svelte";
 
-<Aside type="note" title="写作中">这个问题的解答正在编写。</Aside>
+> 你的原话：“以太坊的各种升级是干什么的？”
+
+## 一句话答案
+
+<Box kind="summary">
+
+升级就是全网约好同一个时刻，一起换一套新规则。近几年的升级主要在做四件事：用质押换掉挖矿，让手续费更好预测，让 L2 更便宜，让钱包更好用。
+
+</Box>
+
+- **为什么要升级？** 协议规则写在每个节点的软件里，想加功能、修问题，就得一起换。
+- **谁决定？** 没有老板。开发者公开讨论、选提案，节点运营者决定装不装。
+- **我要做什么？** 普通用户几乎从来不用做任何事。**让你“升级钱包”“兑换新 ETH”的，都是骗局。**
+- **现在到哪了？** 最近一次是 2025-12 的 Fusaka。下一次 Glamsterdam 暂定 2027-01-26，还没激活。
+
+## 每次解决什么问题，你会感觉到什么
+
+<Box kind="asof" date="2026-12" source="ethereum.org 升级历史与 Glamsterdam 页面；以太坊基金会博客；Ethereum Institutional（2026-12-11）。日期口径同 10.7 节">
+
+下面只列最近几年最重要的几次，按时间排。更早的在后面的时间线组件里。
+
+</Box>
+
+**London，2021-08**
+
+- 解决：手续费靠盲猜出价，常常多付。
+- 你的感觉：钱包里出现“最高费用”和“小费”。一部分手续费从此被销毁。
+
+**The Merge，2022-09**
+
+- 解决：挖矿耗电大、发行多。改用质押来决定谁出块。
+- 你的感觉：几乎没有。余额和地址都没变，手续费也**没有**因此变便宜。能耗降了约 99.95%。
+
+**Shapella，2023-04**
+
+- 解决：质押的 ETH 只能进、不能出。
+- 你的感觉：质押者终于能取回本金了。
+
+**Dencun，2024-03**
+
+- 解决：L2 往主网存数据太贵。新增一种便宜、约 18 天后可删除的数据空间，叫 **blob**。
+- 你的感觉：在 Base、Arbitrum 等 L2 上转账明显便宜。
+
+**Pectra，2025-05**
+
+- 解决：普通账户一次只能做一件事；大额质押要拆成很多份。
+- 你的感觉：钱包可以支持“授权加兑换一次签完”、别人代付手续费（EIP-7702）。
+
+**Fusaka，2025-12**
+
+- 解决：blob 越多，节点下载越累。现在节点只抽查一部分数据。
+- 你的感觉：L2 有更多空间；协议支持手机安全芯片常用的签名方式。
+
+**Glamsterdam，暂定 2027-01-26，未激活**
+
+- 解决：主网本身的处理速度；把“谁拼区块、谁提议区块”的分工写进协议。
+- 你的感觉：如果顺利，主网能装下更多交易。具体效果要等上线后才知道。
+
+## 完整时间线
+
+<Widget title="以太坊升级时间线" desc="点一行，看改了什么、为什么改。按“手续费”或“扩容 / L2”筛选，更容易看出主线。">
+  <UpgradeTimeline client:visible />
+</Widget>
+
+## 一次升级怎么发生
+
+<Flow
+  width={320} height={500}
+  caption="从提案到上线，通常要一年左右。最后一步没人能强迫：不升级的节点会留在旧规则的链上。"
+  nodes={[
+    { id: "a", x: 20, y: 0, w: 280, label: "有人写提案（EIP）", sub: "编号见 Q8", tone: "def" },
+    { id: "b", x: 20, y: 110, w: 280, label: "公开会议决定收哪些" },
+    { id: "c", x: 20, y: 220, w: 280, label: "多家团队各自写软件" },
+    { id: "d", x: 20, y: 330, w: 280, label: "测试网先跑一遍", sub: "Glamsterdam 目前在这里", tone: "accent" },
+    { id: "e", x: 20, y: 440, w: 280, label: "主网到点一起切换", tone: "accent" },
+  ]}
+  edges={[ { from: "a", to: "b" }, { from: "b", to: "c" }, { from: "c", to: "d" }, { from: "d", to: "e" } ]}
+/>
+
+这种全网一起换规则的升级叫**硬分叉**（hard fork）。名字听着像分裂，其实绝大多数时候旧链没人用，仍然只有一条链。
+
+**名字怎么来的？** 城市名加恒星名。Cancun + Deneb = Dencun，Prague + Electra = Pectra，Fulu + Osaka = Fusaka，Amsterdam + Gloas = Glamsterdam。
+
+## 数量级：blob 空间扩大了多少
+
+每个区块里 blob 的**目标个数**，几次调整下来：
+
+| 时间 | 目标 / 上限（个） | 目标是最初的 |
+|---|---|---|
+| 2024-03 Dencun | 3 / 6 | 1 倍 |
+| 2025-05 Pectra | 6 / 9 | 2 倍 |
+| 2025-12-09 | 10 / 15 | 约 3.3 倍 |
+| 2026-01-07 | 14 / 21 | 约 4.7 倍 |
+
+一个 blob 是 131,072 字节（约 131 KB），每 12 秒一个区块。目标 14 个时，一天约能放
+
+$$
+\begin{aligned}
+&14 \times 131{,}072 \ \text{字节} \times 7{,}200 \\
+&\qquad \approx 13 \ \text{GB}.
+\end{aligned}
+$$
+
+这个数假设每块正好达到目标，也没有空块。实际用量看 L2 的需求，可能低得多。
+
+## 你原来的想法：哪里对，哪里要改
+
+| 常见的理解 | 更准确的说法 |
+|---|---|
+| 升级是为了让主网手续费变便宜 | 过去几年主要是让 **L2** 变便宜。The Merge 也不降手续费 |
+| 升级后要换新币 | 不用。地址、余额、合约都照旧 |
+| 有个公司在统一更新 | 没有。软件由多家独立团队写，由运营者自己安装 |
+| “ERC-20”也是一次升级 | 不是。ERC 是应用层约定，不改协议（[Q8](../08-erc-numbers/)） |
+
+## 常见追问
+
+<Reveal label="升级期间我的钱安全吗？">
+
+正常情况下，升级前后余额不变。大额转账可以避开切换的那一两个小时，因为万一有软件出错，确认可能变慢。例如 Fusaka 后不久，一个客户端的漏洞让投票参与率跌到约 75%，但最终确认没有中断（[11.3 节](../../chains/11-ethereum-pos/03-gasper/)）。
+
+</Reveal>
+
+<Reveal label="以太坊真的分裂过吗？">
+
+长期有大量用户的分裂只有一次。2016 年 The DAO 被盗约 360 万 ETH，社区决定用硬分叉退款，不同意的人继续运行旧链，就是今天的 Ethereum Classic。2022 年合并时另起的 ETHW 规模很小。
+
+</Reveal>
+
+<Reveal label="比特币为什么很少升级？">
+
+比特币偏好改动少、改动慢，而且多用“软分叉”（只收紧规则，旧节点还能跟上）。以太坊选择定期改进。前者更稳，后者更灵活，也更容易引入新问题。
+
+</Reveal>
+
+<Reveal label="Glamsterdam 之后还有什么？">
+
+再下一次代号 Hegotá，截至 2026-12 重点转向抵抗量子计算机，主网时间未定。计划经常变，以官方公告为准（[10.7 节](../../chains/10-ethereum/07-upgrades/)、[30.6 节](../../protocols/30-frontiers/06-changing-the-locks/)）。
+
+</Reveal>
+
+## 想再深入
+
+- [10.7 以太坊的升级](../../chains/10-ethereum/07-upgrades/)、[11.1 The Merge 怎么换引擎](../../chains/11-ethereum-pos/01-why-stake/)
+- [10.4 gas 与 EIP-1559](../../chains/10-ethereum/04-gas/)、[13 章 blob 与 L2](../../chains/13-scaling-l2/)、[30.7 账户抽象](../../protocols/30-frontiers/07-account-abstraction/)
+
+## 来源
+
+- ethereum.org：[升级历史](https://ethereum.org/en/ethereum-forks/)、[Glamsterdam](https://ethereum.org/en/roadmap/glamsterdam/)
+- 以太坊基金会博客：[Pectra](https://blog.ethereum.org/2025/04/23/pectra-mainnet)、[Fusaka](https://blog.ethereum.org/2025/11/06/fusaka-mainnet-announcement)
+- Ethereum Institutional，[Glamsterdam 保持 1 月 26 日目标](https://www.ethereuminstitutional.org/insights/glamsterdam-keeps-january-target)（2026-12-11）
+- [EIP-4844](https://eips.ethereum.org/EIPS/eip-4844)（blob 大小）、[EIP-7892](https://eips.ethereum.org/EIPS/eip-7892)（只改 blob 参数的升级）

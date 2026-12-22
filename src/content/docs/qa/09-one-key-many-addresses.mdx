@@ -1,9 +1,160 @@
 ---
 title: "一个私钥为什么能对应好几个地址？"
+description: 私钥乘以一个公开的起点得到公钥，正着几百步，反着约 2 的 128 次方步。地址是公钥换一种写法、配一种锁的结果，所以同一把私钥在比特币上至少有 5 个常见地址，在以太坊等 EVM 链上是同一个。
 sidebar:
   label: "Q9　一个私钥为什么能对应好几个地址？"
   order: 9
 ---
-import { Aside } from "@astrojs/starlight/components";
+import Box from "~/components/Box.astro";
+import Reveal from "~/components/Reveal.astro";
+import Widget from "~/components/Widget.astro";
+import Flow from "~/components/diagram/Flow.astro";
+import FieldCurve from "~/widgets/ecfield/FieldCurve.svelte";
+import KeyToAddresses from "~/widgets/addr/KeyToAddresses.svelte";
 
-<Aside type="note" title="写作中">这个问题的解答正在编写。</Aside>
+> 你的原话：“私钥怎么推公钥？公钥为什么推不出私钥？但为什么同一个私钥能够绑定好几个地址？”
+
+## 一句话答案
+
+<Box kind="summary">
+
+私钥决定唯一一个公钥，公钥再按不同规则“包装”成不同的地址。一把钥匙可以配好几种锁，每种锁有自己的编号。包装方式是公开的，倒推私钥却做不到。
+
+</Box>
+
+- **私钥怎么推公钥？** 私钥是一个随机整数 $k$。从曲线上一个公开的起点 $G$ 出发，“加”$k$ 次，停下的那个点就是公钥。
+- **为什么推不回去？** 正着走有“翻倍”的近路，几百步；反着走看不出方向，公开的最快办法也约要 $2^{128}$ 步。
+- **为什么有好几个地址？** 因为公钥有几种写法、比特币有几种锁、不同的链有不同的规则。
+- **几个地址的钱是通的吗？** 都由同一把私钥控制，但余额各算各的。
+- **你可能还想问的：** 钱包里能生成无数个地址，多半是因为它有**无数把私钥**，都从同一份助记词算出来。
+
+## 第一步：私钥怎么推公钥
+
+椭圆曲线上有一种“点的加法”：两个点相加，得到曲线上的第三个点（[4.2 节](../../foundations/04-elliptic-curves/02-point-addition/)）。公钥就是
+
+$$
+K = kG = \underbrace{G + G + \cdots + G}_{k \ \text{个}} .
+$$
+
+真实的 $k$ 约有 256 位，一个一个加永远加不完。好在可以翻倍。拿一条只有几十个点的**玩具曲线**，算 $13G$：
+
+| 步 | 做什么 | 得到 |
+|---|---|---|
+| 1 | $G$ 翻倍 | $2G$ |
+| 2 | 加一个 $G$ | $3G$ |
+| 3 | 翻倍 | $6G$ |
+| 4 | 翻倍 | $12G$ |
+| 5 | 加一个 $G$ | $13G$ |
+
+5 步代替了 12 步。对 256 位的数，平均约 380 步，最多 510 步，手机一眨眼就算完。
+
+<Widget title="玩具曲线：kG 停在哪里" desc="这条曲线只有几十个点，仅供演示，不是任何真实系统的钥匙。拖动 k，看停下的点怎样乱跳。">
+  <FieldCurve client:visible mode="scalar" initialP={97} />
+</Widget>
+
+## 第二步：为什么推不回去
+
+看上面的点：$k$ 加 1，位置就跳到毫不相干的地方。猜错了，也不知道该往大猜还是往小猜。这种“知道结果，反求倍数”的问题，叫**椭圆曲线离散对数问题**。
+
+| 方向 | 方法 | 步数 |
+|---|---|---|
+| 正向：$k \to K$ | 翻倍再加 | 约 380 |
+| 反向，最笨的办法 | 一个个试 | 平均约 $2^{255}$ |
+| 反向，公开的最好办法 | 靠“碰巧走到同一点” | 约 $2^{128} \approx 3.4 \times 10^{38}$ |
+
+**比一比**：反向的最好办法，也是正向的 $3.4 \times 10^{38} \div 380 \approx 10^{36}$ 倍。
+
+**最敏感的假设是“公开的最好办法”。** 没有人证明不存在更快的方法，只是公开研究几十年没找到实用的。2026 年 12 月，美国政府和两家 AI 公司说部分现用密码有新弱点，没有点名；媒体匿名来源和以太坊基金会的研究者说涉及椭圆曲线，而且不需要量子计算机。细节和证明都没公布，比特币用的这条曲线是否受影响还不清楚（[30.3 节](../../protocols/30-frontiers/03-how-far/)）。数量级的算法见 [4.5 节](../../foundations/04-elliptic-curves/05-ecdlp/)。
+
+## 第三步：一个公钥，怎么变出好几个地址
+
+<Flow
+  width={460} height={300}
+  caption="同一把私钥、同一个公钥，经过不同的包装，得到比特币上 5 个常见地址，和以太坊等 EVM 链通用的 1 个地址。"
+  nodes={[
+    { id: "k", x: 130, y: 0, w: 200, h: 54, label: "一把私钥", sub: "随机整数，绝不公开", tone: "warn" },
+    { id: "K", x: 130, y: 104, w: 200, h: 54, label: "一个公钥", sub: "曲线上的一个点", tone: "def" },
+    { id: "b1", x: 0, y: 226, w: 215, h: 60, label: "比特币：5 个地址", sub: "1…（两个）、3…、bc1q…、bc1p…" },
+    { id: "e", x: 245, y: 226, w: 215, h: 60, label: "以太坊等 EVM 链：0x…", sub: "各条链同一个", tone: "accent" },
+  ]}
+  edges={[ { from: "k", to: "K", label: "× G" }, { from: "K", to: "b1" }, { from: "K", to: "e" } ]}
+/>
+
+原因有三层：
+
+1. **公钥有两种写法。** 完整写法 65 字节，压缩写法 33 字节，说的是同一个点。写法不同，取哈希后就毫不相同，于是有两个 `1` 开头的地址。
+2. **比特币有几种锁。** 地址是锁的简写。`3…`、`bc1q…`、`bc1p…` 是后来加的锁，更省手续费或功能更多。
+3. **不同的链规则不同。** 以太坊换了一种哈希，只取最后 20 字节，写成 `0x…`。
+
+算一算：比特币 $2 + 2 + 1 = 5$ 个，加上 EVM 的 1 个，共 6 个常见的。这只数了普通单签的情况，用自定义脚本还能更多。
+
+<Widget title="一把私钥，多种地址" desc="钥匙由浏览器临时随机生成，仅供学习，切勿存入真实资产。展开两张卡片，比较中间的哈希是否相同。">
+  <KeyToAddresses client:visible />
+</Widget>
+
+**反过来会不会撞上？** 两把不同的私钥得到同一个 20 字节地址，理论上存在：私钥约 $2^{256}$ 种，地址只有 $2^{160}$ 种，平均约 $2^{96}$ 把私钥共用一个。但要专门找出能打开**某个指定**地址的一把，约要试 $2^{160} \approx 1.5 \times 10^{48}$ 次，现实中做不到。
+
+## 别混淆：钱包里的“很多地址”
+
+| | 一把私钥，几个地址 | 一份助记词，无数地址 |
+|---|---|---|
+| 私钥有几把 | 1 把 | 很多把 |
+| 地址怎么来 | 同一公钥换包装 | 按编号算出新私钥，再得地址 |
+| 数量 | 几个 | 几乎无限 |
+| 泄露一把私钥 | 这几个地址都危险 | 通常只影响那一把 |
+| 泄露助记词 | （不适用） | 全部危险 |
+
+比特币钱包每次收款给你新地址，靠的是右边这种（[5.6 节](../../foundations/05-keys-addresses-wallets/06-hd-wallet/)）。
+
+## 你原来的想法：哪里对，哪里要改
+
+| 你说的 | 对不对 |
+|---|---|
+| “公钥推不出私钥” | 对，但意思是“用公开的办法、现有的算力做不到”，不是数学上不可能 |
+| “但为什么能绑定好几个地址” | 两件事不矛盾。倒推难，说的是 公钥 → 私钥；多个地址，说的是 公钥 → 地址 |
+| “绑定” | 其实没有登记手续。地址是算出来的，不联网也能算，链上事先不知道它存在 |
+
+## 常见追问
+
+<Reveal label="我在 Base 和以太坊上的地址一样，余额为什么不同？">
+
+同一把私钥在所有 EVM 链上算出同一个地址，但每条链有自己的账本。就像用同一个名字在两家银行开户，余额各记各的。
+
+</Reveal>
+
+<Reveal label="别人转到了我的另一种地址，钱丢了吗？">
+
+通常没丢。只要那个地址也是你的私钥算出来的，换一个支持这种地址的钱包就能看到。钱包只显示它会去查的那几种。
+
+</Reveal>
+
+<Reveal label="知道我的地址，能算出公钥吗？">
+
+看类型。`1…`、`3…`、`bc1q…`、`0x…` 里只有哈希，推不回去；`bc1p…` 里直接就是调整后的公钥。不管哪种，第一次花钱时公钥都会公开（以太坊上签过名也可能公开）。用公开的办法，知道公钥仍然推不出私钥；但将来若有更强的攻击，公钥已公开的地址会先受影响（[30.4 节](../../protocols/30-frontiers/04-which-coins/)）。
+
+</Reveal>
+
+<Reveal label="同一把私钥能当 Solana 钱包用吗？">
+
+不能直接用。Solana 用的是另一条曲线，规则不同。多链钱包是从同一份助记词另外算一把 Solana 的私钥。
+
+</Reveal>
+
+<Reveal label="一个地址能对应好几把私钥吗？">
+
+能，而且很常用，叫多签：例如 3 把钥匙里任意 2 把签名才能花。那是把“需要哪几把钥匙”写进了锁里（[5.7 节](../../foundations/05-keys-addresses-wallets/07-what-is-a-wallet/)）。
+
+</Reveal>
+
+## 想再深入
+
+- 正向与反向：[4.4 标量乘法](../../foundations/04-elliptic-curves/04-scalar-multiplication/)、[4.5 为什么反过来难](../../foundations/04-elliptic-curves/05-ecdlp/)
+- 地址：[5.1 私钥 → 公钥 → 地址](../../foundations/05-keys-addresses-wallets/01-key-to-address/)、[5.2 比特币的几种地址](../../foundations/05-keys-addresses-wallets/02-bitcoin-address-types/)、[5.3 以太坊与其他链](../../foundations/05-keys-addresses-wallets/03-ethereum-and-others/)
+- 哪种地址会先露出公钥：[30.4 节](../../protocols/30-frontiers/04-which-coins/)
+
+## 来源
+
+- *Mastering Bitcoin*（第 3 版），[第 4 章 Keys and Addresses](https://github.com/bitcoinbook/bitcoinbook/blob/develop/ch04_keys.adoc)
+- SECG，[SEC 2](https://www.secg.org/sec2-v2.pdf)（secp256k1 参数）；[比特币改进提案](https://github.com/bitcoin/bips)（BIP-141、173、341）
+- ethereum.org，[以太坊账户](https://ethereum.org/zh/developers/docs/accounts/)
+- 维基百科，[Pollard's rho](https://en.wikipedia.org/wiki/Pollard%27s_rho_algorithm_for_logarithms)
