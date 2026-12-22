@@ -51,9 +51,12 @@ export function positionState(p: Position & { mark: number }): State {
 }
 
 export type Parsed = { ok: true; value: number } | { ok: false; error: string };
-export function parseNum(text: string, min: number, max: number, name: string): Parsed {
+export function parseNum(text: string, min: number, max: number, rawName: string): Parsed {
+  // 名字以拉丁字母或数字结尾时，后面接中文要空一格（如“放大系数 A 要是数字”）
+  const name = /[A-Za-z0-9]$/.test(rawName) ? rawName + " " : rawName;
+  const lead = /^[A-Za-z0-9]/.test(rawName) ? " " : "";
   const t = text.trim().replace(/[,，_]/g, "");
-  if (t === "") return { ok: false, error: `请填写${name}。` };
+  if (t === "") return { ok: false, error: `请填写${lead}${name.trimEnd()}。` };
   if (t.startsWith("-")) return { ok: false, error: `${name}不能是负数。` };
   if (!/^\d+(\.\d+)?$/.test(t)) return { ok: false, error: `${name}要是数字，例如 ${min < 1 ? "2.5" : min.toLocaleString("en-US")}。` };
   const v = Number(t);

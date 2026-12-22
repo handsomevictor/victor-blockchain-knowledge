@@ -1,0 +1,160 @@
+---
+title: 22.8　现状与风险：2026-12 的链上借贷
+description: 截至 2026-12-22，DeFiLlama 借贷类共 676 个协议，TVL（不含借出）约 378 亿美元，借出约 219 亿；Aave v3 约 122 亿遥遥领先，其后是 Morpho、Spark；以太坊约占 55%，Solana 约 5%（Jupiter Lend 与 Kamino 各约 8.6–8.8 亿）。过去一年借贷类费用约 14.9 亿美元，大部分作为利息给了存款人，协议收入约 3 亿。2025-11 到 2026-12 的坏账与事故包括 Stream Finance 拖累多个策展金库、Moonwell 两次预言机问题、Venus 被操纵、Kelp DAO 事件留下 Aave 数万 WETH 赤字。最后给一张只讲机制的风险清单。
+sidebar:
+  label: 22.8　现状与风险
+  order: 8
+---
+import Box from "~/components/Box.astro";
+import Reveal from "~/components/Reveal.astro";
+import Flow from "~/components/diagram/Flow.astro";
+
+## 先说口径：TVL 不含借出去的钱
+
+DeFiLlama 给借贷协议的默认 TVL，是**存进来、还没被借走的钱**（加上抵押品），借出去的部分单独记作 borrowed。原因是借出的钱往往又被存进了别的协议，算两次会重复（[18.7 节](../../18-chains-and-protocols/07-protocol-map/)）。
+
+所以“存款总额 ≈ TVL + 借出”。例子：Aave v3 的 TVL 约 122 亿、借出约 87 亿，存款和抵押品合计约 209 亿。看到不同来源的“规模”差一倍，先看是哪种口径（22.6 节 Kamino 的 DeFiLlama 与 Blockworks 数字就是这样）。
+
+## 规模与排名
+
+<Box kind="asof" date="2026-12" source="本书据 DeFiLlama 公开接口 api.llama.fi/protocols 读取（2026-12-22 约 01:08 UTC）：类别为 Lending 的 676 个条目，TVL 取默认字段（不含借出），借出取 chainTvls.borrowed；不含 CDP 稳定币（Sky 等另成一类）。实时页面：defillama.com/protocols/lending">
+
+借贷类合计：TVL 约 **378 亿美元**，借出约 **219 亿**（第 18.7 节 12-21 读到的是 376 亿，相差一天）。
+
+| 协议 | TVL（亿美元） | 借出 | 主要在哪 |
+|---|---|---|---|
+| Aave v3 | 122.2 | 86.7 | 以太坊约 104 亿 |
+| Morpho | 83.9 | 41.8 | 以太坊、Base 等 |
+| SparkLend | 27.7 | 15.7 | 以太坊 |
+| JustLend | 25.5 | 1.8 | Tron |
+| Maple | 16.7 | 6.0 | 机构借贷 |
+| Hyperliquid Earn | 15.0 | 3.7 | Hyperliquid |
+| Aave v4 | 9.6 | 5.5 | 以太坊等（2026-03 起） |
+| Compound v3 | 9.4 | 4.3 | 多条 EVM 链 |
+| Jupiter Lend | 8.8 | 8.2 | Solana |
+| Kamino Lend | 8.6 | 5.9 | Solana |
+
+Euler v2 约 1.7 亿（借出约 0.9 亿），2025-10-01 时约 16.9 亿。
+
+</Box>
+
+<Flow
+  width={500} height={300}
+  caption="借贷类 TVL 的链分布（DeFiLlama，2026-12-22，按各链 TVL 合计约 378 亿计）。以太坊一家过半；Base 主要是 Morpho 与 Aave；Tron 几乎全是 JustLend；Solana 主要是 Jupiter Lend 与 Kamino；Hyperliquid 主要是 Hyperliquid Earn 与 HyperEVM 上的借贷协议。"
+  nodes={[
+    { id: "e", x: 0, y: 0, w: 500, h: 64, label: "以太坊 约 209 亿（55.2%）", sub: "Aave、Morpho、Spark", tone: "accent" },
+    { id: "b", x: 0, y: 100, w: 155, label: "Base 32 亿", sub: "8.5%", tone: "def" },
+    { id: "t", x: 172, y: 100, w: 155, label: "Tron 26 亿", sub: "6.8%", tone: "def" },
+    { id: "s", x: 345, y: 100, w: 155, label: "Solana 19 亿", sub: "5.0%", tone: "def" },
+    { id: "h", x: 0, y: 190, w: 155, label: "Hyperliquid 19 亿", sub: "4.9%" },
+    { id: "n", x: 172, y: 190, w: 155, label: "BNB Chain 15 亿", sub: "3.9%" },
+    { id: "o", x: 345, y: 190, w: 155, label: "其他 59 亿", sub: "约 15.7%", tone: "muted" },
+  ]}
+  edges={[]}
+/>
+
+**这一年的走势**：借贷 TVL 跟着币价和几次事故大起大落。Aave v3 的 TVL 2025-10-01 约 430 亿美元，2026-04-15 约 259 亿，Kelp 事件后两周（2026-05-01）约 136 亿，9 月回到约 175 亿，12 月约 122 亿；Kamino Lend 在 2025-10-07 达到约 33.7 亿的高点，现在约 8.6 亿。这里面有多少是“钱撤走了”、有多少是“币价跌了”，要分开看：2026-12-21 ETH 约 1,500 美元、SOL 约 58 美元，同样多的币折成美元少了很多（18.7 节）。
+
+## 谁在赚钱
+
+<Box kind="asof" date="2026-12" source="本书据 DeFiLlama 公开接口 api.llama.fi/overview/fees（dataType = dailyFees、dailyRevenue）的 total1y 字段计算：过去 365 天（截至 2026-12-21），类别为 Lending，同一父协议的各版本合并；与第 18.6 节同一份数据">
+
+借贷类过去一年**费用约 14.9 亿美元，收入约 3.05 亿**。费用主要是借款人付的利息，大部分转给了存款人；收入是协议自己留下的部分（储备因子、清算分成等）。
+
+| 协议 | 费用（亿美元） | 收入 | 收入 ÷ 费用 |
+|---|---|---|---|
+| Aave | 6.14 | 0.99 | 约 16% |
+| Morpho | 2.44 | 0 | 0 |
+| Maple | 1.08 | 0.15 | 约 13% |
+| Spark | 0.61 | 0.05 | 约 8% |
+| Kamino | 0.55 | 0.08 | 约 14% |
+| Fluid（借贷部分） | 0.41 | 0.06 | 约 14% |
+| Jupiter（借贷部分） | 0.38 | 0.02 | 约 5% |
+| Compound | 0.25 | 0.03 | 约 11% |
+| Euler | 0.23 | 0.01 | 约 4% |
+
+上表按费用从高到低**选列**了本章提到的协议（另有 Venus、Dolomite 等未列）。DeFiLlama 的借贷类里还有 World Liberty Financial（费用 1.29 亿，全部记为收入），其收入构成与普通借贷池不同，本书不展开。Morpho 收入为 0，是因为它的市场合约本身不抽成（费用开关可由治理打开，上限 25%），利息全部给存款人，策展人另向金库收费。
+
+</Box>
+
+## 2025-11 到 2026-12：坏账与事故
+
+<Box kind="asof" date="2026-12" source="The Block、Cointelegraph、Phemex（Stream，2025-11）；The Block（Moonwell，2026-02-18；2026-08）；The Block、BlockSec（Venus，2026-03）；Aave 治理论坛（Kelp，2026-04 与 2026-12-17；币安热钱包事件，2026-10-30）；CryptoSlate（Moonwell 追偿提案，2026-08）；Allez Labs 经 Solana Compass（Kamino，2026-12-05）；Cointelegraph（Drift，2026-12-14）；Unchained（2026-11-05，引用 LlamaRisk）；Aave 治理论坛 TokenLogic 帖（2026-12-17，12 月大跌）">
+
+| 时间 | 事件 | 结果 |
+|---|---|---|
+| 2025-11 | Stream Finance 的 xUSD 崩盘（22.5 节） | Euler、Morpho、Silo 上多个策展金库出现坏账 |
+| 2026-02 | Moonwell（Base）cbETH 价格配置错误：只用了 cbETH/ETH 兑换比 | 约 178 万美元坏账；据之后的追偿提案（CryptoSlate 报道），约 181 个借款人被清算 |
+| 2026-03-15 | Venus（BNB Chain）THE 代币被操纵：利用供应上限与“捐赠”的漏洞 | 约 215 万美元坏账（BlockSec 估计被提取约 577 万） |
+| 2026-04-01 | Drift（Solana）被盗约 2.8 亿美元（各家 2.7–2.95 亿） | 9 月以 Velocity 重启，12-31 关停 |
+| 2026-04-18 | Kelp DAO rsETH 被伪造消息放出，押进 Aave 借走 WETH | Aave 赤字约 8.3 万 WETH，Umbrella 暂停，DAO 拟出资补上（22.4 节） |
+| 2026-08-27 | Moonwell（Base）MAMO 预言机被操纵 | 约 870 万美元（CertiK、PeckShield；另有估计约 570 万） |
+| 2026-10-29 | 据 Aave 治理论坛的官方说明，与币安热钱包被盗者相关的一组地址存入 6,000 万 USDT，借走 19,762 WETH（约 4,460 万美元） | Aave 冻结了 v3 的 175 个、v4 的 117 个储备；仓位仍超额抵押，未报告坏账；USDC、USDT 在所有 v3 市场（含 e-mode）的 LTV 此后为 0 |
+| 2026-12-04/05 | ETH 大跌约 17% | 据 TokenLogic 治理帖，Aave 以太坊核心市场两天（12-04、12-05）清算 3,200 多次、超过 3.7 亿美元债务，协议收入约 1,050 万美元，未见新坏账报道；据 Kamino 风险管理方 Allez Labs，12-04 清算人共还债约 1,330 万美元（约 7,000 个仓位），坏账 0（单一来源） |
+
+</Box>
+
+把这张表和 22.4 节的三个坏账来源对一对：Moonwell 两次、Venus 是**预言机/定价**问题；Stream、Kelp 是**抵押品本身突然不值钱**；12 月的大跌是一次“清算机制正常工作”的压力测试。最大的损失都不是来自“清算人不够快”，而是来自**协议接受了什么当抵押品、按什么价格算**。
+
+## 风险清单（只讲机制）
+
+<Box kind="pitfall" title="这不是投资建议">
+
+下面只列出借贷协议在机制上会出问题的地方，以及在哪一节讲过。不推荐存哪里、借多少、开几倍循环。
+
+</Box>
+
+| 风险 | 是什么 | 本书哪里讲 |
+|---|---|---|
+| 预言机 | 价格错了、延迟了、被操纵了，清算和放贷都按错的价格进行 | 17.5、17.6 节，22.4 节 |
+| 清算失败 | 价格跳空、抵押品卖不动、链拥堵，清算来不及，留下坏账 | 22.4 节 |
+| 抵押品本身 | 桥包装币、LST、收益代币背后的东西出事，抵押品突然不值钱 | 17.4 节、18.3 节、第 24 章 |
+| 取不出钱 | 利用率 100% 时存款人无法提取，直到有人还款或新存款 | 22.2 节 |
+| 策展人 | 金库把钱放进高风险市场，决定的人不承担亏损 | 22.5 节 |
+| 治理与管理员 | 参数、上限、冻结、升级由谁决定，改动前等多久 | 18.5 节 |
+| 智能合约 | 代码漏洞，常与闪电贷组合利用 | 22.7 节、第 29 章 |
+| 稳定币脱锚 | 借出或抵押的稳定币脱锚，HF 和坏账一起变 | 第 23 章 |
+| 传染 | 一个协议出事，接受它的代币的借贷市场跟着出事 | 18.3 节 |
+| 自己的仓位 | 借满上限、高倍循环、利差倒挂，都会让 HF 很快跌到 1 | 22.3、22.7 节 |
+
+## 自测
+
+**1.** 某协议在 DeFiLlama 上 TVL 10 亿、借出 6 亿。另一个数据源说它“存款 16 亿”。哪个对？
+
+<Reveal>
+
+都可能对，口径不同。DeFiLlama 的 TVL 不含借出额，是“存进来还没被借走的钱”；存款总额 ≈ TVL + 借出 = 16 亿。比较规模时要统一口径，不能拿一家的 TVL 和另一家的存款总额直接比。
+
+</Reveal>
+
+**2.** 借贷类一年费用约 14.9 亿美元，收入只有约 3 亿。剩下的钱去了哪里？
+
+<Reveal>
+
+大部分是借款人付的利息，作为存款利息给了存款人（22.2 节：存款利率 = 借款利率 × U × (1 − 储备因子)），协议只留下储备因子、清算分成等一小部分。所以借贷协议的“费用”很高，“收入”只占一小部分，这和 DEX 把大部分手续费给 LP 是同一个道理（18.6 节）。
+
+</Reveal>
+
+**3.** 从 2025-11 到 2026-12 的事故表看，借贷协议最大的损失主要来自哪类问题？
+
+<Reveal>
+
+主要来自“接受了什么当抵押品、按什么价格算”：Stream 的 xUSD、Kelp 的 rsETH 是抵押品本身突然失去价值；Moonwell 两次、Venus 是价格配置错误或被操纵。清算机制本身在 2026-12 的大跌中正常工作。
+
+</Reveal>
+
+<Box kind="summary">
+
+截至 2026-12-22，DeFiLlama 借贷类 676 个协议 TVL（不含借出）约 378 亿美元、借出约 219 亿，存款总额 ≈ TVL + 借出；Aave v3 约 122 亿居首，其后是 Morpho、Spark，以太坊约占 55%，Solana 约 5%（Jupiter Lend 与 Kamino 各约 8.6–8.8 亿）；过去一年借贷类费用约 14.9 亿、收入约 3 亿，利息大部分给了存款人；2025-11 以来的主要损失来自抵押品本身失去价值（Stream、Kelp）和定价错误（Moonwell、Venus），12 月的大跌中清算正常运转；风险清单：预言机、清算失败、抵押品、取不出钱、策展人、治理、合约、脱锚、传染和自己的杠杆。
+
+</Box>
+
+## 来源与延伸阅读
+
+- DeFiLlama，借贷类协议排名（实时）：[defillama.com/protocols/lending](https://defillama.com/protocols/lending)
+- DeFiLlama，费用与收入（实时）：[defillama.com/fees](https://defillama.com/fees)
+- Aave 治理论坛，rsETH 事件报告（2026-04-20）：[governance.aave.com/t/rseth-incident-report-april-20-2026/24580](https://governance.aave.com/t/rseth-incident-report-april-20-2026/24580)
+- Aave 治理论坛，Binance Hot Wallet Exploit: Aave's Response（2026-10-30）：[governance.aave.com/t/binance-hot-wallet-exploit-aaves-response/25954](https://governance.aave.com/t/binance-hot-wallet-exploit-aaves-response/25954)
+- CryptoSlate，Moonwell cbETH 追偿方案（2026-08）：[cryptoslate.com/moonwell-has-a-1-8m-liquidity-hole-and-its-latest-plan-allocates-0-to-fix-it](https://cryptoslate.com/moonwell-has-a-1-8m-liquidity-hole-and-its-latest-plan-allocates-0-to-fix-it/)
+- Solana Compass，转述 Allez Labs 对 Kamino 12-04 清算的统计（2026-12-05）：[solanacompass.com/news/kamino-took-0-in-bad-debt-as-liquidators-repaid-133m-on-dec-4-allez-labs-says](https://solanacompass.com/news/kamino-took-0-in-bad-debt-as-liquidators-repaid-133m-on-dec-4-allez-labs-says)
+- Unchained，Aave 风险管理方对 2026-10-29 大额借款的回应（2026-11-05）：[unchainedcrypto.com/aaves-risk-manager-wants-a-borrowing-speed-limit-after-binance-hackers-took-44-6-million](https://unchainedcrypto.com/aaves-risk-manager-wants-a-borrowing-speed-limit-after-binance-hackers-took-44-6-million/)

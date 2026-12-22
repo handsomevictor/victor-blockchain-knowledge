@@ -5,8 +5,71 @@ sidebar:
   order: 0
 ---
 import BlockHeader from "~/components/BlockHeader.astro";
-import { Aside } from "@astrojs/starlight/components";
+import Flow from "~/components/diagram/Flow.astro";
+import Box from "~/components/Box.astro";
 
 <BlockHeader height={22} />
 
-<Aside type="note" title="写作中">本章正在编写，敬请期待。</Aside>
+你也许在 Kamino 上存过 USDC、开过 Multiply，或者在 Aave、Morpho、Jupiter Lend 上借过钱。这一章回答一个问题：**没有信用审查，借贷协议怎样保证借出去的钱收得回来？**
+
+短答案：靠**超额抵押 + 随时清算**。借款人先押一笔比借款更值钱的资产；协议用预言机价格每时每刻计算“健康因子”，一旦抵押品快要不够还债，任何人都可以替借款人还掉一部分债务、按折扣拿走抵押品，从中赚一笔罚金。利率不由人定，而由池子被借走的比例（利用率）自动决定。围绕这个核心，还要搞懂：清算人为什么愿意来、坏账从哪来又由谁承担、共享池和隔离市场有什么取舍、Kamino 这样的真实协议具体是怎么搭的，以及闪电贷和循环借贷。
+
+本章只讲机制，**不构成任何投资建议**，不推荐存哪里、借多少或开几倍杠杆。
+
+## 本章地图
+
+<Flow
+  width={500} height={650}
+  caption="22.1 讲为什么只能靠抵押；22.2 讲利率怎么由利用率决定；22.3 讲健康因子和清算价的数学。之后分两路：左边是清算与坏账（22.4）和闪电贷、循环借贷（22.7）；右边是协议怎么组织（22.5 共享池与隔离市场、策展金库）和 Kamino 的具体实现（22.6）。22.8 给出 2026-12 的规模、事故与风险清单。"
+  nodes={[
+    { id: "s1", x: 125, y: 0, w: 250, label: "22.1 为什么要超额抵押", sub: "三方、资金流、和永续对比", tone: "accent" },
+    { id: "s2", x: 125, y: 115, w: 250, label: "22.2 利率模型", sub: "利用率、拐点、份额 × 指数", tone: "def" },
+    { id: "s3", x: 125, y: 230, w: 250, label: "22.3 健康因子", sub: "LTV、清算阈值、清算价", tone: "def" },
+    { id: "s4", x: 0, y: 355, w: 230, label: "22.4 清算与坏账", sub: "罚金、close factor、谁兜底" },
+    { id: "s5", x: 270, y: 355, w: 230, label: "22.5 共享池与隔离市场", sub: "Aave、Morpho、策展金库" },
+    { id: "s7", x: 0, y: 470, w: 230, label: "22.7 闪电贷与循环", sub: "几何级数、利差、清算价" },
+    { id: "s6", x: 270, y: 470, w: 230, label: "22.6 Kamino 深入", sub: "市场、Scope、Multiply" },
+    { id: "s8", x: 125, y: 590, w: 250, label: "22.8 现状与风险", sub: "排名、事故、风险清单", tone: "muted" },
+  ]}
+  edges={[
+    { from: "s1", to: "s2" },
+    { from: "s2", to: "s3" },
+    { from: "s3", to: "s4" },
+    { from: "s3", to: "s5" },
+    { from: "s4", to: "s7" },
+    { from: "s5", to: "s6" },
+    { from: "s7", to: "s8" },
+    { from: "s6", to: "s8" },
+  ]}
+/>
+
+## 本章各节
+
+1. [为什么链上借贷要超额抵押](01-why-overcollateral/)：没有身份和追债，抵押品就是信用；存款人、借款人、清算人三方与资金流；和银行、永续保证金的对比
+2. [利率模型：利用率曲线与拐点](02-interest-rates/)：U = 借出 ÷ 存入；分段线性曲线与拐点；存款利率 = 借款 × U × (1 − 储备因子)；Kamino 的多点曲线、Morpho 的自适应曲线；份额 × 指数（含组件 **利率曲线**）
+3. [LTV、清算阈值与健康因子](03-health-factor/)：两条线与缓冲；HF 公式；清算价与“能承受的跌幅 = 1 − 1/HF”；多抵押品与借款因子；与永续强平价对比
+4. [清算：谁来清算、赚多少、坏账从哪来](04-liquidation/)：清算的五步与清算人的账；close factor；固定罚金、荷兰式与 Kamino 的渐进清算；罚金固定时的陷阱；坏账的来源与谁来扛（含组件 **健康因子与清算模拟**）
+5. [共享池、隔离市场与策展金库](05-pools-vs-markets/)：Aave v3 共享池与它的风险工具；Aave v4 枢纽与辐条；Compound v3、Morpho、Euler v2、Kamino 的隔离市场；策展人做决定、存款人担亏损
+6. [Kamino 深入](06-kamino/)：K-Lend 的市场与储备；一个储备的全部参数；Scope 预言机；分段清算与“自动去杠杆”；Multiply、Liquidity 与 Earn 金库；规模、收入、KMNO；与 Jupiter Lend 等对比
+7. [闪电贷与循环借贷](07-flash-loop/)：同一笔交易内借还；清算、换抵押品、搬仓位与攻击；杠杆 = 几何级数，极限 1/(1 − LTV)；净收益与利差；清算价随杠杆变化（含组件 **循环借贷计算器**）
+8. [现状与风险：2026-12 的链上借贷](08-landscape-risks/)：TVL 与借出的口径；排名与链分布；费用与收入；2025-11 到 2026-12 的坏账与事故；风险清单
+
+<Box kind="intuition" title="这一章和前后章节的关系">
+
+引用但不重讲：原子性和闪电贷的第一次出场在 [18.3 节](../18-chains-and-protocols/03-composability/)，Stream、Kelp 等风险传染事件也在那里；协议收入怎么分在 [18.6 节](../18-chains-and-protocols/06-revenue/)；预言机与操纵在 [17.5](../../chains/17-bridges-oracles/05-oracles/)、[17.6 节](../../chains/17-bridges-oracles/06-oracle-manipulation/)；清算人抢跑是一种 MEV，见 [12.2 节](../../chains/12-mev-pbs/02-mev-types/)；清算人怎样在 DEX 上卖抵押品、滑点从哪来在[第 20 章](../20-dex/)；永续的保证金、强平价和清算瀑布在 [21.3](../21-perpetuals/03-leverage-margin/)、[21.5 节](../21-perpetuals/05-liquidation-adl/)，本章 22.3、22.4 节和它们对比。
+
+往后：DAI / Sky、Liquity 这类“押抵押品、铸稳定币”的 CDP 在[第 23 章](../23-stablecoins/)；LST 作抵押、再质押与循环叠加的风险在[第 24 章](../24-staking-restaking/)；各链借贷协议的图鉴在[第 27 章](../27-protocol-atlas/)；借贷协议被盗与操纵的逐步复盘在[第 29 章](../29-security-lessons/)。
+
+</Box>
+
+<Box kind="asof" date="2026-12" source="见各节时效框与来源">
+
+本章的协议参数来自 Aave 官方接口与各协议文档、源码（2026-12-22 读取）；TVL、借出、费用来自本书从 DeFiLlama 公开接口读取的数据（2026-12-21/22，方法写在各节）；事件来自协议治理论坛与主流媒体，单一来源的标注“据报道”，官方说法与第三方分析分开写。价格快照沿用 2026-12-21 UTC 中午：ETH 约 1,500 美元、BTC 约 45,100 美元、SOL 约 58 美元。所有例子里的仓位和组件里的默认参数都是虚构的，除非注明出处。
+
+</Box>
+
+## 前置知识
+
+- [第 18.3 节](../18-chains-and-protocols/03-composability/)：原子交易与闪电贷。
+- [第 21.3 节](../21-perpetuals/03-leverage-margin/)：杠杆、保证金与强平价。
+- [第 17.5 节](../../chains/17-bridges-oracles/05-oracles/)：预言机怎样把价格送上链。

@@ -1,0 +1,233 @@
+---
+title: 22.4　清算：谁来清算、赚多少、坏账从哪来
+description: HF 跌破 1 后，任何人都可以替借款人还掉一部分债务，按“还款 × (1 + 罚金)”拿走抵押品，再去 DEX 卖掉赚差价。各家规则不同：Aave v3 罚金固定、一次最多还 50%（HF ≤ 0.95，或被清算的那种资产不足 2,000 美元时 100%）；Aave v4 和 Euler 让罚金随 HF 下降而升高（荷兰式）；Kamino 每次最多清 20%、罚金按 LTV 超出清算线的幅度定，并封顶在 1 − LTV；Morpho 按 LLTV 定罚金；Compound v3 由协议先吸收仓位再折价卖抵押品。罚金固定时，若抵押 ÷ 债务已低于 1 + 罚金，每清算一次仓位反而更差。价格跳空、抵押品卖不动、预言机出错，会让抵押品不够还债，留下坏账；借贷没有 ADL，坏账先由协议的安全模块或金库承担，最后落到存款人身上。本节附清算模拟组件。
+sidebar:
+  label: 22.4　清算
+  order: 4
+---
+import Box from "~/components/Box.astro";
+import Reveal from "~/components/Reveal.astro";
+import Flow from "~/components/diagram/Flow.astro";
+import Widget from "~/components/Widget.astro";
+import HealthLiq from "~/widgets/healthliq/HealthLiq.svelte";
+
+## 一次清算的五步
+
+HF < 1 之后，协议不会自己去卖你的抵押品（Compound v3 是例外，后面讲）。它只是**允许任何人**来做这件事，并给一笔奖励：
+
+<Flow
+  width={500} height={560}
+  caption="一次清算。清算人先替借款人还掉一部分债务，合约按“还款 × (1 + 罚金)”的价值把抵押品转给他，他再去 DEX 卖掉。清算人的利润 = 罚金 − 协议分成 − gas − 卖出时的滑点。还款的钱可以用闪电贷借来（22.7 节），所以清算人不需要自己有本金。"
+  nodes={[
+    { id: "o", x: 90, y: 0, w: 320, label: "① 预言机更新：ETH 跌了", sub: "某个仓位的 HF 变成 0.98", tone: "muted" },
+    { id: "l", x: 90, y: 110, w: 320, label: "② 清算人发交易", sub: "替借款人还 1,000 USDC 债务", tone: "accent" },
+    { id: "p", x: 90, y: 220, w: 320, label: "③ 合约转出抵押品", sub: "价值 1,000 × 1.05 = 1,050 的 ETH", tone: "def" },
+    { id: "f", x: 90, y: 330, w: 320, label: "④ 协议分走罚金的一成", sub: "50 × 10% = 5 美元进储备", tone: "muted" },
+    { id: "s", x: 90, y: 440, w: 320, label: "⑤ 清算人在 DEX 卖掉 ETH", sub: "毛利 45 美元，减去 gas 和滑点", tone: "warn" },
+  ]}
+  edges={[
+    { from: "o", to: "l" },
+    { from: "l", to: "p" },
+    { from: "p", to: "f" },
+    { from: "f", to: "s" },
+  ]}
+/>
+
+**罚金**（liquidation bonus / penalty）是从借款人身上拿走的：借款人少了 1,050 美元的 ETH，只少了 1,000 美元的债，净亏 50。这 50 美元一部分给清算人，一部分给协议（Aave 叫 liquidation protocol fee；2026-08 时以太坊核心市场多数抵押品是罚金的 10%，USDC、DAI 为 20%，据 LlamaRisk 治理帖）。
+
+**清算人的账**：
+
+- 罚金必须**大于**gas 加上卖出抵押品的滑点。抵押品越难卖（池子越浅，[20.2 节](../../20-dex/02-constant-product/)），滑点越大，需要的罚金越高。这就是长尾小币罚金高、LTV 低的原因。
+- 清算人之间是**抢**的关系：谁的交易紧跟在预言机更新后面上链，谁拿到这笔罚金。这是 MEV 里“好的那一种”（[12.2 节](../../../chains/12-mev-pbs/02-mev-types/)），利润大部分以小费的形式流给出块者。Aave 2025 年起在以太坊上用 Chainlink 的 SVR，把“紧跟预言机更新清算”的权利拍卖掉，收回一部分（[17.5 节](../../../chains/17-bridges-oracles/05-oracles/)）。
+
+<Box kind="asof" date="2026-12" source="Aave 博客 Historical liquidations（2026-02）；Aave 治理论坛 TokenLogic 帖子“Closing the WETH Deficit on Aave V3 Ethereum Core”（2026-12-17）；Cryptonomist（2026-12-19）；Kamino 文档 Risk（2026-12-22 读取）">
+
+- **Aave + SVR**：2025-03 到 2026-02 初，SVR 覆盖了约 6.75 亿美元的清算，为 Aave 收回约 1,600 万美元，收入按 Aave 65%、Chainlink 35% 分。2026-12-04/05 ETH 大跌约 17% 时，SVR 在以太坊、Base、Arbitrum 上又收回约 3,370 ETH。
+- **同一次大跌**：据 TokenLogic 治理帖（12-17），12-04、12-05 **两天**以太坊核心市场清算 3,200 多次、超过 3.7 亿美元债务，协议收入约 1,050 万美元。未见新增坏账的报道。
+- **Kamino（官方说法）**：2026-02-05/06 SOL 跌约 18%，发生 55,649 次清算、拿走约 1,936 万美元抵押品，坏账为 0；Kamino 称在 5 次压力事件中都没有坏账。
+
+</Box>
+
+## 一次清多少：close factor
+
+清算人能替你还多少债？还得太少，仓位还是不健康；还得太多，你被罚的就多。各家的取舍不同：
+
+<Box kind="definition" title="可清算比例（close factor）">
+
+一次清算最多能还掉债务的百分之几。**Aave v3**（3.3 版起）的规则**按单个资产算**：清算人每次指定“拿哪一种抵押品、还哪一种债务”，判断只看这两种资产。
+
+- 被拿走的那种抵押品价值 ≥ 2,000 美元、被偿还的那种债务 ≥ 2,000 美元，并且 HF > 0.95：最多还 **50%**；
+- 三个条件有一个不满足（HF ≤ 0.95，或那种抵押品、那种债务不足 2,000 美元）：最多还 **100%**；
+- 防零头：清算后，如果这种抵押品和这种债务都还有剩余，两者剩下的都要 ≥ 1,000 美元；否则必须把其中一边清空（只有可清 100% 时才能清空；上限 50% 时清算人只能少还，让两边都留够 1,000 美元）。
+
+所以一个总额很大的仓位，只要被拿的那种抵押品不到 2,000 美元，也会被一次拿光。
+
+</Box>
+
+“HF 刚跌到 0.99 就一次清掉一半”对借款人很不友好：只需要还一点点就能让 HF 回到 1 以上，却被罚了一半债务的罚金。这叫**过度清算**。新的设计都在想办法“清刚好够的那么多”：
+
+<Box kind="asof" date="2026-12" source="aave-v3-origin 源码 LiquidationLogic 与 v3.3 说明；Aave v4 文档 overview 与博客“Aave V4's New Liquidation Engine”；Kamino 文档 Liquidations 与 klend 源码；Morpho 文档 Liquidation；Euler EVK 源码 Liquidation；Compound III 文档 Liquidation；Maker 文档 Dog and Clipper（均为 2026-12-22 读取）">
+
+| 协议 | 罚金怎么定 | 一次清多少 |
+|---|---|---|
+| Aave v3 | 每种抵押品固定（WETH 5%） | 50%；HF ≤ 0.95 或该资产不足 2,000 美元时 100% |
+| Aave v4（2026-03 上线） | 随 HF 下降线性升高，到某个 HF 后封顶 | 只还到让 HF 回到“目标健康因子” |
+| Kamino | LTV 超出清算线多少，罚金就是多少，夹在最低、最高之间，且不超过 1 − LTV | 每次最多 20%；LTV > 95% 时 100% |
+| Euler v2 | 折扣 = 1 − HF（反向荷兰式拍卖），有上限 | 清算人自选 |
+| Morpho | 由市场的 LLTV（清算线，见表下）决定：1 ÷ (0.3 × LLTV + 0.7) − 1，最高 15% | 清算人自选 |
+| Compound v3 | 协议先“吸收”整个仓位，再把抵押品折价卖给任何人 | 整个仓位 |
+| Maker（2021 起） | 荷兰式拍卖：起拍价高，随时间下降，直到有人买 | 整个金库 |
+
+</Box>
+
+“荷兰式”（Dutch auction）的意思是**价格从对买方不利的一端开始，慢慢变得有利，直到有人愿意接**。用在罚金上就是：HF 刚跌破 1 时罚金很小，越不健康罚金越大。总会有一个罚金大到刚好覆盖清算人的成本，第一个出手的人拿走，借款人不会被多罚。
+
+Kamino 文档举的例子（最低 2%、最高 8%、清算线 75%）：
+
+| 当前 LTV | 罚金 | 为什么 |
+|---|---|---|
+| 75% | 2% | 刚到清算线，取最低值 |
+| 80% | 5% | 超出 5 个百分点 |
+| 83% | 8% | 超出 8 个百分点，到顶 |
+| 96% | 4% | 被“不超过 1 − LTV”压到 4% |
+| 99% | 1% | 资不抵债边缘，约 1% |
+
+LTV 在 75%–83% 之间，罚金等于超出量（80% − 75% = 5%）；超过 83% 封顶 8%；到 96%，“不超过 1 − LTV”这条把它压到 4%。最后这条很关键：它保证 1 + 罚金不超过“抵押 ÷ 债务”，清算本身不会把仓位推向资不抵债（下面解释）。
+
+**LLTV**（liquidation LTV，清算 LTV）是 Morpho 每个市场唯一的一条线：债务 ÷ 抵押品价值一旦超过它，仓位就可以被清算，作用相当于 Aave 的清算阈值；Morpho 没有单独的“最多能借多少”那条线，开仓时借到 LLTV 为止都可以。Morpho 的公式在 LLTV 86% 时给出 $1/(0.3 \times 0.86 + 0.7) \approx 1.044$，即罚金约 4.4%；LLTV 越高（抵押品越“像”借款资产），罚金越低；LLTV 低于约 56.5% 时封顶 15%。
+
+## 罚金固定时的陷阱
+
+罚金固定看起来公平，但有一个反直觉的现象：**仓位已经很差时，每清算一次，HF 反而更低。**
+
+<Box kind="math" title="清算一次后 HF 变好还是变差">
+
+只有一种抵押品，价值 $C$，清算阈值 LT，债务 $D$，HF $= C \cdot \text{LT} / D$。清算人还 $x$，拿走价值 $x(1 + b)$ 的抵押品（$b$ 是罚金）。清算后：
+
+$$
+\text{HF}' = \frac{(C - x(1+b)) \cdot \text{LT}}{D - x}
+$$
+
+$\text{HF}' > \text{HF}$ 等价于 $(C - x(1+b)) D > C(D - x)$，化简得
+
+$$
+\frac{C}{D} > 1 + b
+$$
+
+抵押 ÷ 债务高于 1 + 罚金时，清算让仓位变健康；低于它时，每清算一次，抵押品被多拿走的那 $b$ 部分，比债务减少得更快，仓位更差，最后滑向坏账。
+
+例子：ETH 的清算阈值 84%、罚金 5%：HF < 1 意味着 $C/D < 1/0.84 \approx 1.19$；一旦跌到 $C/D < 1.05$（HF < 0.882），固定罚金的清算就是在“加速坏账”。
+
+Kamino 的“罚金 ≤ 1 − LTV”保证 $1 + b \le 2 - \text{LTV} \le 1/\text{LTV} = C/D$（因为 $(1 - \text{LTV})^2 \ge 0$），所以不会落进这个陷阱。
+
+</Box>
+
+## 动手：三种抵押品，两种清算
+
+<Widget title="健康因子与清算模拟" desc="押 ETH、SOL、USDC 借 USDC。改数量、价格、LTV 和清算阈值，看健康因子和清算价；用按钮让 ETH 和 SOL 一起下跌。HF 跌破 1 后，比较固定罚金（Aave 式）与渐进清算（Kamino 式）：清算几次、借款人亏多少、清算人赚多少、有没有坏账。试试“跌 35%”“跌 50%”“跳空跌 60%”，再把清算人的卖出成本调到 6%。">
+  <HealthLiq client:visible />
+</Widget>
+
+默认仓位：2 ETH + 20 SOL + 1,000 USDC，借 3,000 USDC，HF = 1.38（22.3 节算过）。
+
+- **一起跌 35%**（ETH 975、SOL 37.7）：HF ≈ 0.988。固定罚金 5%：ETH 这时只值 1,950 美元、不足 2,000，按 Aave 规则可以一次拿光。清算人替你还约 1,857.14，拿走全部 2 ETH；你亏约 92.86 美元（清算人毛利约 83.57、协议分成约 9.29），HF 跳到约 1.177。渐进清算：LTV 约 81.0%、清算线约 80.0%，罚金取最低 2%；按 Kamino 的规则先拿清算阈值最低的 SOL（75%），还 20%（600）就够，你亏 12 美元，HF 约 1.044。
+- **一起跌 50%**：抵押 3,080 仍高于债务 3,000，但 $C/D \approx 1.027 < 1.05$，正是上面的陷阱。固定罚金越清 HF 越低（ETH、SOL、USDC 都不足 2,000，每次都整种拿光），最后留下约 66.67 美元坏账；渐进清算的罚金被压到约 2.6%–2.7%，没有坏账。
+- **跳空跌 60%**：抵押只值 2,664，比债务少 336 美元，怎么清算都会有坏账。
+
+守恒：组件按当前价格检查“借款人净值的减少 = 清算人毛利 + 协议分成 − 坏账”，测试对多组价格逐一断言。
+
+## 坏账从哪来
+
+坏账 = 抵押品全部拿走也还不清的那部分债务。它有三个主要来源：
+
+1. **价格跳空**：价格在两次预言机更新之间跳过了整个缓冲区（比如一次跌 20%，而 LT 只留了 16%），清算人还没来得及出手，仓位已经资不抵债。
+2. **抵押品卖不动**：抵押品在 DEX 上流动性太浅，卖出的滑点大于罚金，没有清算人愿意接，仓位只能继续恶化。
+3. **预言机出错或被操纵**：价格本身就是错的。抵押品被高估，借款人借走的钱早就超过了它的真实价值（[17.6 节](../../../chains/17-bridges-oracles/06-oracle-manipulation/)）；或者预言机配置错误，2026-02 Moonwell（Base）的 cbETH 价格只用了 cbETH/ETH 兑换比、漏乘 ETH/USD，留下约 178 万美元坏账（据 The Block）；据之后的追偿提案（CryptoSlate 报道），约 181 个借款人被清算。
+
+还有一种是“抵押品本身突然不值钱”：2026-04 Kelp DAO 的 rsETH 被凭空放出约 2.9 亿美元（[17.4 节](../../../chains/17-bridges-oracles/04-bridge-hacks/)），攻击者把它押进 Aave 借走 WETH。
+
+## 坏账谁来扛：借贷没有 ADL
+
+第 21.5 节的永续瀑布是：保险基金 → ADL（强制平掉对面赚钱的人）→ 社会化损失。借贷协议没有 ADL，因为**它没有“对面赚钱的人”**：借款人的对手方是存款人，存款人只是把钱借出去，并没有“浮盈”可以削。坏账最终只能从协议自己的钱或存款人的本金里出。
+
+<Flow
+  width={500} height={440}
+  caption="借贷协议的坏账瀑布（以 Aave v3.3 起的设计为例）。合约先把注销的债务记为“赤字”；先由 DAO 预先拨的一小笔“赤字抵扣”承担，再由质押在 Umbrella 里的存款凭证被罚没；仍不够时由 DAO 金库或治理决定的其他资金补上；如果都没有，赤字就留在池子里，相当于存款人能取回的钱少了。"
+  nodes={[
+    { id: "a", x: 110, y: 0, w: 280, label: "抵押品清空，债务还剩一截", sub: "合约注销债务，记为赤字", tone: "warn" },
+    { id: "b", x: 110, y: 120, w: 280, label: "① 赤字抵扣", sub: "DAO 预先拨的一小笔，先扛", tone: "muted" },
+    { id: "c", x: 110, y: 240, w: 280, label: "② Umbrella 罚没", sub: "质押的 aToken 被扣，只扛本资产", tone: "accent" },
+    { id: "d", x: 110, y: 360, w: 280, label: "③ 金库补足，否则存款人分摊", sub: "Morpho 市场直接按比例分摊", tone: "def" },
+  ]}
+  edges={[
+    { from: "a", to: "b" },
+    { from: "b", to: "c", label: "不够" },
+    { from: "c", to: "d", label: "仍不够" },
+  ]}
+/>
+
+<Box kind="asof" date="2026-12" source="aave-v3-origin v3.3 说明（2025-02）；Aave 文档 Umbrella；Aave 治理论坛 LlamaRisk rsETH 事件报告（2026-04-20）、暂停 stkwaWETH 提案（2026-04-20）、TokenLogic“Closing the WETH Deficit on Aave V3 Ethereum Core”（2026-12-17）；Cryptonomist（2026-12-19）；Morpho、Euler、Compound、Kamino 文档">
+
+**各家怎样处理坏账（官方机制）**
+
+- **Aave v3.3 起**：清算后抵押品为零、债务还在，就把债务注销、记为该资产的赤字。Umbrella（2025-06 上线）让用户质押 aUSDC、aWETH 等存款凭证赚奖励，赤字超过 DAO 预拨的抵扣额时自动罚没对应资产的质押；冷却期 20 天，冷却中仍可被罚没。
+- **Morpho**：坏账一出现就按比例记到该市场全部存款人身上（市场是隔离的，别的市场不受影响）。
+- **Compound v3**：协议用储备吸收仓位，坏账先由储备承担。
+- **Euler v2**：默认把坏账在该金库的存款人之间社会化，金库可以关掉这个选项。
+- **Kamino**：市场所有者或紧急委员会可以调用“社会化损失”指令，把坏账摊给该储备的存款人。
+
+**Kelp DAO 事件后 Aave 的实际做法（截至 2026-12-22）**
+
+- LlamaRisk 2026-04-20 估算坏账约 1.24 亿–2.30 亿美元（两种分摊方式，18.3 节）。Umbrella 里的 WETH 质押当时约 2.35 万 WETH，但**没有被罚没**：治理随即把它**暂停**了（暂停期间存、取、转、罚没都停止）。
+- 2026-12-17 的提案统计：以太坊核心市场赤字 52,964 WETH，Arbitrum 29,835 WETH。核心市场的赤字拟由 DAO 出最多 39,639 ETH（约 75%，不卖 AAVE、不借钱），行业救助联盟 DeFi United 出至少 25%；Arbitrum 那部分等法院处理被冻结的约 30,766 ETH 后用来填补。
+- 这份提案帖 12-09 发出、12-17 更新，拟**全额补足**赤字；截至 12-22 仍在征求意见、未投票，**损失尚未摊给 aWETH 存款人**。
+
+</Box>
+
+| | 永续（21.5 节） | 借贷 |
+|---|---|---|
+| 谁来清算 | 交易所的清算引擎（或后备金库） | 任何外部清算人（Compound v3 由协议吸收） |
+| 罚金给谁 | 多数进保险基金 | 多数给清算人，协议分一小份 |
+| 窟窿先由谁扛 | 保险基金 | 赤字抵扣、安全模块（如 Umbrella）、储备 |
+| 再不够 | ADL：减对面赚钱的仓位 | DAO 金库或治理决定；否则存款人按比例分摊 |
+
+## 自测
+
+**1.** 罚金 5%、协议分成为罚金的 10%。清算人替借款人还 2,000 USDC，卖出抵押品的滑点是 0.4%，gas 8 美元。清算人赚多少？借款人亏多少？
+
+<Reveal>
+
+清算人拿到价值 $2{,}000 \times 1.05 = 2{,}100$ 的抵押品，协议分走 $100 \times 10\% = 10$，清算人实际拿到 2,090。卖出滑点 $2{,}090 \times 0.4\% \approx 8.36$，再减 gas 8：净赚约 $90 - 8.36 - 8 \approx 73.6$ 美元。借款人少了 2,100 美元的抵押品、只少了 2,000 的债，净亏 100 美元（清算人 90 + 协议 10）。
+
+</Reveal>
+
+**2.** 只有一种抵押品，清算阈值 80%，罚金固定 8%。HF 跌到多少以下时，固定罚金的清算会让 HF 越来越低？
+
+<Reveal>
+
+条件是 $C/D < 1 + b = 1.08$。HF $= (C/D) \times 0.8$，所以 HF $< 1.08 \times 0.8 = 0.864$ 时，每清算一次 HF 都会更低，最后滑向坏账。
+
+</Reveal>
+
+**3.** 为什么借贷协议不能像永续交易所那样用 ADL 来填坏账？
+
+<Reveal>
+
+ADL 的做法是强制平掉对面盈利的仓位、让他们少赚一点来填窟窿，前提是存在“对面赚钱的人”。借贷协议里借款人的对手方是存款人，存款人只是借出资金、收利息，没有可以削减的浮盈。所以坏账只能由协议的储备、安全模块、金库来扛，或者直接减少存款人能取回的本金。
+
+</Reveal>
+
+<Box kind="summary">
+
+HF < 1 后任何人都能替借款人还一部分债，按“还款 × (1 + 罚金)”拿走抵押品，罚金减去协议分成、gas 和滑点就是清算人的利润，抢清算是一种 MEV；Aave v3 罚金固定、一次最多 50%（按单个资产判断：HF ≤ 0.95，或被拿的抵押品、被还的债务不足 2,000 美元时 100%），会过度清算，Aave v4、Euler 用随 HF 升高的荷兰式罚金，Kamino 每次最多 20%、罚金 = LTV 超出量并封顶 1 − LTV，Morpho 按 LLTV 定罚金，Compound v3 由协议吸收；罚金固定时，抵押 ÷ 债务低于 1 + 罚金后越清越差；价格跳空、抵押品卖不动、预言机出错会留下坏账，借贷没有 ADL，坏账先由赤字抵扣、安全模块、金库承担，否则存款人分摊；Kelp 事件后 Aave 暂停了 Umbrella，拟由 DAO 金库和 DeFi United 补上（截至 2026-12-22 尚未投票）。
+
+</Box>
+
+## 来源与延伸阅读
+
+- Aave v3.3 功能说明（close factor、赤字记账）：[github.com/bgd-labs/aave-v3-origin/blob/main/docs/3.3/Aave-v3.3-features.md](https://github.com/bgd-labs/aave-v3-origin/blob/main/docs/3.3/Aave-v3.3-features.md)
+- Aave 博客，“Aave V4's New Liquidation Engine”：[aave.com/blog/aave-v4-liquidations](https://aave.com/blog/aave-v4-liquidations)
+- Kamino 文档，清算：[docs.kamino.com/products/borrow/liquidations](https://docs.kamino.com/products/borrow/liquidations)
+- Morpho 文档，清算：[docs.morpho.org/learn/concepts/liquidation](https://docs.morpho.org/learn/concepts/liquidation/)
+- Cryptonomist，Aave 财库补赤字方案的报道（2026-12-19）：[en.cryptonomist.ch/2026/12/19/aave-treasury-debt-recovery](https://en.cryptonomist.ch/2026/12/19/aave-treasury-debt-recovery/)
+- Aave 治理论坛，“Closing the WETH Deficit on Aave V3 Ethereum Core”（2026-12-17，含 12-04/05 清算与收入统计）：[governance.aave.com/t/direct-to-aip-closing-the-weth-deficit-on-aave-v3-ethereum-core/26798](https://governance.aave.com/t/direct-to-aip-closing-the-weth-deficit-on-aave-v3-ethereum-core/26798)

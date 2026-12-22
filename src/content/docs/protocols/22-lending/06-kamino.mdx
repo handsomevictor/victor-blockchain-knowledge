@@ -1,0 +1,226 @@
+---
+title: 22.6　Kamino 深入：Solana 上的借贷是怎么做的
+description: Kamino 是 Solana 上最大的借贷协议之一（截至 2026-12，DeFiLlama 记 Kamino Lend TVL 约 8.6 亿美元、借出约 5.9 亿，与 Jupiter Lend 不相上下）。它的借贷程序叫 K-Lend，由许多隔离市场组成，每个市场有一组储备，每个储备有一长串风险参数：LTV、清算阈值、借款因子、最高最低清算罚金、存借上限和按 24 小时计的流量上限、e-mode（Kamino 叫 elevation group）、最多 11 个点的利率曲线。价格来自自家的预言机聚合层 Scope。清算每次最多 20%，罚金按 LTV 超出清算线的幅度定；“自动去杠杆”是治理下调上限后，按天升高罚金、逐步强制减仓的最后手段，至今未启用。上面还有一键循环的 Multiply、自动做市的 Liquidity 金库和策展人管理的 Earn 金库。
+sidebar:
+  label: 22.6　Kamino 深入
+  order: 6
+---
+import Box from "~/components/Box.astro";
+import Reveal from "~/components/Reveal.astro";
+import Flow from "~/components/diagram/Flow.astro";
+
+## 全景：一个协议，几层产品
+
+前面几节讲的是所有借贷协议的通用原理。这一节用 Kamino 把它们串起来，看一个真实协议具体是怎么搭的。Kamino 跑在 Solana 上：它是一组程序加一堆账户（[14.2 节](../../../chains/14-solana/02-accounts/)），每个市场、每个储备、每个用户的仓位（Kamino 叫 obligation）都是一个账户。
+
+<Flow
+  width={500} height={460}
+  caption="Kamino 的结构。底层是 K-Lend：许多相互隔离的市场，每个市场里有若干储备（一种资产一个），价格来自 Scope。上面是三类产品：Earn 金库把存款按策展人的策略分到多个市场；Multiply 用闪电贷一键做循环借贷；Liquidity 金库替用户在 Solana 的集中流动性 DEX 上做市。用户可以直接在市场里存借，也可以只和上层产品打交道。"
+  nodes={[
+    { id: "u", x: 150, y: 0, w: 200, label: "用户", sub: "存款、借款、加杠杆", tone: "def" },
+    { id: "e", x: 0, y: 115, w: 150, label: "Earn 金库", sub: "策展人分配" },
+    { id: "m", x: 175, y: 115, w: 150, label: "Multiply", sub: "闪电贷一键循环" },
+    { id: "lv", x: 350, y: 115, w: 150, label: "Liquidity 金库", sub: "自动做市" },
+    { id: "k", x: 60, y: 255, w: 300, h: 70, label: "K-Lend：许多隔离市场", sub: "市场 → 储备 → 风险参数", tone: "accent" },
+    { id: "d", x: 380, y: 262, w: 120, label: "Solana DEX", sub: "Orca 等", tone: "muted" },
+    { id: "s", x: 0, y: 400, w: 230, label: "Scope 预言机聚合", sub: "Chainlink、Pyth 交叉校验", tone: "muted" },
+    { id: "l", x: 270, y: 400, w: 230, label: "清算人", sub: "HF < 1 时出手", tone: "warn" },
+  ]}
+  edges={[
+    { from: "u", to: "e" },
+    { from: "u", to: "m" },
+    { from: "u", to: "lv" },
+    { from: "e", to: "k" },
+    { from: "m", to: "k" },
+    { from: "lv", to: "d" },
+    { from: "s", to: "k", label: "价格" },
+    { from: "l", to: "k", label: "清算" },
+  ]}
+/>
+
+## 市场与储备：Kamino 的基本单位
+
+<Box kind="definition" title="市场（market）与储备（reserve）">
+
+- **储备**：一个市场里**一种资产**的池子，比如 SOL/BTC 市场里的 USDC 储备。它有自己的利率曲线、上限和风险参数。
+- **市场**：一组储备的集合，共用一套风险规则。市场之间完全隔离：在一个市场押的抵押品，不能用来在另一个市场借钱，流动性和风险都不共享。
+
+</Box>
+
+<Box kind="asof" date="2026-12" source="Kamino 文档 Concepts、Markets；Kamino 公开接口 api.kamino.finance/v2/kamino-market（本书 2026-12-22 读取）">
+
+- 文档列出 4 个核心市场：**SOL/BTC 市场**（主市场，2023-11 上线，不少资料仍称 Main Market）、**JLP 市场**、**Altcoins 市场**和面向机构的 **Prime 市场**（RWA 资产，需持有 Figure 的 PRIME 代币）。
+- 公开接口返回 **53 个市场**：除了核心市场，还有按资产或合作方开的市场（Ethena、Jito、Maple、xStocks、Bitcoin 等），以及第三方策展的市场。
+- 不同市场的风险差别很大，所以**同一种资产在不同市场里的 LTV、利率、清算罚金可以完全不同**。
+
+</Box>
+
+## 一个储备有哪些参数
+
+22.2–22.4 节讲到的每一个旋钮，在 Kamino 里都落成储备上的一个字段：
+
+<Box kind="asof" date="2026-12" source="Kamino 文档 Risk parameters、Withdrawal caps、Elevation groups、Liquidations、Interest rates、Fees（2026-12-22 读取）">
+
+| 参数 | 作用 | 文档给的参考值 |
+|---|---|---|
+| LTV ／ 清算阈值 | 能借多少 ／ 何时清算（22.3 节） | SOL、BTC、ETH 约 70%–80% ／ 75%–85% |
+| 借款因子 BF | 借高风险资产时，债务按 BF 倍计 | USDC 100%；文档的 BONK 例子 200% |
+| 最低 ／ 最高清算罚金 | 罚金的夹子（22.4 节） | 主流资产约 3%–5% ／ 7%–10% |
+| 存款上限 ／ 借款上限 | 这个储备最多存、借多少 | 按资产设定 |
+| 流量上限 | **24 小时内**净存取、净借出不超过多少 | 按资产设定，0 表示不限 |
+| 利率曲线 | 最多 11 个点的折线（22.2 节） | 例：USDG 拐点 95% |
+| 储备因子 | 利息里协议抽成 | 10%–20% |
+| 预言机配置 | 价格来源、最长容忍延迟、价格带 | 流动性好的资产最长约 120 秒 |
+
+</Box>
+
+两个参数值得单独说：
+
+**流量上限（withdrawal cap）**：除了“总量上限”，Kamino 还限制**一段时间内**能流出多少。即使攻击者找到办法拿到了不该拿的抵押品或借款额度，一天之内也只能搬走有限的钱，给团队留出反应时间。Kamino 文档举的例子：2026 年 Step Finance 的多签被盗时，日流量上限限制了攻击者能从 Kamino 取出的 vSOL 数量（据 Kamino 文档，单一来源）。
+
+**elevation group（Kamino 的 e-mode）**：一个市场最多可以有 32 个组，每个组规定自己的 LTV、清算阈值、最高罚金，并且**只允许借一种资产**。组内的参数覆盖储备自己的参数。例子：JitoSOL 借 SOL 的组，LTV 约 90%，最高约 10 倍杠杆；普通的 SOL 借 USDC 约 75%、约 4 倍（文档的典型值）。
+
+## 价格：Scope 预言机聚合
+
+Kamino 不直接读某一个预言机，而是用自己的聚合层 **Scope**：
+
+<Box kind="asof" date="2026-12" source="Kamino 文档 Oracles、Configuring oracles、Scope oracle types、Price protection（2026-12-22 读取）">
+
+- **来源**：现行文档写的是 Chainlink Data Streams 与 Pyth Pro 两个提供方，互相交叉校验，一方出问题时自动切换。
+- **每个储备的防护**：价格最长容忍多久没更新（流动性好的资产建议 120 秒）；TWAP（[17.5 节](../../../chains/17-bridges-oracles/05-oracles/)）最长容忍延迟；现价与 TWAP 偏离太大就拒绝使用；稳定币可以设绝对价格带（如 0.9–1.1）；紧急情况下可以停用某个价格。
+- **价格链**：LST 先按质押池的兑换比折成 SOL，再乘 SOL/USD。Multiply 里的 SOL LST 仓位按**质押池兑换比**而不是 DEX 市价估值，所以 LST 在 DEX 上短暂脱锚不会触发清算。
+- Scope 审计方：Offside Labs、OtterSec（2023-12）、Sec3（2024-12）。
+
+</Box>
+
+最后一条是个取舍：按兑换比估值，避免了“DEX 上一笔大单砸出的假脱锚”引发连环清算（17.6 节的操纵正是利用 DEX 现价）；代价是如果 LST 真的出了问题（比如背后的验证者被罚没、兑换比真的下降），预言机也只能等兑换比更新后才反映。
+
+## 清算：小步快走
+
+Kamino 的清算规则在 22.4 节已经算过例子。归纳一下（官方文档与 klend 源码）：
+
+- **触发**：考虑借款因子后的 LTV 达到清算线。
+- **一次清多少**：用户文档写“每次最多清 20% 的债务”，仍不健康就继续下一轮；LTV 超过约 95%（资不抵债风险线）时，可以一次清 100%。策展人文档里这个参数的默认值写的是 25%，两处说法不一，以用户文档和源码常量（20）为准。
+- **罚金**：罚金 = 当前 LTV − 清算线，夹在储备的最低、最高罚金之间，并且不超过 1 − LTV；LTV ≥ 99% 时只给约 1%。
+- **先清哪个**：清算人必须先还借款因子最高的那笔债，先拿清算线最低的那种抵押品，也就是先处理风险最大的部分。
+- **小额仓位**：低于某个价值的仓位允许一次清完，避免留下没人愿意清的“灰尘”。
+
+结果是：一个刚跌破清算线的仓位，通常被清掉一小块、付很小的罚金，就回到安全区；只有越来越不健康时，罚金和清算比例才一起变大。
+
+<Box kind="pitfall" title="Kamino 的“自动去杠杆”不是永续的 ADL">
+
+21.5 节永续合约的 ADL 是“减对面赚钱的仓位”。Kamino 文档里的 **auto-deleverage** 是另一回事：当风险委员会决定**下调某个储备的上限**（比如一个资产要下架，或者存量已经超过新的上限），超出的部分要被逐步拆掉。
+
+做法是：先给一段“追加保证金”期（政策页写默认 72 小时、不罚款，策展人文档的“标准”设置是 24 小时），借款人可以自己减仓；期满后，被标记的仓位开始可以被清算，罚金**按天上升**（标准设置每天 +1%），有效清算线**按天下降**（每天 −0.24%），LTV 最高的仓位先处理。Kamino 称这个机制至今**从未启用**。
+
+</Box>
+
+## Multiply：一键循环借贷
+
+22.7 节会推导循环借贷的数学：存 → 借 → 再存，杠杆逼近 $1/(1 - \text{LTV})$。手动做 5 轮要发 10 笔交易、付 5 次兑换的滑点；Kamino 的 **Multiply** 用闪电贷把它压进**一笔原子交易**：
+
+1. 闪电借出需要的 SOL（Kamino 收 0.001% 的闪电贷手续费）；
+2. 把它和你的本金一起换成 JitoSOL（或别的抵押品），存进 K-Lend；
+3. 用这笔抵押借出 SOL，还掉闪电贷。
+
+一步到达目标杠杆，要么全部成功、要么全部回滚（[18.3 节](../../18-chains-and-protocols/03-composability/)）。文档给的净收益公式与 22.7 节相同：净年化 = 抵押品收益 × 杠杆 − 借款利率 × (杠杆 − 1)。在 JitoSOL/SOL 这样的 elevation group 里最高约 10 倍。Kamino 文档称 SOL LST 的 Multiply 仓位清算罚金约 0.1%，并称“从未有 SOL LST Multiply 仓位被清算”（官方说法）。风险是另一面：借款利率一旦高于质押收益，同样的倍数会把亏损放大（22.7 节组件里可以算）。
+
+## Liquidity 金库与 Earn 金库
+
+**Liquidity 金库**：Kamino 最早（2022-08）的产品。你把两种代币存进去，金库替你在 Solana 的集中流动性 DEX 上做市，自动调整价格区间、复投手续费（集中流动性和区间管理见 [20.4 节](../../20-dex/04-concentrated-liquidity/)）。你拿到的份额代币叫 **kToken**。截至 2026-12-21，DeFiLlama 记 Kamino Liquidity 的 TVL 约 5,140 万美元，远小于借贷部分。早期 kToken 可以拿到借贷市场里当抵押品；本书没有在 2026-12 的文档里确认这一点的现状。
+
+**Earn 金库（Lend V2 的金库层）**：2025 年 Kamino 把借贷改成两层：底下是任何人都能开的隔离市场，上面是**单一资产的策展金库**，把存款分到多个市场里，结构和 22.5 节的 Morpho 金库一样。
+
+<Box kind="asof" date="2026-12" source="Blockworks，Kamino Token Holder Report Q3 2026（第三方）；Kamino 文档 Curators、Insurance pool">
+
+据 Blockworks 的季度报告，截至 2026 年三季度末，Kamino 的策展金库存款约 6.21 亿美元，占全部存款的 23.5%；最大的策展人是 Sentora（约 3.49 亿，占金库存款的 56.1%），其后是 RockawayX、Steakhouse Financial 和 Kamino 自己的金库。官方文档说策展人可以把自己的资金锁进**保险池**（30 天冷却期）为金库兜底，也可以打开一个不可撤销的“储备白名单”，承诺只投到指定的储备。
+
+</Box>
+
+## 规模、收入与代币
+
+<Box kind="asof" date="2026-12" source="本书据 DeFiLlama 公开接口 api.llama.fi/protocol/kamino-lend、/protocol/jupiter-lend 与 /summary/fees/kamino-lend 读取（2026-12-22，TVL 不含借出额；实时页面 defillama.com/protocol/kamino-lend）；Blockworks Q3 2026 报告；Kamino 文档 KMNO">
+
+| 指标 | Kamino Lend |
+|---|---|
+| TVL（不含借出） | 约 8.62 亿美元 |
+| 借出 | 约 5.94 亿美元 |
+| 历史最高 TVL | 约 33.7 亿美元（2025-10-07） |
+| 过去 365 天费用 ／ 收入 | 约 5,500 万 ／ 790 万美元 |
+| 过去 30 天费用 ／ 收入 | 约 316 万 ／ 46 万美元 |
+
+- DeFiLlama 的 TVL 是“存进来还没被借走的钱”，不含借出额；Blockworks 按“总存款”算，三季度末存款约 26.5 亿、贷款约 10.3 亿美元。两种口径差别很大，比较时要看清。
+- 收入只占费用约 14%：费用主要是借款人付的利息，大部分给了存款人，协议留下储备因子那一份（[18.6 节](../../18-chains-and-protocols/06-revenue/)）。
+- 从高点下来的原因之一是币价：2026-12-21 SOL 约 58 美元，同样多的币折成美元少了很多（18.7 节）。
+- **KMNO** 是 Kamino 的治理代币，总量 100 亿枚，2024-04-30 上线；质押 KMNO 可以给借贷和金库的奖励加成（加成的具体比例各方说法不一）。代币设计的一般原理见[第 19 章](../../19-tokens-tokenomics/)。
+
+</Box>
+
+## 2025–2026 的几件事
+
+<Box kind="asof" date="2026-12" source="The Block（2025-12-06）；Unchained（2025-12-08）；Blockworks Q2、Q3 2026 报告；Kamino 文档 Institutional yield、Fixed rates；Cointelegraph（2026-12-14，Drift / Velocity）">
+
+- **与 Jupiter Lend 的争执（2025-11/12）**：Jupiter 推出“再融资”工具，把用户在 Kamino Multiply 上的仓位一键搬到 Jupiter Lend；Kamino 在 12 月初屏蔽了这个工具，称 Jupiter 误导用户、迁移只能单向。Jupiter 的 COO 随后承认，此前删掉的“零传染”说法“并非 100% 准确”，并确认 Jupiter Lend 的金库会把存款再拿去用（rehypothecation）。用户仍可手动还款、取回。（第三方报道）
+- **固定利率（2026-09）**：Kamino 推出固定利率、固定期限的借贷，据 Blockworks 上线 5 天发放超过 2,000 万美元。
+- **机构收益（2026-08）**：通过受监管的链下特殊目的载体（SPV）提供商品、数字资产收益金库（官方文档）。
+- **管理层**：据 Blockworks，Yieldstreet 联合创始人 Michael Weisz 2026-07 出任 CEO。
+- **Drift 被盗的影响**：Solana 上的永续与借贷协议 Drift 2026-04-01 被盗约 2.8 亿美元（各家 2.7–2.95 亿，[21.4 节](../../21-perpetuals/04-architectures/)）；Blockworks 称 Kamino 没有因此产生损失。
+
+</Box>
+
+## Solana 上的其他借贷协议
+
+<Box kind="asof" date="2026-12" source="本书据 DeFiLlama 公开接口读取（2026-12-22，TVL 不含借出额）；Project 0 博客（2025-09）；The Block（Loopscale，2025-04）；Cointelegraph（2026-12-14）">
+
+| 协议 | TVL（亿美元） | 借出 | 现状（截至 2026-12） |
+|---|---|---|---|
+| Jupiter Lend | 8.80 | 8.16 | 2025-08 公测，基于 Fluid 的技术；按 DeFiLlama 的 TVL 已略高于 Kamino Lend |
+| Kamino Lend | 8.62 | 5.94 | 本节 |
+| Save（原 Solend） | 0.50 | 0.23 | 2024-07 更名，仍在运行 |
+| Loopscale（只算借贷） | 0.44 | 0.27 | 2025-04 被盗约 580 万美元 |
+| Project 0（原 marginfi，只算借贷） | 0.35 | 0.14 | 2025-09 更名，转型为多平台的“主经纪商” |
+| Drift → Velocity | 0 | — | 2026-04 被盗后以 Velocity 重启，2026-12-31 关停 |
+
+Loopscale、Project 0 只算 DeFiLlama 里它们的借贷子项（不含策展金库、LST 等）。各家的记账口径不完全一样：Jupiter Lend 的借出额接近 TVL，与它的金库设计（存款可以再被使用）有关，不能直接和 Kamino 的比例对比。
+
+</Box>
+
+## 自测
+
+**1.** Kamino 的“流量上限”和“存款上限”有什么不同？它防的是什么？
+
+<Reveal>
+
+存款上限限制一个储备里最多能放多少；流量上限限制**一段时间内**（通常 24 小时）净流出或净借出不超过多少。前者封住总敞口，后者封住“速度”：即使攻击者找到了漏洞或拿到了被盗的资产，一天之内也只能搬走有限的钱，团队有时间暂停或修补。
+
+</Reveal>
+
+**2.** Multiply 为什么按质押池的兑换比、而不是 DEX 价格给 JitoSOL 估值？这样做有什么代价？
+
+<Reveal>
+
+DEX 上一笔大单就能让 JitoSOL 的市价短暂脱锚，如果按市价估值，高杠杆的循环仓位会被连环清算，甚至被人故意砸价触发（17.6 节）。按兑换比估值可以避开这种“假脱锚”。代价是：如果 JitoSOL 真的出问题（背后的质押受损），预言机要等兑换比更新后才会反映，清算可能来得太晚。
+
+</Reveal>
+
+**3.** Kamino 的 auto-deleverage 和第 21 章永续的 ADL 有什么区别？
+
+<Reveal>
+
+永续的 ADL 发生在穿仓、保险基金不够时，强制平掉对面盈利最多、杠杆最高的仓位来填窟窿。Kamino 的 auto-deleverage 是治理下调某个储备的上限之后，给借款人一段宽限期，然后按天提高清算罚金、降低有效清算线，让超出上限的仓位被逐步清算，目的是有序地降低某个资产的敞口，与“谁赚了钱”无关；Kamino 称它从未被启用。
+
+</Reveal>
+
+<Box kind="summary">
+
+Kamino 的借贷程序 K-Lend 由许多隔离市场组成（核心是 SOL/BTC、JLP、Altcoins、Prime，接口共列 53 个），每个市场里每种资产一个储备，储备上有 LTV、清算阈值、借款因子、最低最高罚金、总量上限和 24 小时流量上限、最多 11 点的利率曲线，elevation group 让相关资产用更高 LTV；价格来自 Scope，聚合 Chainlink 与 Pyth 并设延迟、TWAP 偏离和价格带防护，LST 按兑换比估值；清算每次最多 20%、罚金按 LTV 超出清算线定并封顶 1 − LTV；auto-deleverage 是下调上限后按天升罚金的有序减仓，至今未用；上层有 Multiply（闪电贷一键循环）、Liquidity 金库（自动做市，kToken）和策展 Earn 金库；截至 2026-12 Kamino Lend TVL 约 8.6 亿、借出约 5.9 亿，与 Jupiter Lend 相当。
+
+</Box>
+
+## 来源与延伸阅读
+
+- Kamino 文档（借贷概念、市场、清算、风险参数、预言机）：[docs.kamino.com/products/borrow/concepts](https://docs.kamino.com/products/borrow/concepts)、[docs.kamino.com/security/oracles](https://docs.kamino.com/security/oracles)
+- Kamino 文档，Multiply：[docs.kamino.com/products/multiply](https://docs.kamino.com/products/multiply)
+- Kamino 文档，自动去杠杆：[docs.kamino.com/risk/safeguards/auto-deleverage](https://docs.kamino.com/risk/safeguards/auto-deleverage)
+- DeFiLlama，Kamino Lend（实时）：[defillama.com/protocol/kamino-lend](https://defillama.com/protocol/kamino-lend)
+- The Block，Jupiter 承认“零传染”说法不准确（2025-12-06）：[theblock.co/news/ecosystems/2025-12-06-jupiter-exec-acknowledges-zero-contagion-claim-was-not-100-correct-after-backlash-over-vault-design-381602](https://www.theblock.co/news/ecosystems/2025-12-06-jupiter-exec-acknowledges-zero-contagion-claim-was-not-100-correct-after-backlash-over-vault-design-381602)
