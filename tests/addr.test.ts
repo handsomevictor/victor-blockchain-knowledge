@@ -171,13 +171,17 @@ describe("EIP-55 mixed-case checksum vs micro-eth-signer", () => {
       expect(checkAddress(ours).ok).toBe(true);
     }
   });
-  it("flipping the case of any letter is always caught", () => {
+  it("flipping the case of any letter is never accepted as a verified checksum", () => {
     const a = toChecksumAddress("0x" + bytesToHex(rnd(20)));
     for (let i = 2; i < a.length; i++) {
       const ch = a[i];
       if (!/[a-fA-F]/.test(ch)) continue;
       const flipped = a.slice(0, i) + (ch === ch.toLowerCase() ? ch.toUpperCase() : ch.toLowerCase()) + a.slice(i + 1);
-      expect(checkAddress(flipped).ok).toBe(false);
+      const r = checkAddress(flipped);
+      // 极少数地址只有一个大写（或小写）字母，翻转后全是同一种大小写：按规则没有校验和可查，不算错，但绝不能说“已通过校验”。
+      const body = flipped.slice(2);
+      if (body === body.toLowerCase() || body === body.toUpperCase()) expect(r.verified).toBe(false);
+      else expect(r.ok).toBe(false);
     }
   });
   it("all-lowercase addresses carry no checksum: valid but unverified", () => {
