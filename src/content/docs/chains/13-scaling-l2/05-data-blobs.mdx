@@ -166,7 +166,7 @@ blob 已经很便宜，但还有更便宜的：**干脆不把数据放在以太�
 专门存数据的链和服务，常见的有：
 
 - **Celestia**：一条专门做数据可用性的区块链，轻节点也用随机抽样确认数据已公开。
-- **EigenDA**：建立在 EigenLayer 再质押（[第 24 章](../../../protocols/24-staking-restaking/)）之上的数据可用性服务。
+- **EigenDA**：建立在 EigenLayer 再质押（[第 24 章](../../../protocols/24-staking-restaking/06-restaking/)）之上的数据可用性服务。2026-12-17 Eigen Labs 宣布关停 EigenDA，帮现有客户在 2027 年一季度迁到别的数据可用性服务（The Block 报道）。
 
 代价是什么？回到 13.2 节的结论：**数据可用是安全的根本**。数据不在以太坊上，就要相信那个委员会或那条链不会扣住数据：
 
@@ -175,9 +175,9 @@ blob 已经很便宜，但还有更便宜的：**干脆不把数据放在以太�
 
 所以 ETHBEAT 的口径是：**数据不在一个无需许可的 L1 上，就不算 rollup**。
 
-<Box kind="asof" date="2026-12" source="ETHBEAT 项目页（Celo、Mantle、Manta Pacific，2026-12-21）与常见问题">
+<Box kind="asof" date="2026-12" source="ETHBEAT 项目页（Celo、Mantle、Manta Pacific，2026-12-21）与常见问题；The Block（EigenDA 关停，2026-12-17）">
 
-- **Celo**：2025-03-26 从独立 L1 变成以太坊 L2，属于 optimium：交易数据放在 EigenDA，以太坊上只存数据的承诺（[Celo 文档](https://docs.celo.org/specs/eigenda)）。Stage 0。
+- **Celo**：2025-03-26 从独立 L1 变成以太坊 L2，属于 optimium：交易数据放在 EigenDA，以太坊上只存数据的承诺（[Celo 文档](https://docs.celo.org/specs/eigenda)）。Stage 0。EigenDA 宣布关停，客户在 2027 年一季度迁走，截至 2026-12-22 本书没找到 Celo 的迁移公告。
 - **Mantle**：曾经用 EigenDA，2026-04-16 起把数据全部放回以太坊，被重新归类为 rollup。
 - **Manta Pacific**：数据放在 Celestia，且 L1 上没有验证 Celestia 数据的桥接合约，ETHBEAT 认为它连 Stage 0 都达不到。
 
@@ -221,4 +221,4 @@ L2 的主要成本是把交易数据存到 L1：调用数据要全网永久保�
 - ethereum.org，PeerDAS：[ethereum.org/en/roadmap/fusaka/peerdas/](https://ethereum.org/en/roadmap/fusaka/peerdas/)；EIP-7594：[eips.ethereum.org/EIPS/eip-7594](https://eips.ethereum.org/EIPS/eip-7594)
 - 以太坊基金会，Fusaka 主网公告（含 BPO1、BPO2 时间与参数）：[blog.ethereum.org/2025/11/06/fusaka-mainnet-announcement](https://blog.ethereum.org/2025/11/06/fusaka-mainnet-announcement)
 - The Block，“Ethereum layer 2s show dramatic drop in transaction fees after Dencun”（2024-03-14）：[theblock.co/post/282417](https://www.theblock.co/post/282417/ethereum-layer-2s-show-dramatic-drop-in-transaction-fees-after-dencun)；Decrypt，“How much did Ethereum's Dencun upgrade cut layer-2 gas fees?”（2024-03-20）：[decrypt.co/222574](https://decrypt.co/222574/how-much-ethereum-dencun-upgrade-cut-ethereum-l2-gas-fees)；growthepie 交易成本：[growthepie.com/fundamentals/transaction-costs](https://www.growthepie.com/fundamentals/transaction-costs)
-- Blobscan（blob 数量与价格的实时入口）：[blobscan.com](https://blobscan.com/)。本书的 blob 数字为自行抽样，方法见时效框。
+- The Block，Eigen Labs 提议停止增发并关停 EigenDA（2026-12-17）：[theblock.co/news/markets/2026-12-17-…](https://www.theblock.co/news/markets/2026-12-17-eigen-labs-proposes-ending-token-inflation-scaling-back-crypto-operations-focus-on-ai-455974)；Blobscan（blob 数量与价格的实时入口）：[blobscan.com](https://blobscan.com/)。本书的 blob 数字为自行抽样，方法见时效框。

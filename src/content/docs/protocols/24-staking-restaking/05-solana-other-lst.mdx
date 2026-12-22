@@ -1,0 +1,153 @@
+---
+title: 24.5　Solana 与其他链的 LST
+description: Solana 上的 LST 大多建在同一个“stake pool 程序”上：存 SOL 拿池子份额，池子把 SOL 委托给一批验证者，汇率每个 epoch 更新；想马上换回 SOL，要看池子的储备够不够，不够就领一个质押账户、等约一个 epoch 解除。Jito 的 jitoSOL 把 MEV 小费也分给持有人，是最大的 LST（约 984 万 SOL）；Marinade 让验证者竞价拿委托；Sanctum 用储备池和路由让上百个小 LST 都能即时换回 SOL；JupSOL 是 Jupiter 发的 LST。截至 2026-12 约 11% 的质押 SOL 在 LST 里。Hyperliquid 上有 kHYPE、stHYPE，标准取回要等一周多，更快的通道靠协议的缓冲资金、容量有限；比特币的 Babylon 正在走向关停。
+sidebar:
+  label: 24.5　Solana 与其他链
+  order: 5
+---
+import Box from "~/components/Box.astro";
+import Reveal from "~/components/Reveal.astro";
+import Flow from "~/components/diagram/Flow.astro";
+
+## Solana 的 stake pool 程序
+
+[14.7 节](../../../chains/14-solana/07-sol-staking/)讲过：Solana 上普通人把 SOL 委托给验证者，生效和解除都以 epoch（约 1 天）为单位，委托中的 SOL 不能拿去用。
+
+**stake pool**（质押池）程序是 Solana 官方维护的一套通用合约，jitoSOL、JupSOL、Sanctum 旗下的几百个 LST 都是它或它的分支：
+
+<Flow
+  width={500} height={470}
+  caption="Solana stake pool 的结构（简化）。你存 SOL，池子铸给你池子代币（份额）；SOL 先进储备，再由池子分批委托给一组验证者。每个 epoch 更新一次，奖励进池子，汇率上升。取回有两种：储备里有 SOL 就直接换（可能收一点费用）；储备不够，就领走一个质押账户，自己解除委托、等约一个 epoch。"
+  nodes={[
+    { id: "u", x: 140, y: 0, w: 220, label: "你", sub: "存 SOL / 质押账户", tone: "accent" },
+    { id: "pool", x: 140, y: 115, w: 220, h: 64, label: "stake pool 程序", sub: "铸池子代币、记份额", tone: "def" },
+    { id: "res", x: 0, y: 250, w: 200, h: 64, label: "储备（未委托的 SOL）", sub: "即时取回从这里出" },
+    { id: "v", x: 300, y: 250, w: 200, h: 64, label: "一组验证者", sub: "每 epoch 结算奖励", tone: "def" },
+    { id: "w1", x: 0, y: 390, w: 200, h: 64, label: "直接换回 SOL", sub: "储备够时，马上到账", tone: "muted" },
+    { id: "w2", x: 300, y: 390, w: 200, h: 64, label: "领走质押账户", sub: "自己解除，约 1 epoch", tone: "muted" },
+  ]}
+  edges={[
+    { from: "u", to: "pool", label: "存入" },
+    { from: "pool", to: "res" },
+    { from: "pool", to: "v", label: "委托" },
+    { from: "res", to: "w1" },
+    { from: "v", to: "w2" },
+  ]}
+/>
+
+<Box kind="asof" date="2026-12" source="Solana Program Library 文档：stake-pool overview 与 fees（2026-12 读取）">
+
+- 池子代币就是份额，汇率在每个 epoch 的 `update` 之后上升（24.2 节的汇率代币）。
+- 取回：`withdraw-sol` 只能用储备里的 SOL，不够就失败；`withdraw-stake` 马上给你一个仍在委托中的质押账户，你自己解除委托，等到下一个 epoch 边界（现在最多约 1 天）。
+- 可以收的费：按奖励抽成（epoch fee）、存入费、取回费、推荐费。提高抽成或取回费要过两个 epoch 才生效，取回费一次最多涨到原来的 1.5 倍，防止管理人突然加价。
+
+</Box>
+
+**和以太坊最大的不同**：Solana 协议层截至 2026-12 **没有启用罚没**（14.5 节），所以 SOL LST 不会因为验证者作恶被没收本金。风险变成：验证者掉线少拿奖励、验证者突然调高佣金、池子程序或管理人出问题。
+
+## Jito、Marinade、JupSOL
+
+<Box kind="asof" date="2026-12" source="Jito 文档（JitoSOL FAQ、StakeNet、Restaking）；Marinade 文档（Stake Auction Market、PSR、费用）；Jupiter 文档（JupSOL）；stakecake.com（7 日均值，数据截至 2026-12-21）">
+
+| LST | 约多少 SOL | 怎么挑验证者 | 收益里有什么 |
+|---|---|---|---|
+| jitoSOL（Jito） | 984 万（最大） | 程序打分，自动选约 400 个 | 通胀奖励 + MEV 小费；从总奖励抽 4% |
+| bnSOL（Binance） | 864 万 | 交易所决定 | 交易所发行 |
+| JupSOL（Jupiter） | 483 万 | 主要委托给 Jupiter 自己的验证者 | 基础奖励抽 5%（Sanctum 与 Jupiter DAO 各一半） |
+| mSOL（Marinade） | 219 万 | 验证者竞价，单个最多 15% | 不抽成；验证者交保证金，掉线少给的奖励从保证金里赔 |
+
+</Box>
+
+表里“程序打分”指 Jito 的 StakeNet：按佣金、投票表现等给验证者打分，自动挑约 400 个委托；JupSOL 主要委托给的 Jupiter 验证者，通胀佣金 5%、MEV 佣金 0；Marinade 的“竞价”是验证者出价，出价高的先拿到委托。
+
+jitoSOL 的“MEV 小费”就是 [12.7 节](../../../chains/12-mev-pbs/07-other-chains/)讲的 Jito bundle 小费：运行 Jito 客户端的验证者收到小费后，按规则分给委托给它的质押者，jitoSOL 作为大质押者也分到一份，汇率涨得比只靠通胀快一点（14.7 节估算 MEV 部分约 0.1%/年）。
+
+## Sanctum：让小 LST 也能马上换回 SOL
+
+Solana 上发一个 LST 很便宜：一个验证者、一个社区、一家钱包（Phantom 的 pSOL）、一个交易所都可以有自己的 LST。问题是：**小 LST 在 DEX 上几乎没人接**，想卖只能接受很差的价格。
+
+Sanctum 的办法是利用一个事实：**所有 LST 底下都是 Solana 原生的质押账户**。
+
+<Box kind="definition" title="Sanctum 的三个部件">
+
+- **储备池**（Reserve）：直接**收购质押账户**、马上付 SOL，然后自己慢慢解除委托。你的小 LST 先按汇率赎回成质押账户，再卖给储备池，就能即时换回 SOL。费用随储备池余额浮动（约 0.08%–8%）。
+- **路由**（Router）：两个池子如果委托了同一个验证者，就可以把质押账户从一个池子“搬”到另一个池子，等于不经过 DEX 就把 LST A 换成 LST B。
+- **Infinity 池**（代币 INF）：一个装着一篮子 LST 的池子，任何 LST 之间、LST 与 SOL 之间都能即时兑换；INF 持有人赚篮子里的质押收益，再加兑换手续费。
+
+</Box>
+
+这就是“**无限 LST**”的意思：LST 可以有成百上千种，但通过质押账户这个共同底层，它们彼此可以互换，小 LST 也不至于困在没有流动性的池子里。
+
+<Box kind="asof" date="2026-12" source="Sanctum 文档（Reserve、Router、Infinity、Sanctum LSTs）；Solana Compass 转述 Sanctum 2026 年三季度报告（2026-10-23）">
+
+- Sanctum 模板发行的 LST：基于 stake pool 程序的分支，默认抽成 10%、取回费 0.1%。
+- 储备池持有超过 60 万 SOL；三季度一次 16.2 万 SOL 的大额退出付了约 2% 的费用（第三方转述）。
+- 三季度 Sanctum 合计约 1,862 万 SOL，其中 INF 约 195 万（第三方转述）。LST 的总数没有官方统计，第三方说法从“200 多个”到“上千个”不等。
+
+</Box>
+
+## 拿 SOL LST 去循环
+
+[22.6 节](../../22-lending/06-kamino/)和 [22.7 节](../../22-lending/07-flash-loop/)算过：在 Kamino 上存 jitoSOL、借 SOL，LTV 约 90%，最多约 10 倍杠杆；Kamino 按**质押池的兑换比**（而不是 DEX 市价）给 jitoSOL 估值，所以 DEX 上的短暂折价不会触发清算。
+
+风险在别处：
+
+- **利差反转**：SOL 借款利率被大家一起推高，超过 LST 的收益，循环就开始亏钱，亏损被杠杆放大。
+- **兑换比本身出错**：按兑换比估值，就要相信兑换比是对的、及时的。据报道，2026-12-11 Solana 上的 Hylo 协议给 hyloSOL 定价用了两个兑换比：按池子余额实时算的，和每个 epoch 才更新一次的存储值。攻击者用闪电贷往池子里“捐” SOL，把实时兑换比推高约 13%，按高价卖给协议、再按旧价买回，12 秒内重复 11 次，Earn 池损失约 986 万 hyUSD，攻击者净得约 519 万美元（单一来源报道，引用 GoPlus 的估算）。这是协议定价的漏洞，不是代币在市场上脱锚，但说明“按兑换比估值”也有自己的攻击面。
+
+## Hyperliquid：kHYPE 与 stHYPE
+
+[15.2 节](../../../chains/15-hyperliquid/02-hyperbft/)讲过 HYPE 的质押：委托后锁 1 天，取回到现货账户要排 **7 天**；**没有自动罚没**，只有监禁（jail）。底层的这 7 天 LST 绕不开，它只能用手头的缓冲资金让一部分人先走，其余的人照样排队。
+
+<Box kind="asof" date="2026-12" source="Kinetiq 文档 FAQ；Yearn 策展报告（kHYPE，2026-09-07；stHYPE）；The Block（Valantis 收购 stHYPE，2025-08-19）；Hyperliquid 文档 Staking；本书据 DeFiLlama 协议页读取（2026-12-21/22）">
+
+- **kHYPE**（Kinetiq）：汇率代币，每天更新；验证者由协议的 StakeHub 自动挑选，用户不能指定（Yearn 报告时分布在 14 个验证者上）。官方 FAQ 写标准取回约 8–9 天，一旦发起不能取消、等待期间不再计收益。Yearn 的报告（2026-09）读到的合约参数还有两条更快的路：约 36 小时的快速取回，以及一个即时取回池，但池子当时只有约 3.2 万 HYPE 的流动性，只够少数人用；三条路当时都不收退出费。再不够就只能在 DEX 上卖。DeFiLlama 记约 **877 万 HYPE**（约 5.7 亿美元），约占全网质押（约 4.38 亿 HYPE，15.2 节）的 2%。
+- **stHYPE**：最早由 Thunderhead 推出，2025-08-19 宣布被 Valantis 收购；DeFiLlama 记约 1.4 亿美元，取回同样受链上 7 天队列约束。
+
+</Box>
+
+套用 24.3 节的公式：取回要等 9 天、要求年化 6%，下沿约 $1/(1 + 0.06 \times 9/365) \approx 0.9985$。等待越短，锚越紧。但 HYPE 质押高度集中（15.2 节：基金会的 5 个验证者约 47%），**LST 分散不了“链本身的集中”**。
+
+## 比特币：Babylon 只简述
+
+[16.7 节](../../../chains/16-other-chains/07-bitcoin-ecosystem/)讲过 Babylon：比特币锁在你自己控制的脚本里，替 PoS 链提供可罚没的担保。2026-11-17 团队提议**停止比特币质押**；v5 升级代码已合并，它会清零质押奖励、禁止新的质押，且只靠治理投票改参数无法重新打开，要恢复必须再发新版软件；**已有的质押仍能正常解押取回**。截至 2026-12-22，这个升级还没有提交主网治理投票（第三方浏览器显示最新通过的是 2026-11-26 的 v4.8 升级）。DeFiLlama 记 Babylon 约 1.6 亿美元。
+
+## 自测
+
+**1.** 你持有一个小 LST，DEX 上几乎没有买盘。不经过 DEX，有什么办法马上换回 SOL？要付出什么？
+
+<Reveal>
+
+按池子汇率把 LST 赎回成一个质押账户（`withdraw-stake`），再把这个质押账户卖给 Sanctum 的储备池，储备池马上付 SOL、自己去解除委托。代价是储备池的费用（随其余额浮动，平时约 0.1%，大额时可以到百分之几）；如果不急，也可以自己解除委托，等约一个 epoch。
+
+</Reveal>
+
+**2.** 为什么说 SOL LST 没有以太坊 LST 那样的“罚没风险”，但仍然可能少拿收益？
+
+<Reveal>
+
+截至 2026-12 Solana 协议层没有启用罚没，验证者作恶不会被没收本金。但验证者掉线就少拿奖励；验证者突然把佣金调高（甚至 100%），这个 epoch 的奖励就被拿走；池子程序或管理人出错也会造成损失。所以 LST 要靠分散委托、监控佣金和表现来控制这些风险。
+
+</Reveal>
+
+**3.** kHYPE 标准取回约要 9 天。按 24.3 节的公式，资金成本 4%、风险溢价 4%，二级市场价格的无套利下沿约是多少？
+
+<Reveal>
+
+$1/(1 + 0.08 \times 9/365) = 1/1.001973 \approx 0.99803$。价格在约 0.9980 以上，买入排队赎回都不划算。
+
+</Reveal>
+
+<Box kind="summary">
+
+Solana 的 LST 大多建在官方 stake pool 程序上：存 SOL 拿份额，池子委托给一组验证者，汇率每 epoch 上升，储备够时可即时取回，否则领质押账户等约一个 epoch；协议层没有罚没，风险在掉线、调佣金和程序本身；jitoSOL（约 984 万 SOL，含 MEV 小费、抽 4%）最大，其后是 bnSOL、JupSOL、mSOL（验证者竞价、不抽成）；Sanctum 用储备池收购质押账户、路由在池子间搬质押账户、Infinity 池互换一篮子 LST，让小 LST 也能即时换回；约 11% 的质押 SOL 在 LST 里；Kamino 循环按兑换比估值，兑换比出错同样是攻击面；Hyperliquid 的 kHYPE、stHYPE 绕不开链上 7 天队列，只能靠缓冲资金让一部分人先走，没有罚没但质押高度集中；Babylon 正在走向关停，已有质押仍可解押。
+
+</Box>
+
+## 来源与延伸阅读
+
+- Solana Program Library，[Stake pool 概览](https://www.solana-program.com/docs/stake-pool/overview)与[费用](https://www.solana-program.com/docs/stake-pool/fees)
+- Jito，[JitoSOL FAQ](https://www.jito.network/docs/jitosol/faqs/general-faqs/)；Marinade，[文档](https://docs.marinade.finance/)；Jupiter，[JupSOL](https://docs.jup.ag/user-docs/earn/stake-sol/jupsol)
+- Sanctum，[Infinity](https://learn.sanctum.so/docs/technical-documentation/infinity-non-technical)、[Router](https://learn.sanctum.so/docs/technical-documentation/router)、[Reserve](https://learn.sanctum.so/docs/technical-documentation/reserve)
+- Kinetiq，[FAQ](https://kinetiq.xyz/docs/faq)；Yearn 策展报告，[kHYPE](https://curation.yearn.fi/report/kinetiq-khype/)；Hyperliquid 文档，[Staking](https://hyperliquid.gitbook.io/hyperliquid-docs/hypercore/staking)
+- stakecake，[Solana 流动性质押看板](https://stakecake.com/solana-onchain/liquid-staking/)；Memeburn，Hylo 事件（2026-12，单一来源）：[memeburn.com/hylo-exploit-…](https://memeburn.com/hylo-exploit-how-9-86m-was-lost-on-solana-in-12-seconds/)

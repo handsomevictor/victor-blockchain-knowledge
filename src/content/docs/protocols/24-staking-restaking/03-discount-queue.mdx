@@ -1,0 +1,195 @@
+---
+title: 24.3　LST 为什么会折价：退出队列与无套利区间
+description: 把 LST 换回 ETH 有两条路：在 DEX 上马上卖（价格随行情），或交给协议排队赎回（按 1:1，但要等，必要时还要排以太坊的退出队列，2026-12-21 约 25 天）。排队期间钱被占用、还要承担风险，所以二级市场价格可以合理地低于 1：下沿 ≈ (1 − 赎回费) ÷ (1 + (资金成本 + 风险溢价) × 天数 / 365)，和第 23.6 节稳定币的无套利区间是同一个公式。2022-06 提款还没开放，stETH 跌到约 0.93 ETH；2023-05 Lido 开放提款后，按本书抽样的日价格，最深的一次只到约 0.993（2026-04 Kelp 事件后）。本节附折价与退出队列组件（复用第 23 章的套利模拟）。
+sidebar:
+  label: 24.3　折价与退出队列
+  order: 3
+---
+import Box from "~/components/Box.astro";
+import Reveal from "~/components/Reveal.astro";
+import Flow from "~/components/diagram/Flow.astro";
+import Widget from "~/components/Widget.astro";
+import LstDiscount from "~/widgets/lstdiscount/LstDiscount.svelte";
+
+## 两条换回 ETH 的路
+
+[23.6 节](../../23-stablecoins/06-depeg/)把稳定币分成一级市场（找发行方 1:1 铸赎）和二级市场（交易所、DEX）。LST 完全一样：
+
+<Flow
+  width={500} height={440}
+  caption="把 stETH 换回 ETH 的两条路。左边是二级市场：在 DEX 上马上卖，拿到的是市场价。右边是一级市场：向 Lido 申请提款，拿到一张代表排队位置的 NFT；Lido 先用手头的缓冲 ETH 和奖励兑付，不够时才让验证者退出，这时要排以太坊的退出队列（第 11.7 节），排到后再等约 27 小时。提款申请提交之后，这部分 stETH 不再获得质押奖励。"
+  nodes={[
+    { id: "h", x: 140, y: 0, w: 220, label: "你有 100 stETH", tone: "accent" },
+    { id: "dex", x: 0, y: 120, w: 200, h: 64, label: "二级市场：DEX", sub: "马上成交，价格随行情" },
+    { id: "req", x: 300, y: 120, w: 200, h: 64, label: "一级市场：申请提款", sub: "拿到排队 NFT", tone: "def" },
+    { id: "buf", x: 300, y: 240, w: 200, h: 64, label: "缓冲金够吗？", sub: "存款缓冲 + 奖励", tone: "def" },
+    { id: "eq", x: 300, y: 360, w: 200, h: 64, label: "让验证者退出", sub: "排以太坊退出队列", tone: "warn" },
+    { id: "out", x: 0, y: 300, w: 200, h: 64, label: "拿到 ETH", sub: "数量 = 市场价 或 1:1", tone: "muted" },
+  ]}
+  edges={[
+    { from: "h", to: "dex", label: "卖" },
+    { from: "h", to: "req", label: "赎回" },
+    { from: "req", to: "buf" },
+    { from: "buf", to: "eq", label: "不够" },
+    { from: "buf", to: "out", label: "够：1–5 天" },
+    { from: "eq", to: "out", label: "排完" },
+    { from: "dex", to: "out" },
+  ]}
+/>
+
+<Box kind="asof" date="2026-12" source="Lido 帮助中心“How long does an Ethereum withdrawal take?”与 Withdrawals FAQ；Lido 文档 WithdrawalQueueERC721；validatorqueue.com（2026-12-22 读取）">
+
+- Lido 称正常情况下提款要 **1–5 天**；排队的人多、需要验证者退出、或进入极端行情下的“bunker 模式”时会更久。
+- 每笔申请最少 100 wei、最多 1,000 stETH；申请后得到一张 unstETH NFT，领取时销毁。
+- 提款申请提交之后，提交的 stETH 不再获得额外的质押奖励（Lido 官方 FAQ）。
+- 2026-12-22 以太坊退出队列约 138 万 ETH，约排 **24 天 19 小时**（11.7 节 12-21 读数约 137.6 万、约 25 天）。
+
+</Box>
+
+## 价格的下沿：排队的利息
+
+一个套利者看到 stETH 在 DEX 上卖 $p$ ETH。他买入 1 个，申请提款，等 $d$ 天拿回 $1 - f$ 个 ETH（Lido 的赎回费 $f = 0$）。
+
+这 $d$ 天里他付出两样东西：
+
+- **资金成本** $c$：这些 ETH 本来可以拿去质押（约 2.3%）或借给别人赚的年化；
+- **风险溢价** $\rho$：排队期间要承担罚没、合约出事、提款被拖延的风险，他要多要一点年化回报来补偿。
+
+只有拿回的比付出的多，才值得做：
+
+$$
+1 - f > p\left(1 + \frac{(c + \rho)\,d}{365}\right)
+$$
+
+所以价格的下沿是
+
+$$
+p_{\text{低}} = \frac{1 - f}{1 + (c + \rho)\,d/365}
+$$
+
+这就是 23.6 节的无套利区间下沿，只是把“资金成本”换成了“资金成本 + 风险溢价”。**上沿是 1**：存 ETH 铸 stETH 是即时的、不收费，价格高于 1 时没人会去市场上买。
+
+带数字的例子：退出队列约 25 天，$c + \rho = 6\%$：
+
+$$
+p_{\text{低}} = \frac{1}{1 + 0.06 \times 25/365} \approx 0.99591
+$$
+
+也就是说，**stETH 在 0.9959 到 1 之间都“不算脱锚”**，只是排队的利息。2026-12-21 按本书抽样的日价格，stETH 约 0.9988 ETH，在区间里。
+
+<Box kind="intuition" title="反过来问：这个价格值得等多久">
+
+把不等式倒过来，价格 $p$、要求年化 $c + \rho$ 时，最多能接受等
+
+$$
+d_{\max} = \left(\frac{1 - f}{p} - 1\right) \times \frac{365}{c + \rho}
+$$
+
+天。stETH 卖 0.99、要求 6%：$(1/0.99 - 1) \times 365/0.06 \approx 61$ 天。队列短于 61 天，买入排队就有利可图。
+
+</Box>
+
+## 组件：折价与退出队列
+
+<Widget title="折价与退出队列" desc="二级市场是一个虚构的 stETH/ETH StableSwap 池子（第 20.5 节的公式，经第 23.6 节组件复用），一级市场是“申请提款、排以太坊退出队列”。设定起始价格、队列长度、资金成本、风险溢价、套利资金和每天的恐慌抛售。每一轮代表一天：过去一天的退出额度，再有恐慌抛售，最后套利者做一次最优套利，他交去赎回的 stETH 也排进队列。">
+  <LstDiscount client:visible />
+</Widget>
+
+几个情景各说明一件事：
+
+1. **2026-12 的队列**（约 137.6 万 ETH，等约 25 天，$c + \rho = 6\%$）：价格从 0.97 起步，套利者每天买入 3 万个，三天后价格到下沿约 0.996，之后跟着队列一天天变短，下沿慢慢上移。
+2. **队列为空**：只等 1 天，下沿约 0.9998，价格几乎被拉回 1。**同样的套利者，队列越短，锚越紧。**
+3. **持续抛售**（每天卖 3.3 万，套利资金每天 3 万）：套利者每天都在赚钱、把价格往回拉，但每天净多出 3,000 个，价格一天比一天低（第 15 天约 0.986）。
+4. **2022：提款没开放**：没有一级市场，也就没有下沿；每天 8,000 个的抛售就把价格从 0.99 压到约 0.92。
+5. **退出提速（EIP-8061）**：Glamsterdam 计划把退出上限放开（11.7 节），每天约 30.6 万 ETH，137.6 万的队列不到 5 天就能排完，第 1 天之后的下沿约 0.9993。
+
+<Box kind="pitfall" title="赎回本身会让队列变长">
+
+套利者交去赎回的 stETH，如果协议的缓冲金不够，就要让验证者退出，排进同一条以太坊退出队列。在现行规则下每天只能退出约 5.76 万 ETH：多 10 万 ETH 的赎回，就让后面的人多等约 $100{,}000 / 57{,}600 \approx 1.7$ 天。**挤兑时，赎回越多，等得越久，下沿越低**，这是 LST 和稳定币赎回不一样的地方。
+
+</Box>
+
+## 2022-06：取不出来时的 stETH
+
+2023-04 的 Shapella 升级之前，质押的 ETH **根本取不出来**，stETH 没有一级市场，价格只能看二级市场。
+
+<Box kind="asof" date="2022-06" source="The Block（2022-06-14）；Fortune（2022-06-17）；本书据 DeFiLlama coins 接口的每日价格计算 stETH ÷ ETH（下文“本书抽样”同此方法）；单日更低的盘中价格各家报道不一（约 0.93）">
+
+- Terra 崩盘（23.5 节）之后，三箭资本（3AC）、Celsius 等需要现金的机构抛售 stETH。The Block 报道，6 月 14 日标记为 3AC 的地址卖出超过 5.6 万 stETH，折价接近 7%。
+- Curve 的 stETH/ETH 池严重失衡：Fortune 报道 6 月 17 日池里约 11.1 万 ETH 对 49.2 万 stETH，stETH 约占 82%。
+- 本书抽样的日价格最低约 **0.934**（2022-06-17）。
+
+</Box>
+
+这正是 [20.5 节](../../20-dex/05-stableswap/)说的“失衡的 StableSwap 池”：平时 1:1 附近非常平，失衡到八成以后价格才陡然弯下去，池子里 stETH 的占比比价格更早报警。
+
+没有提款通道时，价格反映的是“**大家预计还要等多久**”。假设当时市场预计还要等约 300 天、要求年化 8%：$1/(1 + 0.08 \times 300/365) \approx 0.938$，和实际价格是一个量级。这只是示意，不是当时真实的预期。
+
+## 开放提款之后
+
+Lido v2 在 **2023-05-15** 开放提款，stETH 从此有了下沿。下表是本书抽样的日价格（stETH ÷ ETH 的每日收盘价之比；日价格含报价噪声，误差约千分之一，盘中低点更深）：
+
+<Box kind="asof" date="2026-12" source="本书据 DeFiLlama coins 接口 /chart（coingecko:staked-ether 与 coingecko:ethereum，period = 1d）计算，覆盖 2022-01 至 2026-12-21 共 1,811 个日数据点，2026-12-22 读取；Galaxy Research（2025-07-23；2026-04 Kelp 事件分析）；The Block（2025-09、2026-12-15）；Aave 治理论坛“Market report: Aave during the 4–5 December crash”（2026-12）。实时入口：validatorqueue.com 与 DeFiLlama 的 stETH 价格页">
+
+| 时间 | 发生了什么 | 退出队列 | stETH 日价格最低（本书抽样） |
+|---|---|---|---|
+| 2022-06 | 提款未开放，3AC、Celsius 抛售 | 无法退出 | 约 0.934 |
+| 2024-08-05 | 全球市场大跌，加密市场跟着急跌 | — | 约 0.993 |
+| 2025-07 | Aave 的 WETH 借款利率一度到约 18%，循环借贷者拆仓、排队退出 | 从约 1,920 涨到 47.5 万 ETH 以上，约 8 天 | 约 0.995（07-22） |
+| 2025-09 | Kiln 出于安全预防退出全部验证者（11.7 节） | 约 260–270 万 ETH，约 43–44 天 | 约 0.997 |
+| 2026-04 | Kelp DAO 被盗（18.3 节），Aave 的 WETH 利用率到 100% | — | 约 0.993（04-21） |
+| 2026-12 | 12 月初大跌；Aave 报告称 stETH、wstETH、weETH 盘中一度比兑换比低约 3%，一小时内回到约 0.25%；rETH 例外（见下） | 约 138 万 ETH，约 25 天 | 约 0.996（12-07） |
+
+</Box>
+
+读这张表要注意两点：
+
+- **开放提款以后，日价格的折价没有一次超过 1%**，即使 2025-09 要排 40 多天。按 $c + \rho = 5\%$、44 天算，下沿约 0.994，价格一直在它上面：大多数持有人并不需要马上换回 ETH。
+- **盘中的折价可以深得多**（2026-12 stETH 一度约 3%），因为一瞬间的抛售量远大于套利者手头的资金，正是组件里“持续抛售”的情形。
+- **一级市场兑付不出来，下沿就失效。** 同一次大跌里，rETH 进场时已比兑换比低约 2%，最低到约 7%，Aave 发报告时仍低约 4.5%。Aave 的解释是 Rocket Pool 手里几乎没有可供赎回的 ETH，链上主要的退出路径还要绕道另一个有自己队列的 LST。公式里的“等 $d$ 天就能 1:1 拿回”不成立时，下沿也就不存在了，价格只看谁愿意接盘，这和 2022-06 提款没开放时的 stETH 是同一个道理。
+
+<Box kind="pitfall" title="借贷协议按什么价格算你的 LST">
+
+Aave 给 wstETH、weETH 定价时，用的是**协议内的兑换比 × ETH/USD**（并限制兑换比上涨的速度），不用 DEX 市价；Kamino 对 SOL LST 的做法相同（[22.6 节](../../22-lending/06-kamino/)）。所以 DEX 上的短暂折价**不会**直接触发清算。真正逼人拆仓的往往是**借款利率**：2025-07 循环借贷者借的 WETH 利率飙升，利差转负，大家一起卖 LST 还债、排队退出（[22.7 节](../../22-lending/07-flash-loop/)）。
+
+</Box>
+
+## 自测
+
+**1.** 退出队列要等 40 天，资金成本 3%、风险溢价 2%，Lido 不收赎回费。stETH 价格的无套利下沿约是多少？如果 stETH 卖 0.995，套利者会买吗？
+
+<Reveal>
+
+$p_{\text{低}} = 1/(1 + 0.05 \times 40/365) = 1/1.005479 \approx 0.99455$。0.995 高于下沿，买入排队 40 天的年化只有 $(1/0.995 - 1) \times 365/40 \approx 4.6\%$，低于要求的 5%，不会买。
+
+</Reveal>
+
+**2.** 为什么 2022-06 stETH 能跌到约 0.93，而 2025-09 退出队列排到 40 多天时，日价格只折价约 0.3%？
+
+<Reveal>
+
+2022-06 质押的 ETH 根本取不出来，没有一级市场，价格没有下沿，只看市场上谁愿意接，3AC、Celsius 被迫抛售时池子严重失衡。2025-09 可以申请提款，最多等 40 多天就能 1:1 拿回 ETH，套利者在折价超过“排队的利息”（约 0.6%）时就会买入，价格被托在下沿附近；而且大多数持有人不急着换回 ETH。
+
+</Reveal>
+
+**3.** 为什么“赎回越多，下沿越低”？这和稳定币的赎回有什么不同？（在组件里，默认情景每天的赎回少于退出额度，队列在缩短、下沿在上移；要让每天的赎回超过退出额度（约 5.76 万 ETH），比如把套利资金和恐慌抛售都调到每天 6 万，才看得到队列变长、下沿一天天往下移。）
+
+<Reveal>
+
+LST 的赎回在缓冲金不够时要让验证者退出，排进以太坊的退出队列，而这条队列每天只能处理约 5.76 万 ETH。套利者交去赎回的越多，队列越长，后来的人要等越久，按公式下沿越低。稳定币的赎回只受发行方的处理能力和银行到账时间影响，一般不会因为“别人也在赎回”而让你多等几周。
+
+</Reveal>
+
+<Box kind="summary">
+
+LST 换回 ETH 有两条路：DEX 上马上卖，或向协议申请提款、在缓冲金不够时排以太坊的退出队列（2026-12-21 约 25 天，提交后不再计奖励）；套利者只在折价超过“排队的利息”时出手，下沿 = (1 − 赎回费) ÷ (1 + (资金成本 + 风险溢价) × 天数 / 365)，与 23.6 节同一个公式，上沿是 1；赎回会让队列变长、下沿变低；2022-06 提款未开放，stETH 跌到约 0.93，2023-05 开放提款后本书抽样的日价格最低约 0.993，盘中折价可以更深；借贷协议按兑换比给 LST 估值，逼人拆仓的多是借款利率。
+
+</Box>
+
+## 来源与延伸阅读
+
+- Lido 帮助中心，[How long does an Ethereum withdrawal take?](https://help.lido.fi/en/articles/7858315-how-long-does-an-ethereum-withdrawal-take)、[Withdrawals FAQ](https://help.lido.fi/en/articles/7858292-faq-ethereum-withdrawals)；Lido 文档，[WithdrawalQueueERC721](https://docs.lido.fi/contracts/withdrawal-queue-erc721)
+- Galaxy Research，“Why the ETH unstaking queue swelled”（2025-07-23）：[galaxy.com/insights/research/why-eth-unstaking-queue-swelled](https://www.galaxy.com/insights/research/why-eth-unstaking-queue-swelled)
+- The Block，stETH 抛售（2022-06-14）：[theblock.co/news/defi/2022-06-14-…](https://theblock.co/news/defi/2022-06-14-lido-staked-ether-selloff-continues-as-larger-holder-unloads-56000-steth-151894)；Fortune（2022-06-17）：[fortune.com/2022/06/17/steth-token-trading-pool-crypto-investors](https://fortune.com/2022/06/17/steth-token-trading-pool-crypto-investors)
+- Aave 治理论坛，[Market report: Aave during the 4–5 December crash](https://governance.aave.com/t/market-report-aave-during-the-4-5-december-crash/26674)
+- 排队实时数据：[validatorqueue.com](https://www.validatorqueue.com/)

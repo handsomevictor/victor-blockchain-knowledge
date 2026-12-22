@@ -5,8 +5,71 @@ sidebar:
   order: 0
 ---
 import BlockHeader from "~/components/BlockHeader.astro";
-import { Aside } from "@astrojs/starlight/components";
+import Flow from "~/components/diagram/Flow.astro";
+import Box from "~/components/Box.astro";
 
 <BlockHeader height={24} />
 
-<Aside type="note" title="写作中">本章正在编写，敬请期待。</Aside>
+你可能拿过 stETH、wstETH、rETH、jitoSOL、mSOL，也可能为了 EigenLayer 积分存过 weETH、ezETH、rsETH。这一章回答一个问题：**质押的代币还能再拿去用吗，风险叠在哪里？**
+
+短答案：能。**流动性质押**把“锁在链上的质押”做成一个可以转让的凭证代币（LST），它的价值随质押奖励慢慢上涨；**再质押**把同一份质押再借给别的服务当保证金，多拿一份报酬，也多一份被罚没的可能；**流动性再质押代币**（LRT）再把这份再质押做成代币。每多包一层，就多一份收益，也多一个会出错的地方：节点运营商、合约、跨链、预言机、借贷清算、你自己的杠杆。
+
+本章只讲机制，**不构成任何投资建议**：不推荐质押到哪里、持有哪种 LST 或 LRT，也不推荐做不做循环借贷。
+
+## 本章地图
+
+<Flow
+  width={500} height={720}
+  caption="24.1 讲为什么要流动性质押；24.2、24.3 讲 LST 本身的两件事：怎样生息、为什么会折价；24.4、24.5 看以太坊和 Solana 等链上的具体协议；24.6 讲再质押，24.7 讲把再质押做成代币（LRT）和积分经济；24.8 把所有层叠在一起，算风险并看 2026-12 的现状。"
+  nodes={[
+    { id: "s1", x: 125, y: 0, w: 250, label: "24.1 从质押到流动性质押", sub: "痛点、凭证代币、资金流", tone: "accent" },
+    { id: "s2", x: 0, y: 115, w: 230, h: 64, label: "24.2 LST 怎么生息", sub: "rebase 与汇率、抽成" },
+    { id: "s3", x: 270, y: 115, w: 230, h: 64, label: "24.3 为什么会折价", sub: "退出队列、无套利区间" },
+    { id: "s4", x: 0, y: 245, w: 230, h: 64, label: "24.4 Lido 与以太坊", sub: "模块、双重治理、份额" },
+    { id: "s5", x: 270, y: 245, w: 230, h: 64, label: "24.5 Solana 与其他链", sub: "Jito、Sanctum、kHYPE" },
+    { id: "s6", x: 125, y: 380, w: 250, label: "24.6 再质押", sub: "EigenLayer、AVS、罚没", tone: "def" },
+    { id: "s7", x: 125, y: 500, w: 250, label: "24.7 LRT 与积分经济", sub: "ether.fi、Renzo、Kelp", tone: "def" },
+    { id: "s8", x: 125, y: 620, w: 250, h: 64, label: "24.8 风险叠加与现状", sub: "每一层怎样出错、规模", tone: "warn" },
+  ]}
+  edges={[
+    { from: "s1", to: "s2" },
+    { from: "s1", to: "s3" },
+    { from: "s2", to: "s4" },
+    { from: "s3", to: "s5" },
+    { from: "s4", to: "s6" },
+    { from: "s5", to: "s6" },
+    { from: "s6", to: "s7" },
+    { from: "s7", to: "s8" },
+  ]}
+/>
+
+## 本章各节
+
+1. [从质押到流动性质押](01-why-liquid/)：原生质押的四个痛点、凭证代币的思路、钱怎么流、和交易所质押的区别
+2. [LST 怎么生息：rebase 与汇率](02-rebase-vs-rate/)：份额 × 汇率、协议抽成、APR 与 APY、为什么 DeFi 更喜欢包装版（含组件 **rebase 与汇率对比**）
+3. [LST 为什么会折价：退出队列与无套利区间](03-discount-queue/)：两条换回 ETH 的路、价格下沿的推导、2022-06 的 stETH、2025–2026 的几次排队（含组件 **折价与退出队列**）
+4. [Lido 与以太坊 LST 格局](04-lido-eth-lst/)：质押模块、份额与 1/3 门槛、双重治理、Lido v3、Rocket Pool、交易所的 LST、2026-12 份额
+5. [Solana 与其他链的 LST](05-solana-other-lst/)：stake pool 程序、Jito、Marinade、Sanctum、JupSOL、Kamino 循环、Hyperliquid 的 kHYPE 与 stHYPE、Babylon
+6. [再质押：同一份押金担保多个服务](06-restaking/)：EigenLayer、AVS、运营商与委托、罚没上线、经济安全的不等式、Symbiotic 与 Karak、2026-12 的收缩
+7. [LRT 与积分经济](07-lrt-points/)：LRT 怎样运作、ether.fi、Renzo 2024-04 脱锚、Kelp 2026-04、积分叠积分、LRT 作抵押、规模的涨落
+8. [风险叠加与现状](08-risk-stack/)：一张风险堆叠图、每层失败的例子、2026-12 的 TVL 与各链分布（含组件 **风险叠加计算器**）
+
+<Box kind="intuition" title="这一章和前后章节的关系">
+
+引用但不重讲：为什么要质押、收益从哪来（共识层发行 ≈ 166.3 × √总质押、小费与 MEV）、罚没、进出排队在[第 11 章](../../chains/11-ethereum-pos/)；1/3 与 2/3 的攻击门槛在 [9.7 节](../../foundations/09-consensus-theory/07-thresholds/)；MEV 与 Jito 的小费在[第 12 章](../../chains/12-mev-pbs/)；Solana 的委托、通胀和 9% 进出上限在 [14.7 节](../../chains/14-solana/07-sol-staking/)；HYPE 质押在 [15.2](../../chains/15-hyperliquid/02-hyperbft/)、[15.8 节](../../chains/15-hyperliquid/08-hype/)；Babylon 的比特币质押在 [16.7 节](../../chains/16-other-chains/07-bitcoin-ecosystem/)；Kelp DAO 跨链被盗在 [17.4 节](../../chains/17-bridges-oracles/04-bridge-hacks/)与 [18.3 节](../18-chains-and-protocols/03-composability/)；空投与积分在 [19.4 节](../19-tokens-tokenomics/04-airdrops/)；StableSwap 曲线在 [20.5 节](../20-dex/05-stableswap/)；“份额 × 指数”的记账在 [22.2 节](../22-lending/02-interest-rates/)；LST 循环借贷在 [22.6](../22-lending/06-kamino/)、[22.7 节](../22-lending/07-flash-loop/)；无套利区间在 [23.6 节](../23-stablecoins/06-depeg/)。
+
+往后：Polymarket 等预测市场在[第 25 章](../25-prediction-markets/)；pump.fun 等发射台在[第 26 章](../26-meme-launchpads/)；各链头部协议图鉴在[第 27 章](../27-protocol-atlas/)；Kelp、Renzo 等事件的逐步复盘在[第 29 章](../29-security-lessons/)。
+
+</Box>
+
+<Box kind="asof" date="2026-12" source="见各节时效框与来源">
+
+本章的规模数据来自本书从 DeFiLlama 公开接口（api.llama.fi、coins.llama.fi）读取的数据（2026-12-22 约 03:40 UTC，取 2026-12-21 的日数据，方法写在各节）；协议参数来自官方文档、治理提案与链上接口；事件来自协议公告与主流媒体，单一来源的标注“据报道”，官方说法与第三方分析分开写。价格快照沿用 2026-12-21 UTC 中午：ETH 约 1,500 美元、BTC 约 45,100 美元、SOL 约 58 美元。例子和组件里的池子、参数、概率都是虚构或示意的，除非注明出处。
+
+</Box>
+
+## 前置知识
+
+- [第 11 章](../../chains/11-ethereum-pos/)：以太坊 PoS 的奖励、罚没与退出队列。
+- [22.7 节](../22-lending/07-flash-loop/)：循环借贷的杠杆与清算。
+- [23.6 节](../23-stablecoins/06-depeg/)：一级市场、二级市场与无套利区间。

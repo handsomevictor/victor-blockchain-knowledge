@@ -1,0 +1,159 @@
+---
+title: 24.7　LRT 与积分经济
+description: 流动性再质押代币（LRT）把“再质押”再做成一个可转让的代币：你存 ETH 或 LST，协议替你存进 EigenLayer、挑运营商和 AVS，给你 weETH、ezETH、rsETH 之类的代币。2024 年它们靠“积分叠积分”（EigenLayer 积分 + LRT 自己的积分 + Pendle 等的杠杆）吸引了上百亿美元；换回 ETH 要排三道队。2024-04-24 Renzo 的 ezETH 因为还不能提款、空投规则引发抛售，在 Uniswap 上一度只值约 0.22 ETH；2026-04-18 Kelp 的 rsETH 被跨链伪造，留下 Aave 的坏账。截至 2026-12，DeFiLlama 的流动性再质押类只剩约 5.6 亿美元，最大的 ether.fi 已把再质押从 weETH 里移出。本节只讲机制，不评价任何代币。
+sidebar:
+  label: 24.7　LRT 与积分
+  order: 7
+---
+import Box from "~/components/Box.astro";
+import Reveal from "~/components/Reveal.astro";
+import Flow from "~/components/diagram/Flow.astro";
+
+## LRT：再包一层
+
+24.6 节的再质押要自己挑运营商、管理 EigenLayer 的存取；押进去的 ETH 又一次被锁住。**流动性再质押代币**（LRT，liquid restaking token）把这件事再包一层：
+
+<Flow
+  width={500} height={440}
+  caption="LRT 的结构（简化）。你把 ETH 或 LST 交给 LRT 协议，拿到 LRT；协议把资产存进 EigenLayer（原生再质押或 LST 再质押），委托给它挑的运营商，运营商再加入若干 AVS。如果存进去的是 LST，还要多承担一层 LST 协议的风险。收益有三份：以太坊的质押收益、AVS 的奖励、积分和代币激励。LRT 又被拿去 DEX、Pendle、借贷协议，甚至跨到别的链。每多一层，就多一个能出错的合约。"
+  nodes={[
+    { id: "u", x: 140, y: 0, w: 220, label: "你", sub: "存 ETH 或 LST", tone: "accent" },
+    { id: "lrt", x: 140, y: 110, w: 220, h: 64, label: "LRT 协议", sub: "铸 LRT、挑运营商", tone: "def" },
+    { id: "lst", x: 0, y: 250, w: 150, h: 64, label: "LST 协议", sub: "若存的是 LST" },
+    { id: "defi", x: 175, y: 250, w: 150, h: 64, label: "DEX、借贷", sub: "LRT 再被拿去用", tone: "ghost" },
+    { id: "el", x: 350, y: 250, w: 150, h: 64, label: "EigenLayer", sub: "委托、分配、罚没", tone: "def" },
+    { id: "bridge", x: 175, y: 380, w: 150, h: 56, label: "跨到别的链", sub: "多一座桥", tone: "warn" },
+    { id: "avs", x: 350, y: 380, w: 150, h: 56, label: "运营商与 AVS", sub: "奖励、罚没条件" },
+  ]}
+  edges={[
+    { from: "u", to: "lrt" },
+    { from: "lrt", to: "lst", dashed: true },
+    { from: "lrt", to: "defi", dashed: true, label: "LRT" },
+    { from: "lrt", to: "el", label: "存入" },
+    { from: "el", to: "avs", label: "委托" },
+    { from: "defi", to: "bridge", dashed: true },
+  ]}
+/>
+
+LRT 大多是**汇率代币**（24.2 节）：ether.fi 的 eETH 是 rebase 式、weETH 是它的包装版；Renzo 的 ezETH、Kelp 的 rsETH 是汇率式。2026-12 按市场价估算，weETH 约 1.110 ETH、ezETH 约 1.092 ETH、rsETH 约 1.084 ETH（本书按 DeFiLlama 价格之比估算）。
+
+### 换回 ETH 要排几道队
+
+用 24.3 节的公式算一下 LRT 的“排队利息”。一个存了原生 ETH 的 LRT，想按 1:1 换回，可能要经过：
+
+1. LRT 协议自己的提款队列（有缓冲金时很快）；
+2. EigenLayer 的取出延迟，约 **14 天**（24.6 节）；
+3. 验证者退出，排以太坊的退出队列，2026-12-21 约 **25 天**（11.7 节）。
+
+最坏约 40 天。要求年化 6% 时，下沿 $\approx 1/(1 + 0.06 \times 40/365) \approx 0.9935$，比 stETH 的约 0.9959（25 天）低。**包得越多，等得越久，正常的折价也越大。**
+
+## 积分叠积分
+
+2024 年的 LRT 热潮，核心不是质押收益，而是**积分**（[19.4 节](../../19-tokens-tokenomics/04-airdrops/)）：
+
+- EigenLayer 给存款发“再质押积分”，暗示将来换 EIGEN；
+- LRT 协议再发自己的积分（ether.fi 的 loyalty points、Renzo 的 ezPoints、Kelp 的 Kelp Miles……），暗示将来换自己的代币；
+- Pendle 把 LRT 拆成本金（PT）和收益（YT），买 YT 就能用少量的钱拿到一大笔 LRT 的积分，等于**给积分加杠杆**。
+
+一份 ETH 同时“挖”三四种积分，这就是“积分叠积分”。
+
+<Box kind="asof" date="2024-07" source="ether.fi 治理文档（Airdrop Season 1）；The Block（ETHFI 空投 2024-03-16；EigenLayer 空投争议 2024-04-30；再质押赛道资金流出 2024-07-18）">
+
+- **ETHFI**：第一季 2024-03-18 开放领取，1,000 积分 = 质押 1 ETH 一天，至少 1,000 积分才有资格，领取期 90 天；第一季占总量的比例，官方文档写 7.5%，The Block 公布时报道为 6%。
+- **EIGEN**（2024-04-29 公布）：第一季分给存款人总量 16.7 亿的 5%；代币要等几个月才能转让，美国、加拿大等地区和使用 VPN 的用户被排除，引发不满。
+- **空投之后**：EigenLayer 的 TVL 从 6 月初约 201 亿美元降到 7 月中约 147 亿；Renzo 一个月内从约 40.7 亿降到约 20.9 亿（The Block）。
+
+</Box>
+
+积分的问题 19.4 节讲过：它记在项目方的服务器上，**兑换比例由项目方决定**，发得越多每一分越不值钱。积分活动一结束，为积分而来的钱就走了。
+
+## Renzo 2024-04：取不出来时的 LRT
+
+<Box kind="asof" date="2024-04" source="Cointelegraph、DL News（2024-04-24）；The Block（2024-07-18）">
+
+- **背景**：ezETH 当时**还不能提款**，想换回 ETH 只能在市场上卖。
+- **导火索**：Renzo 公布 REZ 代币的分配方案，不少 ezETH 持有人对空投条款不满，第一季积分活动也结束了，大家开始卖 ezETH。
+- **价格**：2024-04-24（UTC）在 Uniswap 上一度跌到约 **688 美元**，当时 ETH 约 3,100 美元，约 **0.22 ETH**（DL News：不到一小时跌约 79%）。
+- **连环清算**：用 ezETH 做循环借贷的仓位被清算，Gearbox 约 3,300 万美元、Morpho 约 2,300 万美元，合计约 5,600 万（DL News）。
+
+</Box>
+
+这和 24.3 节的 2022-06 stETH 是同一个道理：**没有一级市场，就没有价格下沿**；池子又浅，几笔大单就把价格砸穿，而循环借贷的仓位按市价被清算，把下跌变成踩踏。Renzo 的 TVL 2024-05-28 约 40.5 亿美元，到 2026-12-21 约 0.67 亿（DeFiLlama）。
+
+## Kelp 2026-04：跨链那一层出了事
+
+[17.4 节](../../../chains/17-bridges-oracles/04-bridge-hacks/)和 [18.3 节](../../18-chains-and-protocols/03-composability/)讲过：2026-04-18，Kelp DAO 的 rsETH 跨链配置只用了 1 个验证者（LayerZero 的 1-of-1 DVN），被伪造消息放出约 2.9 亿美元的 rsETH；攻击者把它押进 Aave 借走 WETH，给 Aave 留下坏账（[22.4 节](../../22-lending/04-liquidation/)：截至 2026-12-17 的统计，以太坊核心市场赤字 52,964 WETH、Arbitrum 29,835 WETH，拟由 DAO 和 DeFi United 补上，截至 12-22 尚未投票）。
+
+之后的处理（第三方报道）：
+
+- 2026-05 Kelp 与 Aave 等方案向跨链合约回补 rsETH，据 Blockonomi 报道，5-25 完成最后一批后 rsETH 恢复约 100% 的 ETH 支撑；
+- Kelp 把跨链验证改为 4 个独立的证明方、提高确认数，并迁往 Chainlink CCIP；
+- Kelp 的 TVL 从事发前（2026-04-15）约 15.9 亿美元降到 2026-12-21 约 4.3 亿（DeFiLlama）。
+
+**rsETH 恢复了支撑，Aave 的窟窿却还在**：被伪造的代币已经被当作抵押品借走了真 WETH，借贷协议的损失不会因为 rsETH 本身补足而消失。这正是 24.8 节要说的“风险叠在一起”。
+
+## LRT 当抵押品
+
+LRT 最大的用途之一，是存进 Aave、Morpho 当抵押，借 WETH 再买 LRT，循环起来放大收益（[22.7 节](../../22-lending/07-flash-loop/)）。
+
+- **怎样估值**：Aave 给 weETH 定价用的是“ether.fi 的兑换比 × ETH/USD”，并限制兑换比上涨的速度，DEX 上的短暂折价不会直接触发清算（24.3 节）。
+- **规模**：aavescan 的快照显示，2026-12-22 Aave v3 以太坊市场里存着约 126 万 weETH（约 21 亿美元）。
+- **风险**：兑换比本身错了（Kelp 式的跨链伪造、合约漏洞），或借款利率飙升（2025-07），循环仓位会一起出事。
+
+## 规模的涨落
+
+<Box kind="asof" date="2026-12" source="本书据 DeFiLlama 公开接口 api.llama.fi/protocol/〈协议〉 的每日 TVL 与代币明细读取（2026-12-22）；美元峰值取历史日数据最大值，ETH 数按代币明细里名称含“ETH”的代币合计；ether.fi 已在 DeFiLlama 改列“流动性质押”">
+
+| 协议 | 美元峰值 | ETH 数峰值 | 2026-12-21 |
+|---|---|---|---|
+| ether.fi | 约 124 亿（2025-08-14） | 约 291 万（2026-01-28） | 约 30 亿、约 196 万 ETH |
+| Renzo | 约 40.5 亿（2024-05-28） | 约 106 万（2024-06） | 约 0.67 亿、约 3.9 万 |
+| Kelp | 约 20.9 亿（2025-09-18） | 约 68 万（2026-04-13） | 约 4.3 亿、约 28 万 |
+| Puffer | 约 18.4 亿（2024-06-06） | 约 55 万（2024-10） | 约 0.12 亿、约 0.8 万 |
+| Swell | 约 5.0 亿（2024-05-28） | 约 14 万（2024-08） | 约 0.17 亿、约 1.1 万 |
+
+DeFiLlama 的“流动性再质押”类现在合计只有约 **5.6 亿美元**（29 个协议），其中 Kelp 约占四分之三。
+
+</Box>
+
+读这张表要分开两件事：**美元下跌**有一部分是 ETH 从 2025 年高点跌到约 1,500 美元；但**ETH 数**也大幅减少，说明钱确实走了。ether.fi 是个例外：它的 ETH 数 2026-01 才到顶，后来把再质押从 eETH / weETH 里拆了出去。官方文档说，eETH 和 weETH 现在不附带再质押收益和 AVS 罚没风险，只拿以太坊质押收益；2026-08 时协议只剩不到 1% 的资产仍在再质押，剩下的计划在 2026 年三季度末移除，EigenPod 提款凭证计划在四季度移除；想要再质押的用户另选单独的 weETHs。
+
+## 自测
+
+**1.** 一个 LRT 要换回 ETH，要经过 LRT 协议的队列 2 天、EigenLayer 14 天、以太坊退出队列 25 天。要求年化 5% 时，无套利下沿约是多少？
+
+<Reveal>
+
+$d = 2 + 14 + 25 = 41$ 天，$p_{\text{低}} = 1/(1 + 0.05 \times 41/365) = 1/1.005616 \approx 0.99441$。
+
+</Reveal>
+
+**2.** 为什么 2024-04 ezETH 能跌到约 0.22 ETH，而同一时期 stETH 没有出现这种情况？
+
+<Reveal>
+
+ezETH 当时还不能提款，没有一级市场，价格没有下沿，只看 DEX 上的买盘；池子浅、积分季结束和空投争议又让很多人同时卖，循环借贷的仓位被清算后继续卖。stETH 在 2023-05 就开放了提款，套利者可以买入折价的 stETH 排队赎回，价格被托在“排队利息”附近。
+
+</Reveal>
+
+**3.** Kelp 事件后 rsETH 恢复了约 100% 的 ETH 支撑，为什么 Aave 仍然有几万 WETH 的赤字？
+
+<Reveal>
+
+攻击者先用伪造出来的 rsETH 当抵押，从 Aave 借走了真正的 WETH。事后回补 rsETH 只是让 rsETH 本身重新有足额支撑，但被借走的 WETH 已经不在 Aave 里了，那些借款的抵押品（伪造的 rsETH）也没有价值。借贷协议的损失要另外由 DAO、救助联盟或存款人承担。
+
+</Reveal>
+
+<Box kind="summary">
+
+LRT 把再质押再做成代币：协议替你存进 EigenLayer、挑运营商，给你 weETH、ezETH、rsETH 这类汇率代币，换回 ETH 最多要排 LRT 协议、EigenLayer（约 14 天）、以太坊退出（约 25 天）三道队，正常折价也更大；2024 年靠“积分叠积分”和 Pendle 的积分杠杆吸引了上百亿美元，空投后资金大量流出；Renzo 2024-04 因为不能提款和空投争议，在 Uniswap 上一度只值约 0.22 ETH，并引发约 5,600 万美元清算；Kelp 2026-04 跨链被伪造，rsETH 后来恢复支撑，但 Aave 的赤字仍在；截至 2026-12，流动性再质押类只剩约 5.6 亿美元，ether.fi 已把再质押从 weETH 中移出。
+
+</Box>
+
+## 来源与延伸阅读
+
+- DL News，“Renzo's ezETH loses ether peg, drops 79% in under one hour”（2024-04）：[dlnews.com/articles/defi/renzos-ezeth-loses-ether-peg-…](https://www.dlnews.com/articles/defi/renzos-ezeth-loses-ether-peg-drops-79-in-under-one-hour/)；Cointelegraph（2024-04-24）：[cointelegraph.com/news/renzo-ezeth-depegs-688-airdrop](https://cointelegraph.com/news/renzo-ezeth-depegs-688-airdrop)
+- The Block，再质押赛道资金流出（2024-07-18）：[theblock.co/news/ecosystems/2024-07-18-…](https://www.theblock.co/news/ecosystems/2024-07-18-eigenlayer-exodus-leads-wider-decline-in-the-restaking-sector-305378)；EigenLayer 空投争议（2024-04-30）：[theblock.co/news/defi/2024-04-30-…](https://www.theblock.co/news/defi/2024-04-30-eigenlayer-airdrop-faces-backlash-over-inability-to-move-tokens-and-blocked-jurisdictions-291657)
+- The Block，Kelp 与 Aave 恢复 rsETH（2026-05-12）：[theblock.co/news/ecosystems/2026-05-12-kelp-dao-aave-resume-rseth-401060](https://www.theblock.co/news/ecosystems/2026-05-12-kelp-dao-aave-resume-rseth-401060)；Aave 治理论坛，[rsETH 事件报告](https://governance.aave.com/t/rseth-incident-report-april-20-2026/24580)
+- ether.fi，[eETH 文档](https://etherfi.gitbook.io/etherfi/products/staking/eeth)、[Airdrop Season 1](https://etherfi.gitbook.io/gov/airdrop-season-1)
+- aavescan，[Aave v3 以太坊 weETH](https://aavescan.com/ethereum-v3/weeth)；DeFiLlama，[Liquid Restaking 类别](https://defillama.com/protocols/liquid-restaking)

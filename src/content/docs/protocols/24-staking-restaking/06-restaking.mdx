@@ -1,0 +1,209 @@
+---
+title: 24.6　再质押：同一份押金担保多个服务
+description: 再质押（restaking）让已经质押的 ETH 再给别的服务当保证金：你把 ETH 或 LST 存进 EigenLayer，委托给一个运营商，运营商去给数据可用性、预言机、跨链等“主动验证服务”（AVS）干活，多拿一份报酬；作恶或失职时，AVS 可以按事先约定的条件罚没这份押金。EigenLayer 2023-06 开放存款，2025-04-17 上线罚没。安全的条件是“攻击者会被罚掉的押金 > 攻击能赚到的钱”，同一份押金担保的服务越多，这个不等式越难满足，还可能连环失守。截至 2026-12，EigenLayer（现名 EigenCloud）约 32 亿美元、约 209 万 ETH，过去一年发出的奖励约 0.14 亿美元；2026-12-17 Eigen Labs 宣布关停 EigenDA，并发布草案提议原生再质押“只出不进”、停发 EIGEN，草案均未通过。
+sidebar:
+  label: 24.6　再质押
+  order: 6
+---
+import Box from "~/components/Box.astro";
+import Reveal from "~/components/Reveal.astro";
+import Flow from "~/components/diagram/Flow.astro";
+
+## 一份押金，几个雇主
+
+打个比方：你在一家公司交了 1 万元保证金。现在又有两家公司想雇你做兼职，它们说：“不用另交保证金了，你那 1 万我们也认，你在我们这儿违规，我们也从那 1 万里扣。”你多赚两份工资，代价是那 1 万元同时承担三份违规的风险。
+
+**再质押**就是这样：
+
+- 以太坊的验证者已经押了 ETH；
+- 新的服务（比如一个预言机网络）也需要“作恶会被扣钱”的押金来保证安全，但自己发币、凑押金又贵又慢；
+- 于是它**借用**已经质押的 ETH：同意它的规则的验证者，就用同一份押金替它担保，多拿一份报酬。
+
+<Box kind="definition" title="再质押的几个角色（以 EigenLayer 为例）">
+
+- **再质押者**（restaker）：把 ETH 押进来的人。两种方式：原生再质押（验证者把提款凭证指向 EigenLayer 的 EigenPod 合约）；或者把 stETH 等 LST 存进 EigenLayer 的合约。
+- **运营商**（operator）：真正跑软件干活的人。再质押者把押金**委托**给某个运营商。
+- **AVS**（actively validated service，主动验证服务）：需要押金担保的服务，比如数据可用性层、预言机、跨链验证。它规定运营商要做什么、怎样算作恶、作恶罚多少。
+- **罚没**（slashing）：运营商违反某个 AVS 的规则，委托给这个运营商的押金被扣掉一部分（与以太坊共识层的罚没是两回事，条件由 AVS 自己写）。
+
+</Box>
+
+<Flow
+  width={500} height={436}
+  caption="EigenLayer 的结构（简化，2025-04 罚没上线后的版本）。再质押者把原生 ETH（经 EigenPod）或 LST 押进来，委托给运营商；运营商加入各个 AVS 的“运营商集合”，并把委托来的押金按比例分配给每个集合（合计不超过 100%），只有分配给某个 AVS 的那部分能被它罚没。AVS 付奖励，奖励经运营商分给再质押者。取出押金要排约 14 天。"
+  nodes={[
+    { id: "r1", x: 0, y: 0, w: 230, label: "原生再质押", sub: "提款凭证指向 EigenPod" },
+    { id: "r2", x: 270, y: 0, w: 230, label: "LST 再质押", sub: "stETH 等存进合约" },
+    { id: "el", x: 125, y: 115, w: 250, h: 64, label: "EigenLayer 合约", sub: "记押金、管委托与取出", tone: "def" },
+    { id: "op", x: 125, y: 240, w: 250, h: 64, label: "运营商", sub: "把押金按比例分给各 AVS", tone: "accent" },
+    { id: "a1", x: 0, y: 370, w: 150, h: 64, label: "AVS：数据可用性", sub: "如 EigenDA" },
+    { id: "a2", x: 175, y: 370, w: 150, h: 64, label: "AVS：预言机", sub: "自定罚没条件" },
+    { id: "a3", x: 350, y: 370, w: 150, h: 64, label: "AVS：跨链验证", sub: "自定罚没条件" },
+  ]}
+  edges={[
+    { from: "r1", to: "el" },
+    { from: "r2", to: "el" },
+    { from: "el", to: "op", label: "委托" },
+    { from: "op", to: "a1" },
+    { from: "op", to: "a2" },
+    { from: "op", to: "a3" },
+  ]}
+/>
+
+## 罚没是怎样上线的
+
+EigenLayer 的功能是一步步打开的：
+
+<Box kind="asof" date="2026-12" source="Eigen Labs 博客“Slashing goes live”（2025-04-17）、“Redistribution is live on mainnet”（2025-07-22）；ELIP-002、ELIP-016（GitHub eigenfoundation/ELIPs）；EigenLayer 论坛“Protocol Council Evaluation: ELIP-016, ELIP-017”（2026-06-15）；eigenlayer-contracts 发布说明 v1.13.0（2026-06-25）；The Block（2023-06、2024-04-09）；Eigen Foundation 论坛（2026-07-10）">
+
+| 时间 | 发生了什么 |
+|---|---|
+| 2023-06-14 | 开放 LST 存款（每种 LST 有上限），给存款发“再质押积分” |
+| 2024-04-09 | 运营商、委托、AVS 上线，第一个 AVS 是 EigenDA；**还没有奖励，也没有罚没** |
+| 2025-04-17 | **罚没上线**：运营商集合、“唯一押金分配”；当时主网约 40 个 AVS |
+| 2025-07-22 | “再分配”上线：被罚没的 ERC-20 押金可以转给受害方，而不是销毁（不适用于原生 ETH） |
+| 2026-06 | 罚没后的“销毁 / 再分配”前加约 7 天延迟和单独的暂停开关（ELIP-016：05-20 提出，06-15 协议委员会公告批准，06-25 发布合约 v1.13.0；本书没查到主网执行的确切日期） |
+
+取出押金要等 **100,800 个区块（约 14 天）**，比以太坊的退出队列多一层等待。
+
+</Box>
+
+**唯一押金分配**（unique stake allocation）是罚没上线时最重要的设计：运营商要说清楚“委托给我的押金里，多大比例分给 AVS 甲、多大比例分给 AVS 乙”，各份加起来**不能超过 100%**，**同一份押金只能被一个 AVS 罚没**（ELIP-002）。这样一个 AVS 的 bug 或恶意罚没，不会一下子吞掉全部押金。取消分配同样要等约 14 天，这期间那份押金仍可被罚。
+
+注意它没有消掉的一层：**原生再质押的 ETH 仍然同时在以太坊共识层质押**，按设计一份押金承担“以太坊的罚没 + 一个 AVS 的罚没”两层风险。不过 ELIP-018 的 2026-12-17 修订版写明，原生 ETH（信标链 ETH 策略）**从未被分配给任何运营商集合，也从未被罚没过**；实际被分配、可被罚没的都是 LST 等 ERC-20 押金。
+
+<Box kind="pitfall" title="罚没条件是 AVS 自己写的代码">
+
+最大的 AVS EigenDA 对失职的运营商是“踢出”而不是罚没 ETH（Eigen 基金会论坛，2026-07）。截至 2026-12，本书没有找到官方的罚没事故报告，但论坛上有一件双方各执一词的事：
+
+- **委托者的说法**（论坛帖，2026-05-04）：运营商 EigenYields 的“Yield AVS”在 2026-03-29 用“可再分配的罚没”把委托给它的 LST 转进自家金库，发帖人引用运营商网站上的数字，约 2.5 亿（原帖没写单位，后来的讨论按美元理解），自己的 1.52 stETH 取出时只剩 1 wei；另一位用户 9 月按链上罚没事件统计，认为实际约 7,400 万美元。
+- **运营商的说法**（同一帖内回复）：这是 4 月 13 日已在 X 上公告过的“资产配置”，委托者可以领取代表份额的凭证代币，再赎回 LST。
+- **后续**：发帖人 05-13 更新称已领到凭证、换回 stETH 并重新排队取出，“流程按 EigenYields 承诺的进行了”。
+
+不管怎样定性，它说明了一件事：**罚没条件是 AVS 自己写的代码**。据那位用户的链上分析，这类情况的特征是运营商把分配延迟设为 0、所加入的 AVS 几乎只有它自己，委托者来不及反应押金就被动用了。再质押者要看清楚自己的运营商加入了哪些 AVS、规则是什么。
+
+</Box>
+
+## 经济安全：一个不等式
+
+一个 AVS 安全的直觉条件是：
+
+$$
+\text{攻击会被罚掉的押金} > \text{攻击能赚到的钱}
+$$
+
+前者叫“攻击成本”（cost of corruption），后者叫“攻击收益”（profit from corruption）。
+
+**一个服务时很简单。** 一个预言机由 10 亿美元押金担保，攻击者要控制其中一半（5 亿）才能让它报错价，报错价最多能骗走 3 亿：$5 > 3$，安全。
+
+**押金被几个服务共享时，就要把它们加起来看。** EigenLayer 最初的设想就是“共享安全”：同一份押金同时担保许多服务。设想同一份 10 亿押金同时担保三个 AVS，每个都需要过半押金才能攻破，攻破后分别能赚 2 亿、2 亿、3 亿：
+
+| 只攻击一个 | 攻击成本 | 攻击收益 | 安全吗 |
+|---|---|---|---|
+| AVS 甲 | 5 亿 | 2 亿 | 安全 |
+| AVS 乙 | 5 亿 | 2 亿 | 安全 |
+| AVS 丙 | 5 亿 | 3 亿 | 安全 |
+| **同时攻击三个** | **5 亿**（同一份押金） | **7 亿** | **不安全** |
+
+单看每一个都安全，合起来就不安全了：**同一份押金只能被罚一次，但可以同时用来攻击好几个服务。**
+
+这正是 EigenLayer 2025-04 改成“唯一押金分配”的原因：在它内部，每一份押金最多只给一个 AVS 罚没，上面的“合起来攻击”就不成立了，代价是每个 AVS 分到的押金变少。别的设计仍允许共享：Symbiotic 的金库可以用“再质押委托器”把同一份押金同时分给多个网络，审计机构 ChainSecurity 指出，这时一个网络的罚没会影响其他网络的押金，给各网络的罚没保证就被打了折扣。
+
+<Box kind="math" title="一般的写法与“连环失守”">
+
+设一群验证者 $B$ 合计押金 $\sum_{v \in B} \sigma_v$，他们凑够了某组服务 $A$ 的攻破门槛，攻破能赚 $\sum_{s \in A} \pi_s$。整个网络安全，要求对**每一种**这样的组合都有
+
+$$
+\sum_{v \in B} \sigma_v \;\ge\; \sum_{s \in A} \pi_s
+$$
+
+Durvasula 与 Roughgarden（2024）研究了**连环失守**：一次攻击（或一次意外罚没）让一部分押金消失后，剩下的押金可能就不够担保其他服务了，攻击可以一轮轮传下去。他们证明，如果每个组合都留有比例为 $\gamma$ 的余量（攻击成本 ≥ (1 + γ) × 攻击收益），那么一次让比例 $\psi$ 的押金消失的冲击，最终的总损失不超过 $(1 + 1/\gamma)\,\psi$。例如余量 10%、冲击 0.1%：总损失最多 $(1 + 10) \times 0.1\% = 1.1\%$。**余量越薄，连锁越长。**
+
+</Box>
+
+## 竞争者
+
+<Box kind="asof" date="2026-12" source="Symbiotic 官方公告（主网上线，2025-01-28）；RootData（Karak 更名 OpenGDP，2025-11-17）；Jito Restaking 文档；本书据 DeFiLlama 协议页读取（2026-12-22），峰值取各协议历史日数据的最大值">
+
+| 协议 | 设计 | 规模（峰值 → 现在） |
+|---|---|---|
+| Symbiotic（以太坊） | 2025-01-28 主网，上线即带罚没；金库自定接受什么抵押品、罚没规则 | 约 27 亿美元（2024-12-07）→ 约 1.8 亿，DeFiLlama 已改列“抵押市场” |
+| Karak（多链） | 2025-11-17 更名 OpenGDP，转做支付与资产代币化的 L1 | 约 10.5 亿 → 约 400 万 |
+| Jito Restaking（Solana） | 已上线，罚没尚未启用 | 约 1,000 万 |
+| Solayer（Solana） | 再质押 SOL | 约 500 万 |
+
+</Box>
+
+## EIGEN 代币一句话
+
+EIGEN 是 EigenLayer 的代币，2024-09-30 起可以转让。它被设计来处理一类**链上证明不了的作恶**（比如预言机报了一个“明显错”的价格，但链上没法自动判断）：有人发起挑战，由社会共识决定，必要时让 EIGEN“分叉”，作恶者手里的那份作废，而不必让以太坊分叉。这套机制叫**主观间分叉**（intersubjective forking）。代币分配与空投的一般问题见 [19.4 节](../../19-tokens-tokenomics/04-airdrops/)。
+
+## 2025–2026：收益兑现了吗
+
+**官方说法：**
+
+- 2025-12，Eigen 基金会的 ELIP-012 承认，之前两版的程序化激励“没有达到需要的激励一致性”；2026-03-19 起 ETH 押金的激励减半、EIGEN 押金的激励减 75%；2026-07-30 起 EigenDA 不再给 ETH 押金发 EIGEN 奖励。
+- **2026-12-17**，Eigen Labs 宣布把重心转向 AI，并在论坛发布几份**草案**（均未通过）：
+  - ELIP-020（2026-12-15 起草）是总纲：EigenLayer 变成“自助式”协议，LST 等 ERC-20 押金的质押、委托、分配、罚没照常，Eigen Labs 只负责安全与维护；具体改动交给下面几份配套草案；
+  - **停止接收新的原生 ETH** 由 ELIP-018 和 ELIP-023 落实：ELIP-018（2026-07 起草、12-17 修订，仍标 draft）无限期暂停原生 ETH 的分配和罚没，并给每个 EigenPod 一个不依赖信标链证明的永久退出路径（`disablePod`），据 The Block 报道预定 12-27 上主网；ELIP-023（2026-12-11 起草）规定 Glamsterdam 硬分叉后不再更新信标链证明，原生 ETH 的份额封顶在最后一次证明的数值，只减不增；
+  - ELIP-021：把 EIGEN 的增发（The Block 报道约每年 1.229 亿枚、约 6.6%）降为 0；
+  - ELIP-022：发出最后一次奖励后，停止经 EigenLayer 分发奖励，AVS 要自己在协议外付钱；
+  - 同时宣布 EigenDA 关停，客户在 2027 年一季度迁走（这是 Eigen Labs 自己的服务，不需要投票）。据 The Block，EigenDA 有六个大客户，Eigen Labs 提出帮它们迁到 EspressoDA；[13.5 节](../../../chains/13-scaling-l2/05-data-blobs/)提到的 Celo 用的就是 EigenDA，本书未核实完整的客户名单。
+
+**第三方数据与本书计算：**
+
+<Box kind="asof" date="2026-12" source="本书据 DeFiLlama 公开接口读取（2026-12-22）：协议页 api.llama.fi/protocol/eigencloud 的每日 TVL 与代币明细（ETH 类代币合计），费用接口 api.llama.fi/summary/fees/eigenlayer（口径：发给质押者与运营商的全部奖励）；The Block（2026-12-17）">
+
+| 时间 | TVL（美元） | 其中 ETH 类资产 |
+|---|---|---|
+| 2024-06 | 约 188 亿 | 约 528 万 ETH |
+| 2025-08（美元峰值） | 约 221 亿 | 约 478 万 ETH |
+| 2026-04 | 约 97 亿 | 约 420 万 ETH |
+| 2026-12-21 | 约 32 亿 | 约 209 万 ETH |
+
+- 美元峰值出现在 ETH 价格最高的时候；按 ETH 数量算，2024-06 才是高点，2026-05 以后一路下降。The Block 报道，2026-12-17 还有约 169 万 ETH 在排队取出。
+- DeFiLlama 记过去一年发给质押者和运营商的奖励合计约 **1,390 万美元**，同期平均 TVL 约 73 亿美元，粗算约 **0.19%/年**（本书计算），远低于质押本身约 2.3% 的收益。
+
+</Box>
+
+所以对“再质押的额外收益兑现了吗”，数据给出的答案是：**大部分时间里，额外收益主要是积分和 EIGEN 代币奖励；真正由 AVS 付的钱很少**。这是机制层面的观察，不是对任何协议未来的判断。
+
+## 自测
+
+**1.** 一份 20 亿美元的押金同时担保两个 AVS，攻破每个都需要 1/3 的押金，攻破收益分别是 5 亿和 4 亿。单独看安全吗？合起来呢？
+
+<Reveal>
+
+攻破任一个需要 $20/3 \approx 6.67$ 亿押金。单独看：6.67 > 5、6.67 > 4，都安全。合起来：同样 6.67 亿押金可以同时攻破两个，收益 9 亿 > 6.67 亿，不安全。
+
+</Reveal>
+
+**2.** EigenLayer 的“唯一押金分配”解决了什么问题？原生再质押者是不是因此只承担一份罚没风险？
+
+<Reveal>
+
+它规定各 AVS 分到的比例加起来不超过 100%，同一份押金只能被一个 AVS 罚没：既避免了“一份押金同时攻击几个服务”的不等式问题，也让一个 AVS 的 bug 或恶意罚没只能吞掉分给它的那一份。但原生再质押的 ETH 仍然同时在以太坊共识层质押，按设计至少是“以太坊罚没 + 一个 AVS 罚没”两层风险（据 ELIP-018，原生 ETH 实际上从未被分配给 AVS，2026-12 的草案还要把这部分无限期暂停）；如果用的是允许共享押金的设计（如 Symbiotic 的再质押委托器），共享的问题仍在。
+
+</Reveal>
+
+**3.** 按 DeFiLlama 的数据，EigenLayer 过去一年发出约 1,390 万美元奖励，平均 TVL 约 73 亿美元。折合年化约多少？和 2.3% 的质押收益比是什么量级？
+
+<Reveal>
+
+$1{,}390 \text{ 万} / 73 \text{ 亿} \approx 0.19\%$。约是质押收益的十分之一，而且还没扣运营商的分成，也没算押金多承担的罚没风险。
+
+</Reveal>
+
+<Box kind="summary">
+
+再质押让已经质押的 ETH 再给数据可用性、预言机、跨链等 AVS 当保证金：再质押者委托给运营商，运营商把押金按比例分给各个 AVS，比例合计不超过 100%、同一份押金只能被一个 AVS 罚没（2025-04-17 上线），取出要等约 14 天；安全要求“会被罚掉的押金 > 攻击收益”，同一份押金担保的服务越多，越要把收益加起来比，余量薄时还会连环失守，这正是唯一分配要避免的，但原生再质押仍叠着以太坊共识层的罚没；Symbiotic 大幅收缩、Karak 改名转型；截至 2026-12，EigenLayer 约 32 亿美元、约 209 万 ETH，过去一年奖励约 0.19%/年，2026-12-17 Eigen Labs 宣布关停 EigenDA，并提出原生再质押只出不进、停发 EIGEN 等草案，尚未通过。
+
+</Box>
+
+## 来源与延伸阅读
+
+- Eigen Labs 博客，[Slashing goes live](https://www.eigenlabs.org/blog/slashing-goes-live/)、[Redistribution is live on mainnet](https://www.eigenlabs.org/blog/redistribution-is-live-on-mainnet/)；ELIP 草案：[github.com/eigenfoundation/ELIPs](https://github.com/eigenfoundation/ELIPs)
+- The Block，Eigen Labs 提议停止增发、收缩加密业务（2026-12-17）：[theblock.co/news/markets/2026-12-17-…](https://www.theblock.co/news/markets/2026-12-17-eigen-labs-proposes-ending-token-inflation-scaling-back-crypto-operations-focus-on-ai-455974)
+- Eigen 基金会，[A new era of EIGEN incentives（ELIP-012）](https://blog.eigenfoundation.org/a-new-era-of-eigen-incentives/)；EigenLayer 论坛，[EigenYields 事件帖](https://forum.eigenlayer.xyz/t/14799)（2026-05，含双方说法）、[ELIP-016 评估](https://forum.eigenlayer.xyz/t/14838)（2026-06-15）；[EIGEN 代币文档](https://docs.eigenfoundation.org/eigen-token/token)
+- N. Durvasula, T. Roughgarden，“Robust Restaking Networks”（2024）：[arxiv.org/abs/2407.21785](https://arxiv.org/abs/2407.21785)
+- Symbiotic，[Symbiotic arrives on mainnet](https://resources.symbiotic.fi/symbiotic-arrives-on-mainnet)、[委托器文档](https://docs.symbiotic.fi/modules/vault/delegator)；ChainSecurity，[Symbiotic Core 审计报告](https://reports.chainsecurity.com/Symbiotic/ChainSecurity_Symbiotic_Core_Audit.pdf)；DeFiLlama，[EigenCloud](https://defillama.com/protocol/eigencloud)

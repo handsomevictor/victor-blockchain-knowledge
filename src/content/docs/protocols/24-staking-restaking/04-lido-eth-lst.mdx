@@ -1,0 +1,174 @@
+---
+title: 24.4　Lido 与以太坊 LST 格局
+description: Lido 是最大的流动性质押协议：存进来的 ETH 由“质押路由”分给几个模块——专业运营商的精选模块、分布式验证者（Simple DVT）、任何人交保证金就能加入的社区质押模块（CSM）。截至 2026-12，Lido 约 963 万 ETH，约占全部质押的 21.6%，低于 1/3 这条线。治理由 LDO 持有人投票，2025-07-04 起又加了“双重治理”：stETH 持有人可以把币锁进托管合约，锁到 1% 就能拖慢提案，锁到 10% 并坚持到最长 45 天的否决信号期走完，就触发“愤怒退出”。2026-01-30 上线的 Lido v3 让机构开自己的质押金库（stVaults）并铸出 stETH。其他以太坊 LST：Binance 的 wBETH、ether.fi 的 eETH（官方称已不再附带再质押）、Rocket Pool 的 rETH（2026-02 上线 4 ETH 起的 megapool）、Coinbase 的 cbETH。
+sidebar:
+  label: 24.4　Lido 与以太坊 LST
+  order: 4
+---
+import Box from "~/components/Box.astro";
+import Reveal from "~/components/Reveal.astro";
+import Flow from "~/components/diagram/Flow.astro";
+
+## Lido 的结构
+
+24.1 节画过“你 → 协议 → 运营商 → 信标链”。Lido 把中间那一格拆得更细：
+
+<Flow
+  width={500} height={520}
+  caption="Lido 的系统结构（简化，截至 2026-12）。stETH 持有人的 ETH 进入核心池，由质押路由按目标比例分给三个模块：精选模块（专业运营商，2026 年正迁移到 0x02 验证者）、Simple DVT（一个验证者的签名密钥由多家运营商共同持有）、CSM（任何人交保证金就能运营验证者）。合约升级和调参由 LDO 持有人投票，经治理执行合约生效；双重治理让 stETH 持有人可以把币锁进托管合约来拖慢或冻结提案。Lido v3 的 stVaults 是核心池之外的隔离金库，见下文。"
+  nodes={[
+    { id: "h", x: 0, y: 0, w: 200, label: "stETH 持有人", sub: "存 ETH、拿 stETH", tone: "accent" },
+    { id: "esc", x: 300, y: 0, w: 200, label: "双重治理托管", sub: "锁 stETH 表达反对", tone: "warn" },
+    { id: "core", x: 0, y: 130, w: 200, h: 64, label: "核心池 + 质押路由", sub: "按目标比例分给模块", tone: "def" },
+    { id: "gov", x: 300, y: 130, w: 200, h: 64, label: "治理执行", sub: "时间锁过后才生效", tone: "def" },
+    { id: "ldo", x: 330, y: 240, w: 170, h: 48, label: "LDO 持有人（DAO）" },
+    { id: "m1", x: 0, y: 360, w: 155, h: 64, label: "精选模块", sub: "专业运营商" },
+    { id: "m2", x: 172, y: 360, w: 155, h: 64, label: "Simple DVT", sub: "多家共签一个验证者" },
+    { id: "m3", x: 345, y: 360, w: 155, h: 64, label: "CSM", sub: "交保证金即可加入" },
+    { id: "bc", x: 100, y: 470, w: 300, h: 48, label: "信标链上的验证者", tone: "muted" },
+  ]}
+  edges={[
+    { from: "h", to: "esc", dashed: true, label: "反对时锁币" },
+    { from: "h", to: "core" },
+    { from: "esc", to: "gov", label: "拖慢 / 冻结" },
+    { from: "ldo", to: "gov", label: "投票" },
+    { from: "gov", to: "core", dashed: true, label: "升级、调参" },
+    { from: "core", to: "m1" },
+    { from: "core", to: "m2" },
+    { from: "core", to: "m3" },
+    { from: "m1", to: "bc" },
+    { from: "m2", to: "bc" },
+    { from: "m3", to: "bc" },
+  ]}
+/>
+
+<Box kind="asof" date="2026-12" source="Lido 博客（CSM 无许可化 2025-01-31、CSM v2 2025-10-02、Lido v3 上线 2026-01-30）；Lido 运营商门户 2026-10、2026-11 验证者集合更新；Lido CSM 文档；The Block（CSM 上线，2024-10-25）">
+
+- **精选模块**（Curated）：经 DAO 审核的专业运营商。2026 年正把验证者迁到 0x02 凭证的新模块（Curated Module v2，可以复利、合并验证者，11.1 节），截至 2026-11 底约 420 万 ETH 完成迁移，约一半。
+- **Simple DVT**：用分布式验证者技术（DVT）把一个验证者的签名密钥拆给几家运营商，凑够门槛才能签名，一家掉线或作恶签不出坏票。2026-11 由 Obol 和 SSV 各 5 个“超级集群”、每个 500 个验证者组成。
+- **社区质押模块**（CSM）：2024-10-25 上线，2025 年初起任何人都能加入；运营者先交保证金（第一个验证者 2.4 ETH，之后每个 1.3 ETH），出错先扣保证金。截至 2026-10 约 440 个活跃运营者、近 80 万 ETH，约占 Lido 核心池的 8%。
+
+</Box>
+
+## 份额与 1/3 的担心
+
+[9.7 节](../../../foundations/09-consensus-theory/07-thresholds/)讲过以太坊的几道门槛：约 1/3 能阻止最终确认，约 2/3 能单独最终确认。Lido 约占 21.6%，**低于 1/3**。但社区一直盯着它，原因有两个：
+
+1. **它不是一个人**。Lido 的验证者由几百家运营商在跑，但**谁能加入、份额怎么分**由 Lido 的治理决定。如果治理被攻破，理论上可以把大量验证者交给同一伙人。
+2. **几家合起来容易过线**。11.1 节引用的 Lido 半年报口径里，Lido、Bitmine、Coinbase、Binance 前四家合计已经超过一半。
+
+社区的应对：Lido 自己设了各模块的份额上限、把新验证者分散给更多运营商（CSM、DVT）；以太坊研究者也讨论过协议层的限制，但截至 2026-12 没有任何“单个质押池上限”被写进协议。
+
+## 双重治理：让 stETH 持有人能说“不”
+
+LDO 是 Lido 的治理代币，**LDO 持有人**投票决定合约升级、费率、运营商名单。但真正把 ETH 交给 Lido 的是 **stETH 持有人**，两群人的利益不一定一致。
+
+**双重治理**（dual governance）给了 stETH 持有人一个刹车：
+
+<Box kind="definition" title="双重治理（2025-07-04 主网上线）">
+
+- 任何提案通过后，先进入**时间锁**才能执行（默认 3 天）。
+- stETH 持有人反对某个提案，可以把 stETH、wstETH 或排队中的提款 NFT **锁进托管合约**（veto escrow）。
+- 锁仓达到 stETH 总量的 **1%**（第一道门槛）：进入**否决信号**期，期间 DAO 的提案（包括已经排队的）都不能执行；这段时间按锁仓比例拉长，锁得越多越长，最长 **45 天**，给大家留出离场时间。
+- 锁仓达到 **10%**（第二道门槛），**而且**否决信号期已经走满最长的 45 天时仍不低于 10%：触发**愤怒退出**（rage quit）。托管合约把锁住的 stETH 全部换回 ETH 还给反对者，这期间提案仍不能执行；领回的 ETH 还要再锁 60–180 天。只锁到 10% 但没撑过 45 天，不会触发。
+
+</Box>
+
+<Flow
+  width={460} height={400}
+  caption="双重治理的状态（简化）。正常时提案过时间锁后执行；反对的 stETH 锁到 1%，进入“否决信号”，提案暂停执行，持续时间按锁仓比例延长到最多 45 天；锁仓达到 10% 且这 45 天走完时仍不低于 10%，才进入“愤怒退出”，托管里的 stETH 全部换成 ETH 还给持有人，这期间提案仍不能执行。"
+  nodes={[
+    { id: "n", x: 120, y: 0, w: 220, label: "正常", sub: "时间锁约 3 天后执行" },
+    { id: "v", x: 120, y: 125, w: 220, h: 64, label: "否决信号", sub: "提案暂停，最长 45 天", tone: "def" },
+    { id: "r", x: 120, y: 255, w: 220, h: 64, label: "愤怒退出", sub: "托管的 stETH 换回 ETH", tone: "warn" },
+    { id: "out", x: 120, y: 350, w: 220, h: 48, label: "反对者领回 ETH 离场", tone: "muted" },
+  ]}
+  edges={[
+    { from: "n", to: "v", label: "锁仓 ≥ 1%" },
+    { from: "v", to: "r", label: "≥ 10% 且满 45 天" },
+    { from: "r", to: "out" },
+  ]}
+/>
+
+它的意思不是“stETH 持有人能推翻 DAO”，而是**“DAO 想做大家不同意的事，大家来得及先走”**。参数以 Lido 文档为准，部分写明是“提议值”，以后可能调整。
+
+## Lido v3：stVaults
+
+2026-01-30 上线的 **Lido v3** 加了一种新东西：**stVaults**。
+
+- 机构（交易所、基金、L2）可以开一个**自己的质押金库**，自己挑运营商、定费用和风险设置；
+- 金库可以按里面的质押**铸出 stETH**，但要按“储备比例”留出余量，不能铸满；
+- 金库之间是隔离的，一个金库的运营商出事，不直接影响核心池。
+
+Lido 博客列出的早期使用方有 Northstake、Solstice 等金库，以及把它用于 L2 原生收益的 Linea；文中提到的“储备比例、风险分级、强制再平衡”等细节见 Lido v3 白皮书。截至 2026-12，本书没找到 stVaults 总规模的权威统计。
+
+## 其他以太坊 LST
+
+<Box kind="asof" date="2026-12" source="本书据 DeFiLlama 协议页 2026-12-21 的以太坊链代币明细（WETH 数量）计算，占比按全网质押约 4,460 万 ETH（11.1 节）；Binance wBETH 页面（2026-12-22 读取）；Rocket Pool 治理论坛开发进度（2026-05）、Rocket Pool 文档；ether.fi 文档 eETH 页（2026-12 读取）">
+
+| 协议（代币） | 约多少 ETH（占全部质押） | 特点 |
+|---|---|---|
+| Lido（stETH / wstETH） | 963 万（21.6%） | 上文 |
+| Binance（wBETH） | 308 万–368 万（6.9%–8.3%） | 交易所发行，汇率每天更新一次 |
+| ether.fi（eETH / weETH） | 196 万（4.4%） | 2024 年靠再质押积分起家；官方文档说 eETH / weETH 已不再附带再质押收益和 AVS 罚没风险，想要再质押的另选 weETHs |
+| Rocket Pool（rETH） | 47 万（1.1%） | 运营者自带保证金，和池子里的 ETH 拼成验证者 |
+| StakeWise V3（osETH 等） | 34 万（0.8%） | 金库式，用户可选运营商 |
+| Liquid Collective（LsETH） | 28 万（0.6%） | 面向机构，白名单 |
+| Coinbase（cbETH） | 20 万（0.4%） | 交易所发行；Coinbase 质押总量远大于 cbETH |
+
+wBETH 有两个数：DeFiLlama 按以太坊链上数据记约 368 万，Binance 页面写“已质押 ETH”约 308 万，口径不同，本书无法判断哪个更准。
+
+</Box>
+
+**Rocket Pool 值得多说一句**，因为它是“让运营者自己出钱担保”的代表：
+
+- 旧的 **minipool**：运营者出 8 或 16 ETH 当保证金，再从池子里配 24 或 16 ETH，凑成 32 ETH；验证者被罚，先扣运营者的部分。
+- 2026-02-18 上线的 **Saturn 1** 改成 **megapool**：第一个验证者只要 **4 ETH** 保证金（配 28 ETH），抽成合计 14%（运营者 5% + RPL 质押者 9%）；旧的 minipool 不能再新建。
+
+运营者有自己的钱在里面，作恶先赔自己的，这和 Lido CSM 的保证金是同一个思路。
+
+<Box kind="pitfall" title="“LST 份额”不等于“谁控制了多少验证者”">
+
+wBETH、cbETH 只是交易所质押里**发成代币的那一部分**。Coinbase、Binance 替客户质押的 ETH 远比它们的 LST 多（11.1 节的排名按实体算）。看去中心化程度，要看“实体”，不是“代币”。
+
+</Box>
+
+## 自测
+
+**1.** Lido 约占全部质押的 21.6%。如果它出了一个让所有 Lido 验证者同时掉线的 bug，以太坊会停止最终确认吗？如果它和另外两家合计占 40% 的服务商一起掉线呢？
+
+<Reveal>
+
+21.6% 掉线，在线的还有约 78%，超过 2/3，链照常最终确认，掉线的验证者少赚、被小扣。合计 40% 掉线时，在线的只有 60%，低于 2/3，最终确认会停下，直到不活跃泄漏把在线者的比例拉回 2/3 以上（11.3 节、9.7 节）。
+
+</Reveal>
+
+**2.** stETH 总量 900 万。反对某个提案的人锁了 50 万 stETH，会发生什么？怎样才会触发愤怒退出？
+
+<Reveal>
+
+50 万 / 900 万 ≈ 5.6%，超过 1% 的第一道门槛，进入否决信号状态，提案暂停执行，这段时间按锁仓比例拉长（最长 45 天），给反对者离场的时间。触发愤怒退出要锁到 10%（90 万 stETH），而且要在否决信号期走满 45 天时仍不低于 10%。
+
+</Reveal>
+
+**3.** Rocket Pool 的 megapool 里，运营者出 4 ETH、池子出 28 ETH。如果这个验证者因为运营者配置错误被罚没 1 ETH，谁先承担？为什么这让 rETH 持有人更安全？
+
+<Reveal>
+
+先从运营者的 4 ETH 保证金里扣，rETH 持有人提供的 28 ETH 不受影响（只要损失不超过保证金）。运营者自己有钱在里面，会更小心；出错的代价先由出错的人承担，而不是由所有 LST 持有人分摊。
+
+</Reveal>
+
+<Box kind="summary">
+
+Lido 用质押路由把 ETH 分给三个模块：精选的专业运营商（2026 年正迁移到 0x02）、多家共签的 Simple DVT、交保证金即可加入的 CSM；截至 2026-12 约 963 万 ETH，约占全部质押的 21.6%，低于 1/3 但治理决定了谁来跑验证者；2025-07-04 上线的双重治理让 stETH 持有人锁仓 1% 即可让提案暂停（最长 45 天），锁到 10% 并撑过 45 天的否决信号期就触发愤怒退出，保证“DAO 做大家不同意的事时，大家来得及先走”；2026-01-30 的 Lido v3 让机构开隔离的 stVaults 并铸 stETH；其他以太坊 LST 有 wBETH、eETH / weETH、rETH（2026-02 起 4 ETH 起的 megapool）、cbETH 等，交易所的 LST 只是其质押的一部分。
+
+</Box>
+
+## 来源与延伸阅读
+
+- Lido 博客，[Dual Governance overview](https://blog.lido.fi/dual-governance-overview)；Lido 文档，[Dual Governance 指南](https://docs.lido.fi/guides/dg-guide)；机制说明：[github.com/lidofinance/dual-governance](https://github.com/lidofinance/dual-governance/blob/main/docs/mechanism.md)
+- Lido 博客，[Lido v3 is live](https://blog.lido.fi/lido-v3-is-live-modular-infrastructure-for-a-new-paradigm-of-ethereum-staking/)、[CSM v2](https://blog.lido.fi/community-staking-module-v2-launch-scaling-permissionless-staking-empowering-community-stakers/)；Lido 运营商门户，[2026-11 验证者集合更新](https://operatorportal.lido.fi/validator-set-updates/november-validator-set-updates-2)
+- Rocket Pool 治理论坛，[开发进度（2026-05）](https://dao.rocketpool.net/t/protocol-development-roadmap-update-nov-dec-jan-feb-mar-apr/3937)；[RPIP-42](https://rpips.rocketpool.net/RPIPs/RPIP-42)
+- Binance，[wBETH](https://www.binance.com/en/wbeth)；ether.fi 文档，[eETH](https://etherfi.gitbook.io/etherfi/products/staking/eeth)（不再附带再质押）
+- DeFiLlama，[Liquid Staking 类别](https://defillama.com/protocols/liquid-staking)

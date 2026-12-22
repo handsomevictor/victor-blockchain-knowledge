@@ -49,7 +49,7 @@ export const chapters: Chapter[] = [
   { ...c(21, "protocols", "perpetuals", "永续合约", "没有到期日的合约，怎样让价格贴住现货？"), ready: true },
   { ...c(22, "protocols", "lending", "借贷", "没有信用审查，借贷协议怎样保证借出去的钱收得回来？"), ready: true },
   { ...c(23, "protocols", "stablecoins", "稳定币", "一个代币怎样稳定地值 1 美元？"), ready: true },
-  c(24, "protocols", "staking-restaking", "质押与再质押", "质押的代币还能再拿去用吗，风险叠在哪里？"),
+  { ...c(24, "protocols", "staking-restaking", "质押与再质押", "质押的代币还能再拿去用吗，风险叠在哪里？"), ready: true },
   c(25, "protocols", "prediction-markets", "预测市场", "Polymarket 上一个“是/否”的价格是怎么形成和结算的？"),
   c(26, "protocols", "meme-launchpads", "Meme 发射台", "pump.fun 上一个新币的价格曲线是怎么设计的？"),
   c(27, "protocols", "protocol-atlas", "项目图鉴", "各条链上最大的协议分别是谁，各自做什么？"),

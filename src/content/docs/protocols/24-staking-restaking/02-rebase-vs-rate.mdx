@@ -1,0 +1,213 @@
+---
+title: 24.2　LST 怎么生息：rebase 与汇率
+description: LST 的收益有两种记法。rebase 代币（stETH、eETH）每个始终约值 1 ETH，你的余额每天自己变多；汇率代币（wstETH、rETH、cbETH、jitoSOL）余额不变，每个代币能换的 ETH 越来越多。底层都是“份额 × 汇率”，与第 22.2 节存款凭证的“份额 × 指数”是同一个写法，两种记法的价值完全相等。协议从奖励里抽成，Lido 是 10%；抽走的总额 = 抽成比例 ÷ (1 − 抽成比例) × 你的净奖励。DeFi 更喜欢不 rebase 的包装版，因为很多合约不认识“自己会变的余额”。本节附 rebase 与汇率对比组件（复用第 20 章的 x·y = k 池子）。
+sidebar:
+  label: 24.2　rebase 与汇率
+  order: 2
+---
+import Box from "~/components/Box.astro";
+import Reveal from "~/components/Reveal.astro";
+import Flow from "~/components/diagram/Flow.astro";
+import Widget from "~/components/Widget.astro";
+import LstRate from "~/widgets/lstrate/LstRate.svelte";
+
+## 两种记账，一个结果
+
+想象两家给你记利息的机构：
+
+- **银行活期**：每天把利息直接加到你的余额上。你的“数字”变大，1 块钱永远是 1 块钱。
+- **基金**：你的“份额数”不变，每份的**净值**一天天上涨。
+
+LST 也有这两种记法：
+
+| | rebase 代币 | 汇率代币 |
+|---|---|---|
+| 例子 | stETH（Lido）、eETH（ether.fi） | wstETH、rETH、cbETH、wBETH、weETH、jitoSOL、mSOL、kHYPE |
+| 余额 | 每天自己变多 | 不变 |
+| 每个值多少 ETH | 约 1 | 越来越多（汇率上升） |
+| 收益体现在 | 余额 | 汇率 |
+
+**rebase**（直译“重新定基数”）的意思是：协议定期把所有人的余额按同一个比例调大。
+
+## 底层都是“份额 × 汇率”
+
+协议内部其实只记一样东西：**你有多少份额**。
+
+<Box kind="definition" title="份额与汇率">
+
+- 池子里一共有 $E$ 个 ETH（含累计的奖励），一共发了 $S$ 份份额。
+- **汇率** $R = E / S$：每份份额值多少 ETH。奖励进来，$E$ 变大、$S$ 不变，$R$ 上升。
+- 你有 $s$ 份，你的 ETH 价值 $= s \times R$。
+
+两种代币只是把同一件事显示成不同的数字：
+
+- **汇率代币**直接把份额显示给你：余额 $= s$，每个值 $R$。wstETH 就是“包装起来的 Lido 份额”。
+- **rebase 代币**把乘积显示给你：余额 $= s \times R$，每个值 1。
+
+</Box>
+
+这和 [22.2 节](../../22-lending/02-interest-rates/)存款凭证的“份额 × 指数”是同一个写法：Aave 的 aToken 是 rebase 式的（余额自己涨），Compound 的 cToken 是汇率式的。
+
+带数字的例子：2026-12 wstETH 对 stETH 的汇率约 1.25（本书按 DeFiLlama 价格之比估算）。你存 10 ETH：
+
+- 拿 stETH：余额 10，份额 $10 / 1.25 = 8$；
+- 拿 wstETH：余额就是 8，每个值 1.25 stETH。
+
+一年后汇率涨到 $1.25 \times g$（$g$ 是一年的增长倍数），stETH 的余额变成 $8 \times 1.25g = 10g$，wstETH 的余额还是 8、每个值 $1.25g$。**价值都是 $10g$**。
+
+## 增长倍数与协议抽成
+
+验证者赚到的毛年化记为 $r$，协议从奖励里抽走比例 $f$，奖励留在池子里继续生息（按天复利）。$n$ 天后的增长倍数是
+
+$$
+g = \left(1 + \frac{r\,(1 - f)}{365}\right)^{n}
+$$
+
+它在说：每天净增长 $r(1-f)/365$，连乘 $n$ 天。
+
+用 11.5 节的口径 $r = 2.6\%$，Lido 的 $f = 10\%$：
+
+- 净年化（APR）$= 2.6\% \times 0.9 = 2.34\%$；
+- 一年按天复利（APY）$= (1 + 0.0234/365)^{365} - 1 \approx 2.3675\%$；
+- 存 10 ETH，一年后约 **10.2368 ETH**。
+
+Lido 官方接口给出的 stETH 年化（已扣抽成）在 2026-12 中下旬多数日子是 **约 2.3%–2.4%**，和这个估算一致。
+
+**抽走了多少？** 每天抽走当天毛奖励的 $f$，累计起来恰好是
+
+$$
+\text{抽成} = \frac{f}{1 - f} \times \text{净奖励}
+$$
+
+上面的例子：净奖励 0.2368 ETH，抽成 $0.2368 \times 0.1/0.9 \approx 0.0263$ ETH，毛奖励约 0.2631 ETH。
+
+<Box kind="math" title="为什么抽成是 f/(1 − f) × 净奖励">
+
+设第 $t$ 天开始时池子价值 $V_{t}$，当天毛奖励 $q V_{t}$（$q = r/365$）。抽成 $f q V_t$，其余 $(1-f) q V_t$ 留下：$V_{t+1} = V_t (1 + (1-f)q)$。
+
+所以 $V_t = V_0 (1 + (1-f)q)^t$，总抽成是等比数列求和：
+
+$$
+\begin{aligned}
+\sum_{t=0}^{n-1} f q V_t
+&= f q V_0 \cdot \frac{(1+(1-f)q)^n - 1}{(1-f)q} \\
+&= \frac{f}{1-f}\,\bigl(V_n - V_0\bigr)
+\end{aligned}
+$$
+
+$V_n - V_0$ 正是你的净奖励。
+
+</Box>
+
+<Box kind="asof" date="2026-12" source="Lido“Protocol fee”页与 CSM 文档；Rocket Pool 文档（Saturn 1）；Jito、Marinade、Jupiter、Sanctum 文档；Lido v3 发布博客（2026-01-30）；Lido 接口 eth-api.lido.fi（2026-12-22 读取）">
+
+各家怎样抽成（官方文档，2026-12 读取）：
+
+| 协议 | 从奖励里抽多少 | 备注 |
+|---|---|---|
+| Lido（stETH） | 10% | 核心模块里运营商 5%、国库 5%；社区质押模块（CSM）里分法不同，如默认 3.5% / 6.5%，合计仍是 10% |
+| Lido v3 的 stVaults | 1% 基础设施费 | 另由金库自己定运营商费用（24.4 节） |
+| Rocket Pool（rETH） | 新的 megapool 合计 14% | 运营商 5% + RPL 质押者 9%，可由治理调整 |
+| Jito（jitoSOL） | 4%（含 MEV 小费部分） | 官网直接解除质押另收 0.1% |
+| Marinade（mSOL） | 0 | 验证者通过竞价付费；延迟解除收 0.2% |
+| JupSOL | 基础质押奖励的 5% | MEV 与优先费部分不抽；赎回 0.1% |
+
+交易所发行的 wBETH、cbETH 也从奖励里抽成，比例以各自页面为准，本书未能核实具体数字。
+
+</Box>
+
+## 为什么 DeFi 更喜欢包装版
+
+价值一样，为什么 Aave、跨链桥和大多数 DeFi 合约用的都是 wstETH 而不是 stETH？因为**很多合约假设“余额只会因为转账而改变”**。rebase 代币的余额会自己变，这些合约就会算错：
+
+<Flow
+  width={500} height={420}
+  caption="同一笔 rebase 收益，在不同合约里的去向。认识 rebase 的合约（如 Curve 的 stETH/ETH 池，直接读余额）能把收益记给 LP；把储备记在变量里的池子（Uniswap v2 式），多出来的代币不在储备里，谁先调用 skim 就归谁，没人 skim 时会被下一笔交易并进储备，LP 不一定拿得到；普通的锁仓铸币桥在 L2 铸的副本不会跟着 rebase，收益留在桥里。包装版的余额从不自己变化，这些问题都不存在，收益体现在汇率里。"
+  nodes={[
+    { id: "r", x: 140, y: 0, w: 220, h: 56, label: "stETH 每天 rebase", sub: "所有余额按同一比例变大", tone: "accent" },
+    { id: "c", x: 0, y: 130, w: 150, h: 64, label: "认识 rebase", sub: "Curve stETH 池" },
+    { id: "u", x: 175, y: 130, w: 150, h: 64, label: "缓存余额", sub: "Uniswap v2 式池子", tone: "warn" },
+    { id: "b", x: 350, y: 130, w: 150, h: 64, label: "普通跨链桥", sub: "副本不会 rebase", tone: "warn" },
+    { id: "c2", x: 0, y: 260, w: 150, h: 64, label: "收益给 LP", sub: "按余额记账" },
+    { id: "u2", x: 175, y: 260, w: 150, h: 64, label: "谁先拿走归谁", sub: "LP 不一定拿得到", tone: "warn" },
+    { id: "b2", x: 350, y: 260, w: 150, h: 64, label: "收益留在桥里", sub: "所以桥的是 wstETH", tone: "warn" },
+    { id: "w", x: 140, y: 360, w: 220, h: 56, label: "包装版 wstETH", sub: "余额不变、汇率上涨", tone: "def" },
+  ]}
+  edges={[
+    { from: "r", to: "c" },
+    { from: "r", to: "u" },
+    { from: "r", to: "b" },
+    { from: "c", to: "c2" },
+    { from: "u", to: "u2" },
+    { from: "b", to: "b2" },
+  ]}
+/>
+
+- **缓存储备的池子**：Uniswap v2 的池子把储备记在变量里，每次交易、加减流动性时由内部函数 `_update` 把储备对齐到实际余额。rebase 让实际余额在两次交易之间变多，多出来的部分不在储备里：任何人都可以调用公开函数 `skim`，把“余额 − 储备”转给自己；没人抢先 skim 的话，下一笔普通交易会把它并进储备，归 LP；但专门写合约直接调用池子的人，也可以把它当成自己的输入拿走。**谁先动手归谁，LP 不一定拿得到。** 另一个公开函数 `sync` 则直接把储备设成当前余额。v2 白皮书里，`sync` 是为“余额自己变少”的代币准备的补救手段，`skim` 是为余额超过 $2^{112}$ 的情况准备的；它们并不是为 rebase 收益设计的分配机制。
+- **跨链**：普通的锁仓铸币桥把代币锁在 L1、在 L2 铸一个副本。L1 上被锁的 stETH 会 rebase，L2 上的副本不会跟着变，收益就“卡”在桥里。所以跨链时桥的是 wstETH。Lido 后来在 OP Mainnet（2024-10）、Unichain（2025-03）等链上也提供了 rebase 版的 stETH，但它是在 L2 上用 wstETH 解包得到的，底层仍是桥过去的 wstETH，不是把 L1 的 stETH 直接锁进桥。
+- **借贷与记账**：借贷协议、金库、交易所的账本都要额外处理“自己变的余额”，包装版省掉这些麻烦。
+
+<Box kind="pitfall" title="stETH 转账会差 1–2 wei">
+
+stETH 的余额是“份额 × 汇率”算出来的，转账时实际转的是份额，换算有取整。Lido 的集成文档专门提醒：转 $x$ 个 stETH，对方收到的可能比 $x$ 少 1–2 wei（1 wei = 10⁻¹⁸ ETH）。对人无所谓，对“必须精确相等”的合约就是 bug。这是“为什么 DeFi 更喜欢包装版”的又一个小理由。
+
+</Box>
+
+## 组件：rebase 与汇率对比
+
+<Widget title="rebase 与汇率对比" desc="同一笔存款，分别拿 rebase 代币和汇率代币，看余额、每个代币值多少、总价值怎样随天数变化；改毛年化、协议抽成和天数，看抽成拿走多少。下面再把两种代币放进 x·y = k 池子（第 20 章的公式），看 rebase 收益落到谁手里。试试：抽成改成 0 和 99；天数拉到 1825；起始汇率改成 1。">
+  <LstRate client:visible />
+</Widget>
+
+几个可以验证的结论：
+
+1. **两张卡片的“价值”永远相等**，只是余额和单价的分法不同。
+2. 默认参数下，池子 ① 里一年多出约 23.7 个 stETH 不在储备里，谁先调用 skim 谁拿走，否则被下一笔交易并进储备；② 和 ③ 被套利者拿走的价值都约 0.105 ETH，**完全一样**（不收手续费时可以严格证明相等）。
+3. 所以 rebase 的问题在**记账**，不在**价值**：认识 rebase 的合约没有任何损失，不认识的合约会把收益“记丢”。
+
+<Box kind="asof" date="2026-12" source="本书按 DeFiLlama coins 接口的现价之比估算（coins.llama.fi/prices/current，2026-12-22 约 04:00 UTC 读取）；市场价可能略偏离协议内的兑换比，wBETH 与 Binance 页面公布的 1.1135 一致">
+
+各汇率代币 2026-12 大约能换多少（市场价 ÷ ETH 或 SOL 的价格）：wstETH 约 1.253 stETH、rETH 约 1.164 ETH、cbETH 约 1.144 ETH、wBETH 约 1.111 ETH、weETH 约 1.110 ETH；jitoSOL 约 1.316 SOL、mSOL 约 1.422 SOL、JupSOL 约 1.224 SOL。数字大小主要取决于**开始的时间**（越早上线的累计越多）和抽成，不代表谁“更好”。注意这些是用市场价估出来的：市场价有折价时会低于协议内的兑换比，rETH 尤其如此（2026-12 大跌后它在市场上仍比兑换比低几个百分点，见 24.3 节），所以 1.164 很可能低估了 rETH 的协议兑换比。
+
+</Box>
+
+## 自测
+
+**1.** 汇率 1.2 时你存 6 ETH 拿了 wstETH。之后汇率涨到 1.23，你有多少个 wstETH？值多少 ETH？如果当初拿的是 stETH，现在余额是多少？
+
+<Reveal>
+
+wstETH 个数 $= 6/1.2 = 5$，不变；价值 $5 \times 1.23 = 6.15$ ETH。stETH 余额 $= 5 \times 1.23 = 6.15$。两者价值相同。
+
+</Reveal>
+
+**2.** 毛年化 3%、抽成 10%，存 100 ETH 一年（按天复利），净奖励约多少？协议抽走约多少？
+
+<Reveal>
+
+净年化 $3\% \times 0.9 = 2.7\%$，一年增长 $(1 + 0.027/365)^{365} - 1 \approx 2.737\%$，净奖励约 2.737 ETH；抽成 $= 2.737 \times 0.1/0.9 \approx 0.304$ ETH；毛奖励约 3.04 ETH。
+
+</Reveal>
+
+**3.** 为什么用普通的跨链桥（L1 锁仓、L2 铸副本）把 stETH 桥到 L2 会出问题，而 wstETH 不会？
+
+<Reveal>
+
+这种桥在 L1 锁住代币、在 L2 铸副本。L1 上锁着的 stETH 每天 rebase、余额变多，但 L2 上的副本是普通代币，不会跟着变，多出来的收益留在桥合约里，L2 持有人拿不到。wstETH 余额从不自己变化，收益体现在汇率里，L2 上的副本按汇率换回时就包含了收益。（Lido 在部分 L2 上提供的 rebase 版 stETH 是在 L2 上由 wstETH 解包得到的，不属于这种情况。）
+
+</Reveal>
+
+<Box kind="summary">
+
+LST 的收益有两种记法：rebase 代币每个约值 1、余额自己变多，汇率代币余额不变、每个能换的越来越多；底层都是“份额 × 汇率”（与 22.2 节的“份额 × 指数”同一写法），价值完全相等；n 天的增长倍数 g = (1 + r(1 − f)/365)ⁿ，抽成累计 = f/(1 − f) × 净奖励，Lido 抽 10%，2.6% 的毛年化变成约 2.34% 的净年化；很多合约不认识“自己会变的余额”（缓存储备的池子里多出的余额谁先拿走归谁、普通跨链桥铸的副本不会 rebase、转账差 1–2 wei），所以 DeFi 更喜欢 wstETH 这类包装版。
+
+</Box>
+
+## 来源与延伸阅读
+
+- Lido 文档，[Tokens integration guide](https://docs.lido.fi/guides/lido-tokens-integration-guide)（stETH 份额、wstETH、1–2 wei 取整问题）；Lido，[Protocol fee](https://lido.fi/how-lido-works/protocol-fee)
+- Lido 接口，[stETH APR](https://eth-api.lido.fi/v1/protocol/steth/apr/sma)（实时）
+- H. Adams 等，[Uniswap v2 Core 白皮书](https://app.uniswap.org/whitepaper.pdf)（3.2.2 节 `sync()` 与 `skim()`）
+- Lido 博客，[stETH 上线 OP Mainnet](https://blog.lido.fi/lidos-steth-joins-wsteth-on-op-mainnet/)（2024-10-15）、[stETH 与 wstETH 上线 Unichain](https://blog.lido.fi/lido-steth-wsteth-now-on-unichain/)（2025-03-03）；Lido [LIP-22](https://github.com/lidofinance/lido-improvement-proposals/blob/develop/LIPS/lip-22.md)（L2 上的 stETH 是包装过的 wstETH）
+- Rocket Pool 文档，[Saturn 1 与 megapool](https://docs.rocketpool.net/)；Jito，[JitoSOL FAQ](https://www.jito.network/docs/jitosol/faqs/general-faqs/)
+- Jupiter 文档，[JupSOL](https://docs.jup.ag/user-docs/earn/stake-sol/jupsol)；Marinade 文档，[费用](https://docs.marinade.finance/)
