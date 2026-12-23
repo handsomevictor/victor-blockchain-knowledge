@@ -18,24 +18,24 @@ import Flow from "~/components/diagram/Flow.astro";
 ## 本章地图
 
 <Flow
-  width={680} height={300}
+  width={500} height={300}
   caption="4.1–4.3 定义“点的加法”并把它搬进有限域；4.4 讲正向为什么快，4.5 讲反向为什么难；4.6 把一切落到比特币的真实曲线上，通向第 5、6 章。"
   nodes={[
-    { id: "s1", x: 0, y: 0, w: 180, label: "4.1 曲线长什么样", sub: "y² = x³ + ax + b", tone: "accent" },
-    { id: "s2", x: 250, y: 0, w: 180, label: "4.2 点加法", sub: "连线、交点、翻转" },
-    { id: "s3", x: 500, y: 0, w: 180, label: "4.3 搬到有限域", sub: "散点，但仍是一个群" },
-    { id: "s4", x: 500, y: 115, w: 180, label: "4.4 标量乘法 kG", sub: "倍加法：几百步", tone: "def" },
-    { id: "s5", x: 250, y: 115, w: 180, label: "4.5 反过来为什么难", sub: "ECDLP：约 √n 步", tone: "warn" },
-    { id: "s6", x: 0, y: 115, w: 180, label: "4.6 secp256k1", sub: "比特币的曲线与密钥", tone: "accent" },
-    { id: "c5", x: 0, y: 235, w: 180, label: "第 5 章 密钥与地址", sub: "公钥 → 地址", tone: "ghost" },
-    { id: "c6", x: 250, y: 235, w: 180, label: "第 6 章 数字签名", sub: "证明“我知道 k”", tone: "ghost" },
+    { id: "s1", x: 0, y: 0, w: 132, label: "4.1 曲线长什么样", sub: "y² = x³ + ax + b", tone: "accent" },
+    { id: "s2", x: 184, y: 0, w: 132, label: "4.2 点加法", sub: "连线、交点、翻转" },
+    { id: "s3", x: 368, y: 0, w: 132, label: "4.3 搬到有限域", sub: "散点，但仍是一个群" },
+    { id: "s4", x: 368, y: 115, w: 132, label: "4.4 标量乘法 kG", sub: "倍加法：几百步", tone: "def" },
+    { id: "s5", x: 184, y: 115, w: 132, label: "4.5 反过来为什么难", sub: "ECDLP：约 √n 步", tone: "warn" },
+    { id: "s6", x: 0, y: 115, w: 132, label: "4.6 secp256k1", sub: "比特币的曲线与密钥", tone: "accent" },
+    { id: "c5", x: 0, y: 235, w: 132, label: "第 5 章 密钥与地址", sub: "公钥 → 地址", tone: "ghost" },
+    { id: "c6", x: 184, y: 235, w: 132, label: "第 6 章 数字签名", sub: "证明“我知道 k”", tone: "ghost" },
   ]}
   edges={[
-    { from: "s1", to: "s2", label: "定义加法" },
-    { from: "s2", to: "s3", label: "公式照搬" },
+    { from: "s1", to: "s2", label: "定义\n加法" },
+    { from: "s2", to: "s3", label: "公式\n照搬" },
     { from: "s3", to: "s4", label: "反复相加" },
-    { from: "s4", to: "s5", label: "反过来？" },
-    { from: "s5", to: "s6", label: "选多大" },
+    { from: "s4", to: "s5", label: "反过\n来？" },
+    { from: "s5", to: "s6", label: "选\n多大" },
     { from: "s6", to: "c5" },
     { from: "s6", to: "c6" },
   ]}

@@ -157,6 +157,13 @@ details.kb-reveal {
 .kb-parts .range { font-family: var(--sl-font-mono); color: var(--sl-color-gray-3); font-size: 0.85em; margin-left: 0.8em; }
 .kb-parts p { margin: 0.3em 0 0; color: var(--sl-color-gray-2); }
 
+/* 多列表格：手机上收窄单元格留白，不用左右滑动 */
+@media (max-width: 40rem) {
+  .kb-tight table { font-size: 0.93em; }
+  .sl-markdown-content .kb-tight :is(th, td) { padding: 0.45rem 0.22rem; }
+  .kb-tight :is(th, td):first-child { word-break: keep-all; } /* 行名不拆成一字一行 */
+}
+
 /* ---------- 流程图 ---------- */
 .kb-flow { margin: 1.8em 0; text-align: center; }
 .kb-flow svg { width: 100%; height: auto; display: block; margin: 0 auto; overflow: visible; }

@@ -33,12 +33,12 @@ import { Steps } from "@astrojs/starlight/components";
 </Steps>
 
 <Flow
-  width={600} height={230}
+  width={500} height={230}
   caption="双花：同一枚币的两份副本，同时付给了两个人。两个人各自检查，都觉得没问题。"
   nodes={[
-    { id: "a", x: 0, y: 87, w: 150, label: "Alice", sub: "只有 币 #42 一枚" },
-    { id: "b", x: 420, y: 10, w: 180, label: "Bob", sub: "收到 币 #42 → 交出咖啡", tone: "def" },
-    { id: "c", x: 420, y: 164, w: 180, label: "Carol", sub: "收到 币 #42 → 寄出书", tone: "accent" },
+    { id: "a", x: 0, y: 87, w: 125, label: "Alice", sub: "只有 币 #42 一枚" },
+    { id: "b", x: 350, y: 10, w: 150, label: "Bob", sub: "收到 币 #42 → 交出咖啡", tone: "def" },
+    { id: "c", x: 350, y: 164, w: 150, label: "Carol", sub: "收到 币 #42 → 寄出书", tone: "accent" },
   ]}
   edges={[
     { from: "a", to: "b", label: "币 #42" },

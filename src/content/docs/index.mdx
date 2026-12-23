@@ -18,15 +18,15 @@ import PartsList from "~/components/PartsList.astro";
 不管是在比特币上转账，还是在 Hyperliquid 上下单，一笔交易都要走过差不多同样的路。每一步对应书里的一章：
 
 <Flow
-  width={940} height={150}
+  width={500} height={190}
   caption="点击“发送”之后发生的事。灰色小字是对应章节。"
   nodes={[
-    { id: "sign", x: 0, y: 40, w: 120, label: "钱包签名", sub: "第 5、6 章", tone: "accent" },
-    { id: "bcast", x: 160, y: 40, w: 120, label: "广播到网络", sub: "第 9 章" },
-    { id: "pool", x: 320, y: 40, w: 120, label: "排队等待", sub: "内存池 · 第 12 章" },
-    { id: "block", x: 480, y: 40, w: 120, label: "被打包进区块", sub: "第 8、11 章" },
-    { id: "exec", x: 640, y: 40, w: 120, label: "执行程序", sub: "协议 · 第 18 章" },
-    { id: "final", x: 800, y: 40, w: 120, label: "最终确认", sub: "第 9 章", tone: "accent" },
+    { id: "sign", x: 0, y: 0, w: 140, label: "钱包签名", sub: "第 5、6 章", tone: "accent" },
+    { id: "bcast", x: 180, y: 0, w: 140, label: "广播到网络", sub: "第 9 章" },
+    { id: "pool", x: 360, y: 0, w: 140, label: "排队等待", sub: "内存池 · 第 12 章" },
+    { id: "block", x: 360, y: 125, w: 140, label: "被打包进区块", sub: "第 8、11 章" },
+    { id: "exec", x: 180, y: 125, w: 140, label: "执行程序", sub: "协议 · 第 18 章" },
+    { id: "final", x: 0, y: 125, w: 140, label: "最终确认", sub: "第 9 章", tone: "accent" },
   ]}
   edges={[
     { from: "sign", to: "bcast" }, { from: "bcast", to: "pool" }, { from: "pool", to: "block" },

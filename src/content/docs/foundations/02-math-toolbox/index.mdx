@@ -16,17 +16,17 @@ import Flow from "~/components/diagram/Flow.astro";
 ## 本章地图
 
 <Flow
-  width={680} height={400}
+  width={500} height={400}
   caption="2.1 是一切的起点；2.2–2.4 是三件工具；2.5 和 2.6 把它们组合起来，直接通向第 4 章与第 6 章。"
   nodes={[
-    { id: "s1", x: 250, y: 0, w: 180, label: "2.1 模运算", sub: "钟表上的算术", tone: "accent" },
-    { id: "s2", x: 0, y: 105, w: 180, label: "2.2 gcd 与模逆元", sub: "模世界里的除法" },
-    { id: "s4", x: 250, y: 105, w: 180, label: "2.4 群", sub: "生成元、阶、循环群" },
-    { id: "s3", x: 500, y: 105, w: 180, label: "2.3 快速幂", sub: "几百步算出 k 次方" },
-    { id: "s5", x: 110, y: 215, w: 200, label: "2.5 有限域 Fp", sub: "加减乘除都能做", tone: "def" },
-    { id: "s6", x: 380, y: 215, w: 200, label: "2.6 离散对数", sub: "正向容易，反向极难", tone: "warn" },
-    { id: "c4", x: 110, y: 330, w: 200, label: "第 4 章 椭圆曲线", sub: "点构成的群", tone: "ghost" },
-    { id: "c6", x: 380, y: 330, w: 200, label: "第 6 章 数字签名", sub: "要用模逆元与单向性", tone: "ghost" },
+    { id: "s1", x: 184, y: 0, w: 132, label: "2.1 模运算", sub: "钟表上的算术", tone: "accent" },
+    { id: "s2", x: 0, y: 105, w: 132, label: "2.2 gcd 与模逆元", sub: "模世界里的除法" },
+    { id: "s4", x: 184, y: 105, w: 132, label: "2.4 群", sub: "生成元、阶、循环群" },
+    { id: "s3", x: 368, y: 105, w: 132, label: "2.3 快速幂", sub: "几百步算出 k 次方" },
+    { id: "s5", x: 81, y: 215, w: 147, label: "2.5 有限域 Fp", sub: "加减乘除都能做", tone: "def" },
+    { id: "s6", x: 279, y: 215, w: 147, label: "2.6 离散对数", sub: "正向容易，反向极难", tone: "warn" },
+    { id: "c4", x: 81, y: 330, w: 147, label: "第 4 章 椭圆曲线", sub: "点构成的群", tone: "ghost" },
+    { id: "c6", x: 279, y: 330, w: 147, label: "第 6 章 数字签名", sub: "要用模逆元与单向性", tone: "ghost" },
   ]}
   edges={[
     { from: "s1", to: "s2" },

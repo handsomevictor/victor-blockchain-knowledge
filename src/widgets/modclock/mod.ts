@@ -45,3 +45,15 @@ export function walkPositions(a: bigint, b: bigint, n: bigint, max = 60): number
 export function texOperand(v: bigint): string {
   return v < 0n ? `(${v})` : `${v}`;
 }
+
+/** 钟面上画哪些点、写哪些数。n ≤ 120 画出每一个点；更大时只画整十、整百……的刻度。离 0 太近的数不写，免得叠在一起。 */
+export function clockMarks(n: number): { dots: number[]; labels: number[] } {
+  let step = n <= 24 ? 1 : n <= 60 ? 5 : Math.ceil(n / 12);
+  if (n > 120) {
+    const p = 10 ** Math.floor(Math.log10(n / 10));
+    step = [1, 2, 5, 10].map((m) => m * p).find((s) => n / s <= 12)!;
+  }
+  const labels: number[] = [];
+  for (let k = 0; k < n; k += step) if (n <= 24 || k === 0 || (n - k) / n > 0.03) labels.push(k);
+  return { dots: n <= 120 ? Array.from({ length: n }, (_, k) => k) : labels, labels };
+}

@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import {
+  chanceLine,
   nakamotoP, exactP, catchUpFromBehind, monteCarlo, minConfirmations, validateInputs,
 } from "../src/widgets/catchup/catchup";
 
@@ -97,5 +98,39 @@ describe("validateInputs（非法输入给中文提示）", () => {
     for (const [q, z] of [[-0.1, 6], [1, 6], [NaN, 6], [0.1, 0], [0.1, 401], [0.1, 2.5], [0.1, NaN]] as [number, number][]) {
       expect(validateInputs(q, z), `${q},${z}`).toMatch(/[\u4e00-\u9fa5]/);
     }
+  });
+});
+
+describe("chanceLine (the sentence under the table)", () => {
+  const tail = "确认数每加 1，概率大约再乘以一个小于 1 的数（指数下降）。";
+  it("is a complete sentence for small, middling, large and zero probabilities", () => {
+    expect(chanceLine(0.001)).toBe("按精确公式，这样的攻击平均约 1,000 次里成功 1 次。" + tail);
+    expect(chanceLine(0.4)).toBe("按精确公式，这样的攻击成功的可能约 40%，相当常见。" + tail);
+    expect(chanceLine(0.627)).toBe("按精确公式，这样的攻击成功的可能约 63%，比失败还常见。" + tail);
+    expect(chanceLine(1e-60)).toBe("按精确公式，这样的攻击成功的机会不到十亿分之一。" + tail);
+    expect(chanceLine(0)).toBe("攻击者没有算力，追不上。");
+  });
+  it("tiny probabilities stay positive and never read as no hash power", () => {
+    expect(exactP(0.1, 32) / 7.800376845561604e-16).toBeCloseTo(1, 6);
+    const wrong: string[] = [];
+    for (let q = 1; q < 50; q++) for (let z = 1; z <= 400; z++) {
+      const p = exactP(q / 100, z);
+      if (z <= 60 && !(p > 0)) wrong.push(`zero ${q}% ${z}`);
+      if (chanceLine(p, q / 100).includes("没有算力")) wrong.push(`text ${q}% ${z}`);
+    }
+    expect(wrong).toEqual([]);
+  });
+  it("the whitepaper formula is also right when tiny (reference: 80-digit arithmetic)", () => {
+    expect(nakamotoP(0.1, 32) / 3.6477426301132e-19).toBeCloseTo(1, 6);
+    expect(nakamotoP(0.3, 50) / 5.9029538880344e-7).toBeCloseTo(1, 6);
+    expect(nakamotoP(0.45, 60)).toBeCloseTo(0.2278874194583656, 10);
+    for (let q = 1; q < 50; q++) for (let z = 1; z <= 60; z++) expect(nakamotoP(q / 100, z), `${q}% ${z}`).toBeGreaterThan(0);
+  });
+  it("switches wording at one in a billion", () => {
+    expect(chanceLine(2e-9)).toContain("平均约 500,000,000 次里成功 1 次");
+    expect(chanceLine(5e-10)).toContain("不到十亿分之一");
+  });
+  it("never leaves a gap over the whole parameter grid", () => {
+    for (let q = 1; q < 50; q++) for (const z of [1, 2, 3, 6, 30, 60]) expect(chanceLine(exactP(q / 100, z), q / 100), `${q}% ${z}`).toMatch(/(次里成功 1 次|常见|不到十亿分之一)。/);
   });
 });

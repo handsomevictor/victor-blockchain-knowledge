@@ -106,13 +106,13 @@ $-X$ 和 $X$ 的 $x$ 坐标相同，所以比较 $x$ 坐标的那一步照样通
 - **Mt. Gox 事件**。2014 年 2 月，当时最大的比特币交易所 Mt. Gox 暂停提币，并把问题归咎于交易可塑性；随后它破产倒闭。之后的研究发现，可塑性攻击能解释的损失远小于它声称丢失的数量。
 
 <Flow
-  width={560} height={200}
+  width={500} height={200}
   caption="可塑性怎样改变交易 ID（2017 年 SegWit 之前）：签名被换成 (r, n − s)，交易仍然有效、付款对象不变，但交易 ID 变了。"
   nodes={[
-    { id: "t1", x: 0, y: 0, w: 200, label: "原交易", sub: "签名 (r, s)" },
-    { id: "t2", x: 0, y: 130, w: 200, label: "被改过的交易", sub: "签名 (r, n − s)", tone: "warn" },
-    { id: "id1", x: 330, y: 0, w: 230, label: "交易 ID：哈希(含签名)", sub: "ID₁", tone: "def" },
-    { id: "id2", x: 330, y: 130, w: 230, label: "交易 ID：哈希(含签名)", sub: "ID₂ ≠ ID₁", tone: "warn" },
+    { id: "t1", x: 0, y: 0, w: 179, label: "原交易", sub: "签名 (r, s)" },
+    { id: "t2", x: 0, y: 130, w: 179, label: "被改过的交易", sub: "签名 (r, n − s)", tone: "warn" },
+    { id: "id1", x: 295, y: 0, w: 205, label: "交易 ID：哈希(含签名)", sub: "ID₁", tone: "def" },
+    { id: "id2", x: 295, y: 130, w: 205, label: "交易 ID：哈希(含签名)", sub: "ID₂ ≠ ID₁", tone: "warn" },
   ]}
   edges={[
     { from: "t1", to: "t2", label: "任何人都能改" },

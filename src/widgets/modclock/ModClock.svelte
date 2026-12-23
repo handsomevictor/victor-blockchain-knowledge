@@ -1,6 +1,6 @@
 <script lang="ts">
   import katex from "katex";
-  import { mod, validateModulus, validateOperand, walkPositions, texOperand } from "./mod";
+  import { mod, validateModulus, validateOperand, walkPositions, texOperand, clockMarks } from "./mod";
 
   let { initialN = 12, initialA = 9, initialB = 5 }: { initialN?: number; initialA?: number; initialB?: number } = $props();
 
@@ -30,8 +30,7 @@
     const t = (2 * Math.PI * k) / nNum - Math.PI / 2;
     return { x: C + rad * Math.cos(t), y: C + rad * Math.sin(t) };
   };
-  const labelEvery = $derived(nNum <= 24 ? 1 : nNum <= 60 ? 5 : Math.ceil(nNum / 12));
-  const ticks = $derived(nNum <= 120 ? Array.from({ length: nNum }, (_, k) => k) : []);
+  const marks = $derived(clockMarks(nNum));
 
   // 一步步走：加法从 a 出发走 b 步；乘法从 0 出发走 a×b 步。
   let walkAt: number | null = $state(null);
@@ -100,13 +99,13 @@
   <div class="mc-main">
     <svg viewBox="0 0 300 300" role="img" aria-label={calc ? `模 ${calc.n} 的钟面，结果是 ${calc.r}` : "模运算钟面"}>
       <circle cx={C} cy={C} r={R} class="rim" />
-      {#each ticks as k}
+      {#each marks.dots as k}
         {@const p = pos(k)}
+        <circle cx={p.x} cy={p.y} r={nNum <= 60 || nNum > 120 ? 2.5 : 1.2} class="tick" />
+      {/each}
+      {#each marks.labels as k}
         {@const lp = pos(k, R + 16)}
-        <circle cx={p.x} cy={p.y} r={nNum <= 60 ? 2.5 : 1.2} class="tick" />
-        {#if k % labelEvery === 0}
-          <text x={lp.x} y={lp.y} class="lbl">{k}</text>
-        {/if}
+        <text x={lp.x} y={lp.y} class="lbl">{k}</text>
       {/each}
       {#if calc}
         {@const pa = pos(Number(calc.ar), R - 26)}
@@ -124,6 +123,7 @@
         <div class="mc-eq">{@html eq}</div>
         <p class="mc-k">也可以先各自取余再算，结果一样（上面刚证明过）：</p>
         <div class="mc-eq">{@html shortcut}</div>
+        {#if nNum > 120}<p class="mc-k">数太多，钟面上只标几个整数刻度；指针的位置仍是准确的。</p>{/if}
         <p class="mc-legend">{#if op === "+"}<span class="sw a"></span>a 在钟面上的位置　{/if}<span class="sw r"></span>结果{op === "×" ? "（乘法相当于从 0 出发连走 a 次、每次 b 步）" : ""}</p>
       </div>
     {/if}
@@ -141,7 +141,7 @@
   @media (max-width: 40rem) { .mc-main { grid-template-columns: 1fr; } svg { max-width: 300px; margin: 0 auto; } }
   svg { width: 100%; height: auto; display: block; }
   .rim { fill: none; stroke: var(--sl-color-gray-5); stroke-width: 1.5; }
-  .tick { fill: var(--sl-color-gray-4); }
+  .tick { fill: var(--sl-color-gray-3); }
   .lbl { fill: var(--sl-color-gray-3); font-size: 11px; text-anchor: middle; dominant-baseline: middle; font-family: var(--sl-font-mono); }
   .hand-a { stroke: var(--kb-def); stroke-width: 3; stroke-linecap: round; }
   .hand-r { stroke: var(--kb-chain); stroke-width: 3; stroke-linecap: round; }

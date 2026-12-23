@@ -19,13 +19,17 @@ export function nakamotoP(q: number, z: number): number {
   const p = 1 - q;
   if (q >= p) return 1;
   const lambda = (z * q) / p;
-  let poisson = Math.exp(-lambda);
-  let sum = 1;
-  for (let k = 0; k <= z; k++) {
-    if (k > 0) poisson *= lambda / k;
-    sum -= poisson * (1 - (q / p) ** (z - k));
+  // 等价写法：Σ_{k≤z} Pois(k)·(q/p)^{z−k} + Σ_{k>z} Pois(k)。每一项都是正数，概率极小时不会被舍入误差淹没
+  const lr = Math.log(q / p), ll = Math.log(lambda);
+  if (!(lambda > 0)) return z === 0 ? 1 : 0;
+  let logPois = -lambda, sum = 0;
+  for (let k = 0; ; k++) {
+    if (k > 0) logPois += ll - Math.log(k);
+    const term = Math.exp(logPois + (k < z ? (z - k) * lr : 0));
+    sum += term;
+    if (k > z && term <= sum * 1e-17) break; // k > z > λ，后面的项只会越来越小
   }
-  return Math.max(0, sum);
+  return Math.min(1, sum);
 }
 
 /**
@@ -39,15 +43,15 @@ export function exactP(q: number, z: number): number {
   if (z === 0) return 1;
   if (q === 0) return 0;
   // 在对数空间里算，避免 p^z 和组合数溢出
-  const lp = Math.log(p), lq = Math.log(q), lr = Math.log(q / p);
+  // 用等价写法 P = 2·Σ_{m=0}^{z−1} C(m+z−1, m) q^z p^m：每一项都是正数，概率极小时不会被相减的舍入误差淹没
+  const lp = Math.log(p), lq = Math.log(q);
   let logC = 0; // log C(m+z−1, m)，m = 0 时为 0
-  let sum = 1;
+  let sum = 0;
   for (let m = 0; m < z; m++) {
     if (m > 0) logC += Math.log((m + z - 1) / m);
-    const pm = Math.exp(logC + z * lp + m * lq);
-    sum -= pm * (1 - Math.exp((z - m) * lr));
+    sum += 2 * Math.exp(logC + z * lq + m * lp);
   }
-  return Math.min(1, Math.max(0, sum));
+  return Math.min(1, sum);
 }
 
 /** 最少要等几个确认，才能让成功概率低于 maxP。 */
@@ -102,4 +106,13 @@ export function validateInputs(q: number, z: number): string | null {
   if (!Number.isFinite(z) || !Number.isInteger(z)) return "确认数请输入整数。";
   if (z < 1 || z > MAX_Z) return `确认数请输入 1–${MAX_Z} 之间的整数。`;
   return null;
+}
+
+/** 结果表下面那句话：把精确概率翻成大白话。 */
+export function chanceLine(p: number, q = p): string {
+  if (q <= 0) return "攻击者没有算力，追不上。";
+  const how = p < 1e-9 ? "成功的机会不到十亿分之一"
+    : p < 0.2 ? `平均约 ${Math.round(1 / p).toLocaleString("en-US")} 次里成功 1 次`
+    : `成功的可能约 ${Math.round(p * 100)}%，${p < 0.5 ? "相当常见" : "比失败还常见"}`;
+  return `按精确公式，这样的攻击${how}。确认数每加 1，概率大约再乘以一个小于 1 的数（指数下降）。`;
 }

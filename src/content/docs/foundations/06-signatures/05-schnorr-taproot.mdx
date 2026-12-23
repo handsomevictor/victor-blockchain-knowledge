@@ -74,13 +74,13 @@ $$
 （$292 = 3 \times 79 + 55$。）等式成立。**验证方根本看不出这是两个人签的。**
 
 <Flow
-  width={560} height={210}
+  width={500} height={210}
   caption="Schnorr 多签的思路：两人各用自己的私钥和随机数算出部分签名，相加得到一个普通签名；链上只出现一个合并后的公钥和一个 64 字节签名。"
   nodes={[
-    { id: "a", x: 0, y: 0, w: 170, label: "Alice", sub: "d₁、k₁ → s₁", tone: "warn" },
-    { id: "b", x: 0, y: 150, w: 170, label: "Bob", sub: "d₂、k₂ → s₂", tone: "warn" },
-    { id: "sum", x: 210, y: 75, w: 150, label: "相加", sub: "s = s₁ + s₂", tone: "accent" },
-    { id: "chain", x: 400, y: 75, w: 160, label: "链上", sub: "1 个公钥 + 1 个签名", tone: "def" },
+    { id: "a", x: 0, y: 0, w: 130, label: "Alice", sub: "d₁、k₁ → s₁", tone: "warn" },
+    { id: "b", x: 0, y: 150, w: 130, label: "Bob", sub: "d₂、k₂ → s₂", tone: "warn" },
+    { id: "sum", x: 205, y: 75, w: 120, label: "相加", sub: "s = s₁ + s₂", tone: "accent" },
+    { id: "chain", x: 357, y: 75, w: 143, label: "链上", sub: "1 个公钥 + 1 个签名", tone: "def" },
   ]}
   edges={[
     { from: "a", to: "sum", label: "R₁, s₁" },

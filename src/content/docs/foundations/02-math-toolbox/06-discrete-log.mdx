@@ -120,12 +120,12 @@ $$
 公钥密码学的基本套路由此而来：
 
 <Flow
-  width={640} height={210}
+  width={500} height={210}
   caption="私钥是秘密的指数 x，公钥 y 是 g 的 x 次方再模 p。正向用快速幂，瞬间完成；反向就是离散对数问题，群足够大时实际上做不到。"
   nodes={[
-    { id: "sk", x: 0, y: 10, w: 170, label: "私钥 x", sub: "随机选的秘密整数", tone: "accent" },
-    { id: "pk", x: 470, y: 10, w: 170, label: "公钥 y", sub: "可以公开给所有人", tone: "def" },
-    { id: "dlp", x: 220, y: 140, w: 200, label: "离散对数问题", sub: "已知 y，求 x", tone: "warn" },
+    { id: "sk", x: 0, y: 10, w: 133, label: "私钥 x", sub: "随机选的秘密整数", tone: "accent" },
+    { id: "pk", x: 367, y: 10, w: 133, label: "公钥 y", sub: "可以公开给所有人", tone: "def" },
+    { id: "dlp", x: 172, y: 140, w: 156, label: "离散对数问题", sub: "已知 y，求 x", tone: "warn" },
   ]}
   edges={[
     { from: "sk", to: "pk", label: "快速幂几百步算出" },

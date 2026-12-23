@@ -135,15 +135,15 @@ $$
 所以 $7^{-1} \equiv -17 \equiv 23 \pmod{40}$。验算：$7 \times 23 = 161 = 4 \times 40 + 1$。
 
 <Flow
-  width={680} height={250}
+  width={500} height={250}
   caption="求 a 在模 n 下的逆元：先辗转相除求 gcd；gcd = 1 就回代，得到 1 = x·n + y·a，y 就是逆元。"
   nodes={[
-    { id: "in", x: 0, y: 97, w: 110, label: "输入 a, n" },
-    { id: "div", x: 160, y: 97, w: 150, label: "辗转相除", sub: "直到余数为 0" },
-    { id: "chk", x: 360, y: 97, w: 110, label: "gcd = 1 ?", tone: "def" },
-    { id: "back", x: 520, y: 10, w: 160, label: "回代", sub: "1 = x·n + y·a" },
-    { id: "inv", x: 520, y: 100, w: 160, label: "a⁻¹ = y mod n", tone: "accent" },
-    { id: "no", x: 520, y: 190, w: 160, label: "没有逆元", sub: "a、n 有公因数", tone: "warn" },
+    { id: "in", x: 0, y: 97, w: 81, label: "输入 a, n" },
+    { id: "div", x: 118, y: 97, w: 110, label: "辗转相除", sub: "直到余数为 0" },
+    { id: "chk", x: 265, y: 97, w: 81, label: "gcd = 1 ?", tone: "def" },
+    { id: "back", x: 382, y: 10, w: 118, label: "回代", sub: "1 = x·n + y·a" },
+    { id: "inv", x: 382, y: 100, w: 118, label: "a⁻¹ = y mod n", tone: "accent" },
+    { id: "no", x: 382, y: 190, w: 118, label: "没有逆元", sub: "a、n 有公因数", tone: "warn" },
   ]}
   edges={[
     { from: "in", to: "div" },

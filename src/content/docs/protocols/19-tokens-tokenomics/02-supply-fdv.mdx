@@ -18,11 +18,11 @@ import Flow from "~/components/diagram/Flow.astro";
   caption="三个数的关系。最大供应是规则允许的上限（有的币没有上限）；总供应是已经铸出来、还没销毁的；其中锁在团队、投资人、国库合约里的不算流通，剩下的才是流通供应。"
   nodes={[
     { id: "max", x: 100, y: 0, w: 300, label: "最大供应 max supply", sub: "规则允许存在的上限", tone: "muted" },
-    { id: "nm", x: 0, y: 130, w: 230, label: "还没铸造", sub: "未来的排放、挖矿奖励", tone: "ghost" },
-    { id: "tot", x: 270, y: 130, w: 230, label: "总供应 total supply", sub: "已铸出、未销毁", tone: "def" },
-    { id: "lk", x: 0, y: 270, w: 230, label: "锁定中", sub: "团队、投资人、国库", tone: "warn" },
-    { id: "circ", x: 270, y: 270, w: 230, label: "流通供应", sub: "现在能自由买卖的", tone: "accent" },
-    { id: "mc", x: 270, y: 400, w: 230, label: "市值 = 价格 × 流通", sub: "FDV 用最大或总供应" },
+    { id: "nm", x: 0, y: 130, w: 215, label: "还没铸造", sub: "未来的排放、挖矿奖励", tone: "ghost" },
+    { id: "tot", x: 285, y: 130, w: 215, label: "总供应 total supply", sub: "已铸出、未销毁", tone: "def" },
+    { id: "lk", x: 0, y: 270, w: 215, label: "锁定中", sub: "团队、投资人、国库", tone: "warn" },
+    { id: "circ", x: 285, y: 270, w: 215, label: "流通供应", sub: "现在能自由买卖的", tone: "accent" },
+    { id: "mc", x: 285, y: 400, w: 215, label: "市值 = 价格 × 流通", sub: "FDV 用最大或总供应" },
   ]}
   edges={[
     { from: "max", to: "nm" },

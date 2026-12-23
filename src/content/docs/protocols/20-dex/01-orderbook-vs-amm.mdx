@@ -64,9 +64,9 @@ import Flow from "~/components/diagram/Flow.astro";
   width={500} height={340}
   caption="AMM 的系统结构。交易者经前端或聚合器调用池子合约；LP 往池子里存两种币、按比例收手续费；套利者在池子和中心化交易所（或别的池子）之间低买高卖，把池价拉回外部价格。池子合约本身不读任何外部价格。"
   nodes={[
-    { id: "t", x: 0, y: 0, w: 140, label: "你（交易者）", sub: "放进一种币" },
-    { id: "ag", x: 180, y: 0, w: 140, label: "前端 / 聚合器", sub: "算报价、选路线", tone: "def" },
-    { id: "lp", x: 360, y: 0, w: 140, label: "LP", sub: "存两种币" },
+    { id: "t", x: 0, y: 0, w: 128, label: "你（交易者）", sub: "放进一种币" },
+    { id: "ag", x: 188, y: 0, w: 124, label: "前端 / 聚合器", sub: "算报价、选路线", tone: "def" },
+    { id: "lp", x: 372, y: 0, w: 128, label: "LP", sub: "存两种币" },
     { id: "pool", x: 150, y: 140, w: 200, label: "AMM 池子合约", sub: "两种币 + 一个公式", tone: "accent" },
     { id: "arb", x: 0, y: 280, w: 150, label: "套利者", sub: "看两边差价" },
     { id: "cex", x: 300, y: 280, w: 200, label: "CEX / 别的池子", sub: "市场价在这里形成", tone: "muted" },

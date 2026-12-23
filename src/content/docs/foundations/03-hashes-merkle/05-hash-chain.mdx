@@ -14,16 +14,16 @@ import Flow from "~/components/diagram/Flow.astro";
 ## 全景：哈希出现在六个地方
 
 <Flow
-  width={700} height={340}
+  width={500} height={340}
   caption="哈希在区块链里的六种主要用途。灰色小字是本书里详细讲它的位置。"
   nodes={[
-    { id: "h", x: 270, y: 142, w: 160, label: "哈希函数", sub: "SHA-256d / Keccak-256", tone: "accent" },
-    { id: "u1", x: 0, y: 0, w: 200, label: "区块链接 prev_hash", sub: "本节、第 8 章", tone: "def" },
-    { id: "u2", x: 250, y: 0, w: 200, label: "工作量证明 PoW", sub: "第 8 章" },
-    { id: "u3", x: 500, y: 0, w: 200, label: "交易 ID", sub: "第 7 章" },
-    { id: "u4", x: 0, y: 284, w: 200, label: "地址", sub: "第 5 章" },
-    { id: "u5", x: 250, y: 284, w: 200, label: "Merkle 根", sub: "3.6 节", tone: "def" },
-    { id: "u6", x: 500, y: 284, w: 200, label: "承诺", sub: "本节" },
+    { id: "h", x: 178, y: 142, w: 144, label: "哈希函数", sub: "SHA-256d / Keccak-256", tone: "accent" },
+    { id: "u1", x: 0, y: 0, w: 143, label: "区块链接 prev_hash", sub: "本节、第 8 章", tone: "def" },
+    { id: "u2", x: 179, y: 0, w: 143, label: "工作量证明 PoW", sub: "第 8 章" },
+    { id: "u3", x: 357, y: 0, w: 143, label: "交易 ID", sub: "第 7 章" },
+    { id: "u4", x: 0, y: 284, w: 143, label: "地址", sub: "第 5 章" },
+    { id: "u5", x: 179, y: 284, w: 143, label: "Merkle 根", sub: "3.6 节", tone: "def" },
+    { id: "u6", x: 357, y: 284, w: 143, label: "承诺", sub: "本节" },
   ]}
   edges={[
     { from: "h", to: "u1" },
@@ -53,13 +53,13 @@ import Flow from "~/components/diagram/Flow.astro";
 第 1.5 节说过：每个区块都记着上一个区块的“指纹”。现在我们知道，这个指纹就是哈希。
 
 <Flow
-  width={700} height={150}
+  width={500} height={150}
   caption="哈希链：每个区块都包含上一个区块的哈希。第一个区块（创世区块）没有上一块，比特币在这里填 32 个全零字节。"
   nodes={[
-    { id: "b1", x: 0, y: 30, w: 150, h: 84, label: "区块 1", sub: "prev = 0000…", tone: "muted" },
-    { id: "b2", x: 183, y: 30, w: 150, h: 84, label: "区块 2", sub: "prev = H(区块 1)" },
-    { id: "b3", x: 366, y: 30, w: 150, h: 84, label: "区块 3", sub: "prev = H(区块 2)" },
-    { id: "b4", x: 550, y: 30, w: 150, h: 84, label: "区块 4", sub: "prev = H(区块 3)", tone: "accent" },
+    { id: "b1", x: 0, y: 30, w: 107, h: 84, label: "区块 1", sub: "prev = 0000…", tone: "muted" },
+    { id: "b2", x: 131, y: 30, w: 107, h: 84, label: "区块 2", sub: "prev = H(区块 1)" },
+    { id: "b3", x: 261, y: 30, w: 107, h: 84, label: "区块 3", sub: "prev = H(区块 2)" },
+    { id: "b4", x: 393, y: 30, w: 107, h: 84, label: "区块 4", sub: "prev = H(区块 3)", tone: "accent" },
   ]}
   edges={[
     { from: "b2", to: "b1" },

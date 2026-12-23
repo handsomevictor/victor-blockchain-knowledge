@@ -40,14 +40,14 @@ import ScriptStack from "~/widgets/script/ScriptStack.svelte";
 规则只有一条：**先执行解锁脚本，再用它留下的栈接着执行锁定脚本；全部执行完、没有中途失败，并且栈顶是“真”（TRUE），这笔钱就可以花。**
 
 <Flow
-  width={600} height={230}
+  width={500} height={230}
   caption="节点怎样验证一个输入：先执行花钱的人给出的解锁脚本，栈原样交给锁定脚本，执行完看栈顶。"
   nodes={[
-    { id: "u", x: 0, y: 0, w: 180, label: "解锁脚本", sub: "花钱的人给出（答案）", tone: "def" },
-    { id: "l", x: 0, y: 150, w: 180, label: "锁定脚本", sub: "钞票上写的（题目）", tone: "accent" },
-    { id: "m", x: 240, y: 75, w: 140, label: "栈机器", sub: "逐条执行" },
-    { id: "ok", x: 440, y: 0, w: 160, label: "栈顶 TRUE", sub: "放行", tone: "def" },
-    { id: "no", x: 440, y: 150, w: 160, label: "失败或 FALSE", sub: "整笔交易无效", tone: "warn" },
+    { id: "u", x: 0, y: 0, w: 150, label: "解锁脚本", sub: "花钱的人给出（答案）", tone: "def" },
+    { id: "l", x: 0, y: 150, w: 150, label: "锁定脚本", sub: "钞票上写的（题目）", tone: "accent" },
+    { id: "m", x: 200, y: 75, w: 117, label: "栈机器", sub: "逐条执行" },
+    { id: "ok", x: 367, y: 0, w: 133, label: "栈顶 TRUE", sub: "放行", tone: "def" },
+    { id: "no", x: 367, y: 150, w: 133, label: "失败或 FALSE", sub: "整笔交易无效", tone: "warn" },
   ]}
   edges={[
     { from: "u", to: "m", label: "① 先" },
@@ -124,13 +124,13 @@ OP_3 OP_CHECKMULTISIG
 节点分两关验证：
 
 <Flow
-  width={560} height={300}
+  width={500} height={300}
   caption="P2SH 的两关验证。第一关只核对“你交出的脚本是不是当初那一段”；第二关才真正执行这段脚本。"
   nodes={[
-    { id: "a", x: 0, y: 0, w: 560, h: 56, label: "解锁数据：OP_0 ⟨签名A⟩ ⟨签名C⟩ ⟨redeemScript⟩", tone: "def" },
-    { id: "b", x: 0, y: 120, w: 240, label: "第一关：哈希对得上？", sub: "HASH160(redeemScript) = 锁上的值", tone: "accent" },
-    { id: "c", x: 320, y: 120, w: 240, label: "第二关：执行 redeemScript", sub: "用剩下的 OP_0、签名A、签名C", tone: "accent" },
-    { id: "d", x: 320, y: 240, w: 240, label: "3 把里有 2 个有效签名？", sub: "是 → 放行", tone: "def" },
+    { id: "a", x: 0, y: 0, w: 500, h: 56, label: "解锁数据：OP_0 ⟨签名A⟩ ⟨签名C⟩ ⟨redeemScript⟩", tone: "def" },
+    { id: "b", x: 0, y: 120, w: 214, label: "第一关：哈希对得上？", sub: "HASH160(redeemScript) = 锁上的值", tone: "accent" },
+    { id: "c", x: 286, y: 120, w: 214, label: "第二关：执行 redeemScript", sub: "用剩下的 OP_0、签名A、签名C", tone: "accent" },
+    { id: "d", x: 286, y: 240, w: 214, label: "3 把里有 2 个有效签名？", sub: "是 → 放行", tone: "def" },
   ]}
   edges={[
     { from: "a", to: "b" },

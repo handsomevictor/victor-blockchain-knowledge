@@ -161,18 +161,18 @@ $k$ 是让 $a^{(\cdot)} = 1$ 的**最小**正整数，而 $r < k$，所以只能
 | 快速算法 | 平方-乘法 | 倍点-加法（double-and-add） |
 
 <Flow
-  width={680} height={200}
+  width={500} height={200}
   caption="把两个熟悉的例子抽象成“群”，再把群的知识原样用到椭圆曲线上。"
   nodes={[
-    { id: "clock", x: 0, y: 10, w: 180, label: "钟表加法", sub: "{0,…,11}，+ mod 12" },
-    { id: "mul", x: 0, y: 130, w: 180, label: "模 p 乘法", sub: "{1,…,p−1}，× mod p" },
-    { id: "grp", x: 230, y: 70, w: 170, label: "群", sub: "集合 + 运算 + 四条规则", tone: "def" },
-    { id: "ec", x: 520, y: 70, w: 160, label: "椭圆曲线上的点", sub: "第 4 章：公钥 = kG", tone: "ghost" },
+    { id: "clock", x: 0, y: 10, w: 125, label: "钟表加法", sub: "{0,…,11}，+ mod 12" },
+    { id: "mul", x: 0, y: 130, w: 125, label: "模 p 乘法", sub: "{1,…,p−1}，× mod p" },
+    { id: "grp", x: 182, y: 70, w: 135, label: "群", sub: "集合 + 运算 + 四条规则", tone: "def" },
+    { id: "ec", x: 386, y: 70, w: 114, label: "椭圆曲线上的点", sub: "第 4 章：公钥 = kG", tone: "ghost" },
   ]}
   edges={[
     { from: "clock", to: "grp", label: "抽象" },
     { from: "mul", to: "grp", label: "抽象" },
-    { from: "grp", to: "ec", label: "也是一个群" },
+    { from: "grp", to: "ec", label: "也是\n一个群" },
   ]}
 />
 

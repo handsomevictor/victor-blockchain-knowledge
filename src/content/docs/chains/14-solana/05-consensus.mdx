@@ -18,8 +18,8 @@ import Flow from "~/components/diagram/Flow.astro";
   caption="Solana 共识的两个时代。2026-10-21 在 slot 459,653,000 切换。PoH 在 TowerBFT 时代是共识的钟，Alpenglow 用本地计时器代替了它（14.4 节）。"
   nodes={[
     { id: "pos", x: 140, y: 0, w: 220, label: "PoS：按质押加权", sub: "谁有资格投票（一直没变）", tone: "def" },
-    { id: "t", x: 0, y: 140, w: 230, label: "TowerBFT", sub: "2020 – 2026-10-21", tone: "muted" },
-    { id: "a", x: 270, y: 140, w: 230, label: "Alpenglow（Votor）", sub: "2026-10-21 起", tone: "accent" },
+    { id: "t", x: 0, y: 140, w: 215, label: "TowerBFT", sub: "2020 – 2026-10-21", tone: "muted" },
+    { id: "a", x: 285, y: 140, w: 215, label: "Alpenglow（Votor）", sub: "2026-10-21 起", tone: "accent" },
   ]}
   edges={[
     { from: "pos", to: "t" },

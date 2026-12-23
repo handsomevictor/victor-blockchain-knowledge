@@ -18,17 +18,17 @@ import Flow from "~/components/diagram/Flow.astro";
 SHA-256 就是这样：
 
 <Flow
-  width={660} height={290}
+  width={500} height={290}
   caption="SHA-256 的结构（Merkle–Damgård 结构）：256 位的状态从固定的初始值出发，每吃进一个 512 位的块，就被压缩函数 f 彻底搅拌一次；最后的状态就是哈希值。"
   nodes={[
-    { id: "b1", x: 160, y: 0, w: 120, label: "块 1", sub: "512 位", tone: "muted" },
-    { id: "b2", x: 340, y: 0, w: 120, label: "块 2", sub: "512 位", tone: "muted" },
-    { id: "b3", x: 520, y: 0, w: 120, label: "块 3", sub: "512 位", tone: "muted" },
-    { id: "iv", x: 0, y: 115, w: 110, label: "初始值", sub: "256 位，公开", tone: "def" },
-    { id: "f1", x: 160, y: 115, w: 120, label: "f", sub: "压缩函数", tone: "accent" },
-    { id: "f2", x: 340, y: 115, w: 120, label: "f", sub: "压缩函数", tone: "accent" },
-    { id: "f3", x: 520, y: 115, w: 120, label: "f", sub: "压缩函数", tone: "accent" },
-    { id: "out", x: 520, y: 230, w: 120, label: "哈希值", sub: "256 位", tone: "def" },
+    { id: "b1", x: 121, y: 0, w: 91, label: "块 1", sub: "512 位", tone: "muted" },
+    { id: "b2", x: 258, y: 0, w: 91, label: "块 2", sub: "512 位", tone: "muted" },
+    { id: "b3", x: 394, y: 0, w: 91, label: "块 3", sub: "512 位", tone: "muted" },
+    { id: "iv", x: 0, y: 115, w: 83, label: "初始值", sub: "256 位，公开", tone: "def" },
+    { id: "f1", x: 121, y: 115, w: 91, label: "f", sub: "压缩函数", tone: "accent" },
+    { id: "f2", x: 258, y: 115, w: 91, label: "f", sub: "压缩函数", tone: "accent" },
+    { id: "f3", x: 394, y: 115, w: 91, label: "f", sub: "压缩函数", tone: "accent" },
+    { id: "out", x: 394, y: 230, w: 91, label: "哈希值", sub: "256 位", tone: "def" },
   ]}
   edges={[
     { from: "b1", to: "f1" },

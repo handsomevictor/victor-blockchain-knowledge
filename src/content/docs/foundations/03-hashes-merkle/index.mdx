@@ -16,17 +16,17 @@ import Flow from "~/components/diagram/Flow.astro";
 ## 本章地图
 
 <Flow
-  width={680} height={400}
+  width={500} height={400}
   caption="3.1 讲指纹是什么；3.2–3.4 讲它为什么可靠、内部怎么做；3.5 和 3.6 讲区块链怎样用它，并通向第 5、7、8 章。"
   nodes={[
-    { id: "s1", x: 250, y: 0, w: 180, label: "3.1 哈希是什么", sub: "数据的指纹、十六进制", tone: "accent" },
-    { id: "s2", x: 0, y: 105, w: 180, label: "3.2 三个安全性质", sub: "单向、抗碰撞、雪崩" },
-    { id: "s3", x: 250, y: 105, w: 180, label: "3.3 生日悖论", sub: "碰撞只要约 2¹²⁸ 次" },
-    { id: "s4", x: 500, y: 105, w: 180, label: "3.4 SHA-256 内部", sub: "分块、压缩、哈希家族" },
-    { id: "s5", x: 110, y: 215, w: 200, label: "3.5 哈希链", sub: "改一块，后面全要重算", tone: "def" },
-    { id: "s6", x: 380, y: 215, w: 200, label: "3.6 Merkle 树", sub: "log₂N 个哈希的证明", tone: "def" },
-    { id: "c8", x: 110, y: 330, w: 200, label: "第 8 章 区块与挖矿", sub: "工作量证明", tone: "ghost" },
-    { id: "c5", x: 380, y: 330, w: 200, label: "第 5、7 章", sub: "地址、交易 ID", tone: "ghost" },
+    { id: "s1", x: 184, y: 0, w: 132, label: "3.1 哈希是什么", sub: "数据的指纹、十六进制", tone: "accent" },
+    { id: "s2", x: 0, y: 105, w: 132, label: "3.2 三个安全性质", sub: "单向、抗碰撞、雪崩" },
+    { id: "s3", x: 184, y: 105, w: 132, label: "3.3 生日悖论", sub: "碰撞只要约 2¹²⁸ 次" },
+    { id: "s4", x: 368, y: 105, w: 132, label: "3.4 SHA-256 内部", sub: "分块、压缩、哈希家族" },
+    { id: "s5", x: 81, y: 215, w: 147, label: "3.5 哈希链", sub: "改一块，后面全要重算", tone: "def" },
+    { id: "s6", x: 279, y: 215, w: 147, label: "3.6 Merkle 树", sub: "log₂N 个哈希的证明", tone: "def" },
+    { id: "c8", x: 81, y: 330, w: 147, label: "第 8 章 区块与挖矿", sub: "工作量证明", tone: "ghost" },
+    { id: "c5", x: 279, y: 330, w: 147, label: "第 5、7 章", sub: "地址、交易 ID", tone: "ghost" },
   ]}
   edges={[
     { from: "s1", to: "s2" },

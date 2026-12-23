@@ -48,16 +48,16 @@ Alice 想告诉全网：“从我的地址转 0.1 BTC 给 Bob。”这句话谁�
 </Box>
 
 <Flow
-  width={560} height={300}
+  width={500} height={300}
   caption="签名方用到私钥（红框），验证方从头到尾都用不到。验证方手里的三样东西——公钥、消息、签名——全都是公开的。"
   nodes={[
-    { id: "d", x: 0, y: 0, w: 160, label: "私钥 d", sub: "只有 Alice 知道", tone: "warn" },
-    { id: "m", x: 200, y: 0, w: 160, label: "消息 m", sub: "转 0.1 BTC 给 Bob" },
-    { id: "pk", x: 400, y: 0, w: 160, label: "公钥 P = dG", sub: "所有人都知道", tone: "def" },
-    { id: "sign", x: 0, y: 120, w: 160, label: "签名", sub: "Sign(d, m)", tone: "accent" },
-    { id: "sig", x: 200, y: 120, w: 160, label: "签名 σ", sub: "约 64–72 字节" },
-    { id: "ver", x: 400, y: 120, w: 160, label: "验证", sub: "Verify(P, m, σ)", tone: "accent" },
-    { id: "out", x: 400, y: 240, w: 160, label: "有效 / 无效", tone: "def" },
+    { id: "d", x: 0, y: 0, w: 143, label: "私钥 d", sub: "只有 Alice 知道", tone: "warn" },
+    { id: "m", x: 179, y: 0, w: 143, label: "消息 m", sub: "转 0.1 BTC 给 Bob" },
+    { id: "pk", x: 357, y: 0, w: 143, label: "公钥 P = dG", sub: "所有人都知道", tone: "def" },
+    { id: "sign", x: 0, y: 120, w: 143, label: "签名", sub: "Sign(d, m)", tone: "accent" },
+    { id: "sig", x: 179, y: 120, w: 143, label: "签名 σ", sub: "约 64–72 字节" },
+    { id: "ver", x: 357, y: 120, w: 143, label: "验证", sub: "Verify(P, m, σ)", tone: "accent" },
+    { id: "out", x: 357, y: 240, w: 143, label: "有效 / 无效", tone: "def" },
   ]}
   edges={[
     { from: "d", to: "sign" },

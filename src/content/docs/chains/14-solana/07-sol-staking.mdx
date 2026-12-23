@@ -97,13 +97,13 @@ $$
 普通人不用自己运行验证者（14.1 节说过那要机房级服务器），而是把 SOL **委托**（delegate）给一个验证者：
 
 <Flow
-  width={500} height={420}
+  width={500} height={310}
   caption="委托质押：你创建一个质押账户（又一种账户，所有者是质押程序），把它委托给某个验证者的投票账户。SOL 始终在你的质押账户里，验证者动不了；它只获得“按这么多质押投票”的权重。每个 epoch 末，奖励加回你的质押账户。"
   nodes={[
     { id: "you", x: 140, y: 0, w: 220, label: "你的钱包", sub: "持有 SOL" },
     { id: "sa", x: 140, y: 110, w: 220, label: "质押账户", sub: "你控制；不是验证者的钱", tone: "def" },
-    { id: "va", x: 140, y: 220, w: 220, label: "验证者的投票账户", sub: "获得投票权重、抽佣金", tone: "accent" },
-    { id: "rw", x: 140, y: 340, w: 220, label: "每个 epoch 的奖励", sub: "通胀 + 部分出块收入", tone: "def" },
+    { id: "va", x: 0, y: 240, w: 205, label: "验证者的投票账户", sub: "获得投票权重、抽佣金", tone: "accent" },
+    { id: "rw", x: 295, y: 240, w: 205, label: "每个 epoch 的奖励", sub: "通胀 + 部分出块收入", tone: "def" },
   ]}
   edges={[
     { from: "you", to: "sa", label: "存入" },

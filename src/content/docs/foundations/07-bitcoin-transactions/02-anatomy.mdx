@@ -16,17 +16,17 @@ import Flow from "~/components/diagram/Flow.astro";
 ## 四个部分
 
 <Flow
-  width={560} height={350}
+  width={500} height={350}
   caption="一笔交易的结构（以 2 个输入、2 个输出为例）。输入告诉大家“我要花哪几张钞票，这是开锁的钥匙”；输出告诉大家“新钞票各多少钱、各上什么锁”。输入、输出的个数可多可少。"
   nodes={[
-    { id: "v", x: 0, y: 0, w: 560, h: 46, label: "版本号（4 字节）", sub: "目前常见 1 或 2", tone: "muted" },
-    { id: "i0", x: 0, y: 75, w: 260, label: "输入 0", sub: "指向一张旧钞票 + 开锁数据", tone: "def" },
-    { id: "i1", x: 0, y: 150, w: 260, label: "输入 1", sub: "指向一张旧钞票 + 开锁数据", tone: "def" },
-    { id: "o0", x: 300, y: 75, w: 260, label: "输出 0", sub: "金额 + 一把新锁", tone: "accent" },
-    { id: "o1", x: 300, y: 150, w: 260, label: "输出 1", sub: "金额 + 一把新锁", tone: "accent" },
-    { id: "ie", x: 0, y: 225, w: 260, h: 40, label: "……", tone: "ghost" },
-    { id: "oe", x: 300, y: 225, w: 260, h: 40, label: "……", tone: "ghost" },
-    { id: "lt", x: 0, y: 294, w: 560, h: 46, label: "锁定时间（4 字节）", sub: "最早什么时候能上链，0 表示随时", tone: "muted" },
+    { id: "v", x: 0, y: 0, w: 500, h: 46, label: "版本号（4 字节）", sub: "目前常见 1 或 2", tone: "muted" },
+    { id: "i0", x: 0, y: 75, w: 232, label: "输入 0", sub: "指向一张旧钞票 + 开锁数据", tone: "def" },
+    { id: "i1", x: 0, y: 150, w: 232, label: "输入 1", sub: "指向一张旧钞票 + 开锁数据", tone: "def" },
+    { id: "o0", x: 268, y: 75, w: 232, label: "输出 0", sub: "金额 + 一把新锁", tone: "accent" },
+    { id: "o1", x: 268, y: 150, w: 232, label: "输出 1", sub: "金额 + 一把新锁", tone: "accent" },
+    { id: "ie", x: 0, y: 225, w: 232, h: 40, label: "……", tone: "ghost" },
+    { id: "oe", x: 268, y: 225, w: 232, h: 40, label: "……", tone: "ghost" },
+    { id: "lt", x: 0, y: 294, w: 500, h: 46, label: "锁定时间（4 字节）", sub: "最早什么时候能上链，0 表示随时", tone: "muted" },
   ]}
 />
 
@@ -59,12 +59,12 @@ import Flow from "~/components/diagram/Flow.astro";
 就像说“3 号单据的第 2 联”。比如 7.1 节的例子里，你的找零是“交易 2 的输出 1”（付给咖啡店的是输出 0）。以后你花这笔找零，输入里就写“交易 2 的 ID + 序号 1”。
 
 <Flow
-  width={600} height={210}
+  width={500} height={210}
   caption="新交易的输入并不写金额，只写一个指针：哪笔交易、第几个输出。节点顺着指针找到那个输出，才知道金额和锁。"
   nodes={[
-    { id: "o0", x: 0, y: 0, w: 210, label: "交易 2 · 输出 0", sub: "100,000 聪，咖啡店的锁", tone: "muted" },
-    { id: "o1", x: 0, y: 110, w: 210, label: "交易 2 · 输出 1", sub: "149,718 聪，你的锁", tone: "accent" },
-    { id: "in", x: 360, y: 110, w: 240, label: "新交易的输入", sub: "指针：交易 2 的 ID + 序号 1", tone: "def" },
+    { id: "o0", x: 0, y: 0, w: 175, label: "交易 2 · 输出 0", sub: "100,000 聪，咖啡店的锁", tone: "muted" },
+    { id: "o1", x: 0, y: 110, w: 175, label: "交易 2 · 输出 1", sub: "149,718 聪，你的锁", tone: "accent" },
+    { id: "in", x: 300, y: 110, w: 200, label: "新交易的输入", sub: "指针：交易 2 的 ID + 序号 1", tone: "def" },
   ]}
   edges={[{ from: "in", to: "o1", label: "指向" }]}
 />

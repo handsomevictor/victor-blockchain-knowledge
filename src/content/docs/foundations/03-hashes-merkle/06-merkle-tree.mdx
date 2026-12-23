@@ -37,16 +37,16 @@ import MerkleTree from "~/widgets/merkle/MerkleTree.svelte";
 以 4 笔交易为例：
 
 <Flow
-  width={680} height={290}
+  width={500} height={290}
   caption="4 笔交易的 Merkle 树。底层是每笔交易的哈希（交易 ID），每个上层节点 = 把下面两个节点拼起来再做 SHA-256d。最顶上的 Merkle 根写进区块头。"
   nodes={[
-    { id: "r", x: 260, y: 0, w: 160, label: "Merkle 根", sub: "H(H12 ‖ H34)", tone: "accent" },
-    { id: "h12", x: 80, y: 115, w: 160, label: "H12", sub: "H(H1 ‖ H2)" },
-    { id: "h34", x: 440, y: 115, w: 160, label: "H34", sub: "H(H3 ‖ H4)" },
-    { id: "h1", x: 0, y: 230, w: 140, label: "H1", sub: "交易 1 的 ID", tone: "muted" },
-    { id: "h2", x: 180, y: 230, w: 140, label: "H2", sub: "交易 2 的 ID", tone: "muted" },
-    { id: "h3", x: 360, y: 230, w: 140, label: "H3", sub: "交易 3 的 ID", tone: "muted" },
-    { id: "h4", x: 540, y: 230, w: 140, label: "H4", sub: "交易 4 的 ID", tone: "muted" },
+    { id: "r", x: 191, y: 0, w: 118, label: "Merkle 根", sub: "H(H12 ‖ H34)", tone: "accent" },
+    { id: "h12", x: 59, y: 115, w: 118, label: "H12", sub: "H(H1 ‖ H2)" },
+    { id: "h34", x: 324, y: 115, w: 118, label: "H34", sub: "H(H3 ‖ H4)" },
+    { id: "h1", x: 0, y: 230, w: 103, label: "H1", sub: "交易 1 的 ID", tone: "muted" },
+    { id: "h2", x: 132, y: 230, w: 103, label: "H2", sub: "交易 2 的 ID", tone: "muted" },
+    { id: "h3", x: 265, y: 230, w: 103, label: "H3", sub: "交易 3 的 ID", tone: "muted" },
+    { id: "h4", x: 397, y: 230, w: 103, label: "H4", sub: "交易 4 的 ID", tone: "muted" },
   ]}
   edges={[
     { from: "h1", to: "h12" },
@@ -184,13 +184,13 @@ $\lceil \cdot \rceil$ 表示向上取整。这个式子在说：交易数每翻�
 中本聪在比特币白皮书第 8 节提出了**简化支付验证（Simplified Payment Verification, SPV）**：轻节点不下载完整区块，只保存**区块头链**，需要时向全节点要 Merkle 证明。
 
 <Flow
-  width={680} height={250}
+  width={500} height={250}
   caption="SPV 的系统结构：轻节点只存每块 80 字节的区块头；全节点存完整区块，按需提供 Merkle 证明；轻节点自己算出根，和自己保存的区块头比对。"
   nodes={[
-    { id: "lite", x: 0, y: 0, w: 200, h: 70, label: "轻节点（手机钱包）", sub: "只存区块头链", tone: "accent" },
-    { id: "full", x: 480, y: 0, w: 200, h: 70, label: "全节点", sub: "存全部区块与交易", tone: "def" },
-    { id: "proof", x: 480, y: 180, w: 200, h: 62, label: "Merkle 证明", sub: "约 log₂N 个哈希" },
-    { id: "chk", x: 0, y: 180, w: 200, h: 62, label: "自己算出根", sub: "和区块头里的根比对", tone: "ghost" },
+    { id: "lite", x: 0, y: 0, w: 147, h: 70, label: "轻节点（手机钱包）", sub: "只存区块头链", tone: "accent" },
+    { id: "full", x: 353, y: 0, w: 147, h: 70, label: "全节点", sub: "存全部区块与交易", tone: "def" },
+    { id: "proof", x: 353, y: 180, w: 147, h: 62, label: "Merkle 证明", sub: "约 log₂N 个哈希" },
+    { id: "chk", x: 0, y: 180, w: 147, h: 62, label: "自己算出根", sub: "和区块头里的根比对", tone: "ghost" },
   ]}
   edges={[
     { from: "lite", to: "full", label: "这笔交易在第N块吗？" },

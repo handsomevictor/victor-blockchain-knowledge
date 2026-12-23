@@ -61,14 +61,14 @@ $$
 一共做了 **3 次平方 + 2 次乘法 = 5 次**乘法，而笨办法要 12 次。
 
 <Flow
-  width={680} height={200}
+  width={500} height={200}
   caption="平方-乘法：反复平方得到 a¹, a², a⁴, a⁸ …；k 的二进制里是 1 的位置，就把对应的那一项乘进结果。"
   nodes={[
-    { id: "k", x: 0, y: 72, w: 120, label: "指数 k", sub: "写成二进制" },
-    { id: "sq", x: 170, y: 10, w: 200, label: "反复平方", sub: "a¹ → a² → a⁴ → a⁸ → …" },
-    { id: "pick", x: 170, y: 134, w: 200, label: "挑出二进制为 1 的项", sub: "13 = 1101₂ → a⁸, a⁴, a¹" },
-    { id: "mul", x: 420, y: 72, w: 120, label: "乘起来", sub: "每步都取余" },
-    { id: "out", x: 590, y: 72, w: 90, label: "结果", tone: "accent" },
+    { id: "k", x: 0, y: 72, w: 88, label: "指数 k", sub: "写成二进制" },
+    { id: "sq", x: 125, y: 10, w: 147, label: "反复平方", sub: "a¹ → a² → a⁴ → a⁸ → …" },
+    { id: "pick", x: 125, y: 134, w: 147, label: "挑出二进制为 1 的项", sub: "13 = 1101₂ → a⁸, a⁴, a¹" },
+    { id: "mul", x: 309, y: 72, w: 88, label: "乘起来", sub: "每步都取余" },
+    { id: "out", x: 434, y: 72, w: 66, label: "结果", tone: "accent" },
   ]}
   edges={[
     { from: "k", to: "sq" },

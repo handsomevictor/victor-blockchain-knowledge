@@ -37,8 +37,8 @@ import Flow from "~/components/diagram/Flow.astro";
   width={500} height={470}
   caption="一个 ERC-20 合约的一生。铸造：给某个地址加余额，总量同时增加。转账：一个减、一个加，总量不变。销毁：减余额、总量同时减少；或者转到一个没人有私钥的“死地址”，此时合约的总量不变，只是那部分币再也动不了。"
   nodes={[
-    { id: "m", x: 0, y: 0, w: 230, label: "铸造 mint", sub: "余额 +1000，总量 +1000", tone: "accent" },
-    { id: "who", x: 270, y: 0, w: 230, label: "谁能调用？", sub: "代码里写死的权限", tone: "warn" },
+    { id: "m", x: 0, y: 0, w: 215, label: "铸造 mint", sub: "余额 +1000，总量 +1000", tone: "accent" },
+    { id: "who", x: 285, y: 0, w: 215, label: "谁能调用？", sub: "代码里写死的权限", tone: "warn" },
     { id: "t", x: 125, y: 130, w: 250, h: 64, label: "余额表 + 总量", sub: "合约存储里的两样东西", tone: "def" },
     { id: "x", x: 0, y: 270, w: 230, label: "转账 transfer", sub: "一减一加，总量不变" },
     { id: "b", x: 270, y: 270, w: 230, label: "销毁 burn", sub: "余额 −、总量 −" },

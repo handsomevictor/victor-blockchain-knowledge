@@ -21,16 +21,16 @@ import Flow from "~/components/diagram/Flow.astro";
 **哈希函数（hash function）**就是给数据做指纹的机器。数据可以是一个字、一份合同、一部电影，算出来的指纹永远一样长。这个指纹叫**哈希值（hash value）**，常常也直接叫“哈希”。
 
 <Flow
-  width={680} height={230}
+  width={500} height={230}
   caption="不管输入多长，SHA-256 的输出都是 256 位（写出来是 64 个十六进制字符）。为了排版，图里只写前 8 个字符。"
   nodes={[
-    { id: "i1", x: 0, y: 0, w: 190, label: "abc", sub: "3 字节", tone: "muted" },
-    { id: "i2", x: 0, y: 85, w: 190, label: "空字符串", sub: "0 字节", tone: "muted" },
-    { id: "i3", x: 0, y: 170, w: 190, label: "一百万个字母 a", sub: "1 000 000 字节", tone: "muted" },
-    { id: "h", x: 270, y: 75, w: 140, h: 76, label: "SHA-256", sub: "哈希函数", tone: "accent" },
-    { id: "o1", x: 490, y: 0, w: 190, label: "ba7816bf…", sub: "256 位" , tone: "def" },
-    { id: "o2", x: 490, y: 85, w: 190, label: "e3b0c442…", sub: "256 位", tone: "def" },
-    { id: "o3", x: 490, y: 170, w: 190, label: "cdc76e5c…", sub: "256 位", tone: "def" },
+    { id: "i1", x: 0, y: 0, w: 140, label: "abc", sub: "3 字节", tone: "muted" },
+    { id: "i2", x: 0, y: 85, w: 140, label: "空字符串", sub: "0 字节", tone: "muted" },
+    { id: "i3", x: 0, y: 170, w: 140, label: "一百万个字母 a", sub: "1 000 000 字节", tone: "muted" },
+    { id: "h", x: 199, y: 75, w: 103, h: 76, label: "SHA-256", sub: "哈希函数", tone: "accent" },
+    { id: "o1", x: 360, y: 0, w: 140, label: "ba7816bf…", sub: "256 位" , tone: "def" },
+    { id: "o2", x: 360, y: 85, w: 140, label: "e3b0c442…", sub: "256 位", tone: "def" },
+    { id: "o3", x: 360, y: 170, w: 140, label: "cdc76e5c…", sub: "256 位", tone: "def" },
   ]}
   edges={[
     { from: "i1", to: "h" },

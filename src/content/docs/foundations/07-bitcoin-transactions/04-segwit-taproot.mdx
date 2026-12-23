@@ -36,13 +36,13 @@ import TxWeight from "~/widgets/txweight/TxWeight.svelte";
 类比：一份合同分成**正文**和**签字页**。合同编号只按正文算。有人把签字页上的签名描粗一点，合同编号不变，正文写的事情也不变。
 
 <Flow
-  width={600} height={210}
+  width={500} height={210}
   caption="SegWit 交易的两部分。txid 只对左边（非见证部分）做哈希，所以别人改动签名的写法不会改变 txid；wtxid 才包含见证。"
   nodes={[
-    { id: "body", x: 0, y: 0, w: 280, h: 90, label: "非见证部分", sub: "版本、输入（指针）、输出、锁定时间", tone: "def" },
-    { id: "wit", x: 320, y: 0, w: 280, h: 90, label: "见证部分", sub: "每个输入的签名、公钥……", tone: "accent" },
-    { id: "txid", x: 0, y: 150, w: 280, label: "txid = 哈希(非见证部分)", tone: "def" },
-    { id: "wtxid", x: 320, y: 150, w: 280, label: "wtxid = 哈希(全部)", tone: "muted" },
+    { id: "body", x: 0, y: 0, w: 233, h: 90, label: "非见证部分", sub: "版本、输入（指针）、输出、锁定时间", tone: "def" },
+    { id: "wit", x: 267, y: 0, w: 233, h: 90, label: "见证部分", sub: "每个输入的签名、公钥……", tone: "accent" },
+    { id: "txid", x: 0, y: 150, w: 233, label: "txid = 哈希(非见证部分)", tone: "def" },
+    { id: "wtxid", x: 267, y: 150, w: 233, label: "wtxid = 哈希(全部)", tone: "muted" },
   ]}
   edges={[
     { from: "body", to: "txid" },
@@ -155,14 +155,14 @@ $$
 这把锁有**两种开法**：
 
 <Flow
-  width={600} height={300}
+  width={500} height={300}
   caption="Taproot 的两条花钱路径。绝大多数时候走左边：只出示一个签名，外人看不出背后有没有备用方案。只有主钥匙用不了时，才走右边，揭开其中一条备用脚本。"
   nodes={[
-    { id: "q", x: 200, y: 0, w: 200, label: "输出：公钥 Q", sub: "bc1p… 地址", tone: "accent" },
-    { id: "k", x: 0, y: 130, w: 260, label: "key path（主钥匙）", sub: "见证：一个 64 字节签名", tone: "def" },
-    { id: "s", x: 340, y: 130, w: 260, label: "script path（备用方案）", sub: "见证：脚本 + 它的输入 + 证明", tone: "muted" },
-    { id: "k2", x: 0, y: 235, w: 260, label: "最小、最便宜", sub: "多签聚合后也一样（6.5 节）" },
-    { id: "s2", x: 340, y: 235, w: 260, label: "只揭开用到的那一条", sub: "其他备用方案永远不公开" },
+    { id: "q", x: 167, y: 0, w: 167, label: "输出：公钥 Q", sub: "bc1p… 地址", tone: "accent" },
+    { id: "k", x: 0, y: 130, w: 217, label: "key path（主钥匙）", sub: "见证：一个 64 字节签名", tone: "def" },
+    { id: "s", x: 283, y: 130, w: 217, label: "script path（备用方案）", sub: "见证：脚本 + 它的输入 + 证明", tone: "muted" },
+    { id: "k2", x: 0, y: 235, w: 217, label: "最小、最便宜", sub: "多签聚合后也一样（6.5 节）" },
+    { id: "s2", x: 283, y: 235, w: 217, label: "只揭开用到的那一条", sub: "其他备用方案永远不公开" },
   ]}
   edges={[
     { from: "q", to: "k" },

@@ -50,16 +50,16 @@ import SignLab from "~/widgets/toysig/SignLab.svelte";
 验证方从没见过 $k$ 和 $d$，却在第 4 步重新算出了签名者的那个点 $R$。下面先用数字看它确实成立，再看为什么。
 
 <Flow
-  width={560} height={300}
+  width={500} height={300}
   caption="ECDSA 的两半。签名方用 k 和 d（红框）算出 (r, s)；验证方只用公开的 z、P、(r, s)，绕一圈算出 X。签名真实时，X 正是签名方的 R。"
   nodes={[
-    { id: "k", x: 0, y: 0, w: 160, label: "随机数 k", sub: "用完即弃", tone: "warn" },
-    { id: "d", x: 0, y: 110, w: 160, label: "私钥 d", tone: "warn" },
-    { id: "R", x: 200, y: 0, w: 160, label: "R = kG", sub: "r = R 的 x 坐标" },
-    { id: "s", x: 200, y: 110, w: 160, label: "s = k⁻¹(z + r·d)", tone: "accent" },
-    { id: "sig", x: 200, y: 230, w: 160, label: "签名 (r, s)", sub: "公开", tone: "accent" },
-    { id: "X", x: 400, y: 110, w: 160, label: "X = u₁G + u₂P", sub: "u₁ = z/s，u₂ = r/s", tone: "def" },
-    { id: "ok", x: 400, y: 230, w: 160, label: "X 的 x 坐标 = r ?", tone: "def" },
+    { id: "k", x: 0, y: 0, w: 143, label: "随机数 k", sub: "用完即弃", tone: "warn" },
+    { id: "d", x: 0, y: 110, w: 143, label: "私钥 d", tone: "warn" },
+    { id: "R", x: 179, y: 0, w: 143, label: "R = kG", sub: "r = R 的 x 坐标" },
+    { id: "s", x: 179, y: 110, w: 143, label: "s = k⁻¹(z + r·d)", tone: "accent" },
+    { id: "sig", x: 179, y: 230, w: 143, label: "签名 (r, s)", sub: "公开", tone: "accent" },
+    { id: "X", x: 357, y: 110, w: 143, label: "X = u₁G + u₂P", sub: "u₁ = z/s，u₂ = r/s", tone: "def" },
+    { id: "ok", x: 357, y: 230, w: 143, label: "X 的 x 坐标 = r ?", tone: "def" },
   ]}
   edges={[
     { from: "k", to: "R" },

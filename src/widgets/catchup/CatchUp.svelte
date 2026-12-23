@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { nakamotoP, exactP, catchUpFromBehind, monteCarlo, minConfirmations, validateInputs, MAX_Z } from "./catchup";
+  import { chanceLine, nakamotoP, exactP, catchUpFromBehind, monteCarlo, minConfirmations, validateInputs, MAX_Z } from "./catchup";
 
   let { initialQ = 0.1, initialZ = 6 }: { initialQ?: number; initialZ?: number } = $props();
 
@@ -16,12 +16,11 @@
 
   const fmtP = (p: number) => {
     if (p >= 1) return "1（必然成功）";
-    if (p === 0) return "0";
+    if (p === 0) return q > 0 ? "小于 10<sup>−300</sup>" : "0";
     if (p >= 0.001) return `${(p * 100).toPrecision(3)}%`;
     const e = Math.floor(Math.log10(p));
     return `${(p / 10 ** e).toFixed(2)} × 10<sup>${e}</sup>`;
   };
-  const oneIn = (p: number) => (p > 0 && p < 0.5 ? `约 ${Math.round(1 / p).toLocaleString("en-US")} 次里成功 1 次` : "");
 
   // ---- 蒙特卡洛（分批运行，不卡页面）----
   const TRIALS = 10000;
@@ -132,7 +131,7 @@
     {#if q >= 0.5}
       <p class="cu-warn">q ≥ 50%：攻击者出块比诚实网络还快，<b>无论等多少个确认，迟早都能追上</b>。确认数只决定他要追多久，挡不住他。</p>
     {:else}
-      <p class="cu-k">按精确公式，这样的攻击{oneIn(pE)}。确认数每加 1，概率大约再乘以一个小于 1 的数（指数下降）。</p>
+      <p class="cu-k">{chanceLine(pE, q)}</p>
     {/if}
 
     <div class="cu-mc">

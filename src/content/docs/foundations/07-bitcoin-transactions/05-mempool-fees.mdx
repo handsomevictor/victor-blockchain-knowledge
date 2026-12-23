@@ -157,11 +157,11 @@ $$
 子交易自己的费率约 $2{,}369 / 110 \approx 21.5$ sat/vB，但它把父交易“拖”上了车。
 
 <Flow
-  width={560} height={80}
+  width={500} height={80}
   caption="CPFP：子交易花父交易还没确认的输出，并多付手续费。矿工必须两笔一起打包，看合并费率：2,510 ÷ 251 = 10 sat/vB。"
   nodes={[
-    { id: "p", x: 0, y: 12, w: 220, label: "父交易（卡住）", sub: "141 vB，141 聪，1 sat/vB", tone: "muted" },
-    { id: "c", x: 340, y: 12, w: 220, label: "子交易", sub: "110 vB，2,369 聪", tone: "accent" },
+    { id: "p", x: 0, y: 12, w: 196, label: "父交易（卡住）", sub: "141 vB，141 聪，1 sat/vB", tone: "muted" },
+    { id: "c", x: 304, y: 12, w: 196, label: "子交易", sub: "110 vB，2,369 聪", tone: "accent" },
   ]}
   edges={[{ from: "p", to: "c", label: "子花父的输出" }]}
 />

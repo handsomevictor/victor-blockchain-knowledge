@@ -40,14 +40,14 @@ Alice 用手机给 Bob 转 100 元。钞票并没有从 Alice 家飞到 Bob 家�
 下面这张图是今天几乎所有电子支付的结构：
 
 <Flow
-  width={640} height={260}
+  width={500} height={260}
   caption="中心化记账：只有一本账，只有银行能改。Alice 和 Bob 都要信任银行。"
   nodes={[
-    { id: "alice", x: 0, y: 30, w: 130, label: "Alice", sub: "手机银行 App" },
-    { id: "bank", x: 250, y: 30, w: 150, label: "银行", sub: "唯一的记账者", tone: "accent" },
-    { id: "bob", x: 510, y: 30, w: 130, label: "Bob", sub: "收到到账通知" },
-    { id: "ledger", x: 250, y: 170, w: 150, label: "账本", sub: "只存在银行里", tone: "def" },
-    { id: "gov", x: 0, y: 170, w: 130, label: "监管 / 法院", sub: "可以要求冻结", tone: "muted" },
+    { id: "alice", x: 0, y: 30, w: 102, label: "Alice", sub: "手机银行 App" },
+    { id: "bank", x: 195, y: 30, w: 117, label: "银行", sub: "唯一的记账者", tone: "accent" },
+    { id: "bob", x: 398, y: 30, w: 102, label: "Bob", sub: "收到到账通知" },
+    { id: "ledger", x: 195, y: 170, w: 117, label: "账本", sub: "只存在银行里", tone: "def" },
+    { id: "gov", x: 0, y: 170, w: 102, label: "监管 / 法院", sub: "可以要求冻结", tone: "muted" },
   ]}
   edges={[
     { from: "alice", to: "bank", label: "请转 100 元" },

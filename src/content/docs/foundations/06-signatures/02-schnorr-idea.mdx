@@ -22,15 +22,15 @@ import SignLab from "~/widgets/toysig/SignLab.svelte";
 Alice（证明者）要让 Bob（验证者）相信她知道 $d$。Bob 只知道公钥 $P$。
 
 <Flow
-  width={560} height={280}
+  width={500} height={280}
   caption="Schnorr 身份证明：Alice 先承诺，Bob 再出题，Alice 最后回应。三条横向箭头是两人之间传的全部内容：R、e、s。"
   nodes={[
-    { id: "p1", x: 0, y: 0, w: 220, label: "① 取一次性随机数 k", sub: "算 R = kG，k 保密", tone: "accent" },
-    { id: "v1", x: 340, y: 0, w: 220, label: "收下 R", sub: "Bob 只知道公钥 P", tone: "def" },
-    { id: "p2", x: 0, y: 110, w: 220, label: "收下 e", tone: "accent" },
-    { id: "v2", x: 340, y: 110, w: 220, label: "② 随机挑一个数 e", sub: "挑战", tone: "def" },
-    { id: "p3", x: 0, y: 220, w: 220, label: "③ 回应 s = k + e·d", sub: "mod n", tone: "accent" },
-    { id: "v3", x: 340, y: 220, w: 220, label: "④ 检查 sG = R + eP", sub: "相等就相信", tone: "def" },
+    { id: "p1", x: 0, y: 0, w: 196, label: "① 取一次性随机数 k", sub: "算 R = kG，k 保密", tone: "accent" },
+    { id: "v1", x: 304, y: 0, w: 196, label: "收下 R", sub: "Bob 只知道公钥 P", tone: "def" },
+    { id: "p2", x: 0, y: 110, w: 196, label: "收下 e", tone: "accent" },
+    { id: "v2", x: 304, y: 110, w: 196, label: "② 随机挑一个数 e", sub: "挑战", tone: "def" },
+    { id: "p3", x: 0, y: 220, w: 196, label: "③ 回应 s = k + e·d", sub: "mod n", tone: "accent" },
+    { id: "v3", x: 304, y: 220, w: 196, label: "④ 检查 sG = R + eP", sub: "相等就相信", tone: "def" },
   ]}
   edges={[
     { from: "p1", to: "v1", label: "R（承诺）" },

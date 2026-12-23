@@ -108,13 +108,13 @@ $$
 所以 $kG$ 只和 **$k$ 除以 $n$ 的余数**有关。这就是为什么比特币的私钥取在 $1$ 到 $n - 1$ 之间：$k = 0$（或 $n$ 的倍数）得到 $O$，不能当公钥；比 $n$ 大的 $k$ 和它除以 $n$ 的余数是同一个私钥。
 
 <Flow
-  width={640} height={190}
+  width={500} height={190}
   caption="从私钥到公钥：一个 256 位的整数 k，读它的二进制，做约 380 次点运算，得到曲线上的点 kG。"
   nodes={[
-    { id: "k", x: 0, y: 60, w: 160, label: "私钥 k", sub: "1 到 n − 1 的整数", tone: "accent" },
-    { id: "bin", x: 230, y: 0, w: 180, label: "读 k 的二进制", sub: "约 256 位" },
-    { id: "da", x: 230, y: 120, w: 180, label: "每位：加倍，遇 1 加 G", sub: "最多 510 步" },
-    { id: "K", x: 480, y: 60, w: 160, label: "公钥 kG", sub: "曲线上的一个点", tone: "def" },
+    { id: "k", x: 0, y: 60, w: 125, label: "私钥 k", sub: "1 到 n − 1 的整数", tone: "accent" },
+    { id: "bin", x: 172, y: 0, w: 156, label: "读 k 的二进制", sub: "约 256 位" },
+    { id: "da", x: 172, y: 120, w: 156, label: "每位：加倍，遇 1 加 G", sub: "最多 510 步" },
+    { id: "K", x: 375, y: 60, w: 125, label: "公钥 kG", sub: "曲线上的一个点", tone: "def" },
   ]}
   edges={[
     { from: "k", to: "bin" },

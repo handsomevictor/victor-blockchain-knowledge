@@ -145,15 +145,15 @@ $$
 它生成的签名和普通 ECDSA 签名格式完全一样，验证方不用做任何修改。Breitner 和 Heninger 的论文指出，比特币和以太坊的主流签名库都已经实现了它。6.1 节的组件里，同一条消息反复点“签名”，ECDSA 签名不变，就是因为用了 RFC 6979。
 
 <Flow
-  width={560} height={230}
+  width={500} height={230}
   caption="两种取 k 的办法。上：签名时现取随机数，随机数生成器一坏就出事。下：RFC 6979 由私钥和消息哈希算出 k，不再依赖随机数生成器。"
   nodes={[
-    { id: "rng", x: 0, y: 0, w: 170, label: "随机数生成器", sub: "可能坏掉、可能有偏", tone: "warn" },
-    { id: "k1", x: 220, y: 0, w: 140, label: "k" },
-    { id: "s1", x: 410, y: 0, w: 150, label: "签名", sub: "风险：k 重复或有偏", tone: "muted" },
-    { id: "dz", x: 0, y: 160, w: 170, label: "私钥 d + 消息哈希 z", tone: "def" },
-    { id: "k2", x: 220, y: 160, w: 140, label: "k = F(d, z)", sub: "HMAC-SHA-256", tone: "accent" },
-    { id: "s2", x: 410, y: 160, w: 150, label: "签名", sub: "同消息同签名", tone: "def" },
+    { id: "rng", x: 0, y: 0, w: 152, label: "随机数生成器", sub: "可能坏掉、可能有偏", tone: "warn" },
+    { id: "k1", x: 196, y: 0, w: 125, label: "k" },
+    { id: "s1", x: 366, y: 0, w: 134, label: "签名", sub: "风险：k 重复或有偏", tone: "muted" },
+    { id: "dz", x: 0, y: 160, w: 152, label: "私钥 d + 消息哈希 z", tone: "def" },
+    { id: "k2", x: 196, y: 160, w: 125, label: "k = F(d, z)", sub: "HMAC-SHA-256", tone: "accent" },
+    { id: "s2", x: 366, y: 160, w: 134, label: "签名", sub: "同消息同签名", tone: "def" },
   ]}
   edges={[
     { from: "rng", to: "k1" },

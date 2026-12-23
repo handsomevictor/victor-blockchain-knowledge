@@ -23,7 +23,7 @@ describe("validateOperand", () => {
   it("rejects absurdly long input", () => expect(validateOperand("9".repeat(40)).ok).toBe(false));
 });
 
-import { walkPositions, texOperand } from "../src/widgets/modclock/mod";
+import { walkPositions, texOperand, clockMarks } from "../src/widgets/modclock/mod";
 
 describe("walkPositions (hand walking b steps from a)", () => {
   it("walks forward and wraps past n-1 back to 0", () => {
@@ -43,4 +43,27 @@ describe("walkPositions (hand walking b steps from a)", () => {
 describe("texOperand", () => {
   it("wraps negative numbers in parentheses", () => expect(texOperand(-3n)).toBe("(-3)"));
   it("leaves non-negative numbers bare", () => expect(texOperand(5n)).toBe("5"));
+});
+
+describe("clockMarks（钟面刻度）", () => {
+  it("small moduli: every point is drawn", () => {
+    expect(clockMarks(12)).toEqual({ dots: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11], labels: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11] });
+    expect(clockMarks(120).dots).toHaveLength(120);
+    expect(clockMarks(60).labels).toEqual([0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55]);
+  });
+  it("large moduli: a few round-number marks instead of an empty clock", () => {
+    expect(clockMarks(121)).toEqual({ dots: [0, 20, 40, 60, 80, 100], labels: [0, 20, 40, 60, 80, 100] });
+    expect(clockMarks(1000).labels).toEqual([0, 100, 200, 300, 400, 500, 600, 700, 800, 900]);
+    expect(clockMarks(10000).labels).toHaveLength(10);
+  });
+  it("the last mark never sits on top of 0", () => {
+    expect(clockMarks(1010).labels).toEqual([0, 100, 200, 300, 400, 500, 600, 700, 800, 900]);
+    for (let n = 2; n <= 10000; n++) {
+      const { labels } = clockMarks(n);
+      expect(labels[0]).toBe(0);
+      expect(labels.length).toBeGreaterThanOrEqual(2);
+      expect(labels.length).toBeLessThanOrEqual(24);
+      if (n > 24) expect((n - labels.at(-1)!) / n, String(n)).toBeGreaterThan(0.03);
+    }
+  });
 });

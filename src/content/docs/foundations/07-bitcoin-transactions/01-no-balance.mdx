@@ -91,14 +91,14 @@ $$
 交易完成后，那张 250,000 聪的钞票“被花掉了”，从此不再是 UTXO；链上多了两张新钞票：咖啡店的 100,000，和你的 149,718。
 
 <Flow
-  width={600} height={250}
+  width={500} height={250}
   caption="一笔交易：左边一张旧钞票被整张花掉，右边产生两张新钞票。输入 250,000 与输出 249,718 之间的差额 282 聪就是手续费，交易里并不写这个数。"
   nodes={[
-    { id: "in", x: 0, y: 90, w: 170, label: "旧钞票 250,000", sub: "你的锁 → 用签名打开", tone: "muted" },
-    { id: "tx", x: 225, y: 90, w: 130, label: "交易", sub: "消耗 → 产生", tone: "accent" },
-    { id: "pay", x: 420, y: 0, w: 180, label: "新钞票 100,000", sub: "咖啡店的锁", tone: "def" },
-    { id: "chg", x: 420, y: 95, w: 180, label: "新钞票 149,718", sub: "找零：你的新锁", tone: "accent" },
-    { id: "fee", x: 420, y: 190, w: 180, label: "差额 282", sub: "手续费，归矿工", tone: "ghost" },
+    { id: "in", x: 0, y: 90, w: 142, label: "旧钞票 250,000", sub: "你的锁 → 用签名打开", tone: "muted" },
+    { id: "tx", x: 188, y: 90, w: 108, label: "交易", sub: "消耗 → 产生", tone: "accent" },
+    { id: "pay", x: 350, y: 0, w: 150, label: "新钞票 100,000", sub: "咖啡店的锁", tone: "def" },
+    { id: "chg", x: 350, y: 95, w: 150, label: "新钞票 149,718", sub: "找零：你的新锁", tone: "accent" },
+    { id: "fee", x: 350, y: 190, w: 150, label: "差额 282", sub: "手续费，归矿工", tone: "ghost" },
   ]}
   edges={[
     { from: "in", to: "tx" },
@@ -144,15 +144,15 @@ $$
 把很多笔交易连起来，就是一张**交易图**：每笔交易的输入，都指向之前某笔交易的某个输出。
 
 <Flow
-  width={560} height={390}
+  width={500} height={390}
   caption="交易图（金额虚构，单位聪）。实线框是交易，虚线框是此刻还没被花掉的 UTXO。箭头是钱的流向：一笔交易的每个输出，要么还没被花（虚线框），要么被下一笔交易当作输入花掉。最上面的新币来自出块奖励交易（coinbase），它没有输入。"
   nodes={[
-    { id: "cb", x: 200, y: 0, w: 160, label: "出块奖励交易", sub: "凭空产生新币", tone: "accent" },
-    { id: "t1", x: 200, y: 110, w: 160, label: "交易 1", sub: "矿工付给 Alice" },
-    { id: "t2", x: 60, y: 220, w: 160, label: "交易 2", sub: "Alice 付给咖啡店" },
-    { id: "u2", x: 340, y: 220, w: 160, label: "矿工的找零", sub: "未花费", tone: "ghost" },
-    { id: "c", x: 0, y: 330, w: 160, label: "咖啡店的钱", sub: "100,000（未花费）", tone: "ghost" },
-    { id: "a", x: 200, y: 330, w: 160, label: "Alice 的找零", sub: "149,718（未花费）", tone: "ghost" },
+    { id: "cb", x: 179, y: 0, w: 143, label: "出块奖励交易", sub: "凭空产生新币", tone: "accent" },
+    { id: "t1", x: 179, y: 110, w: 143, label: "交易 1", sub: "矿工付给 Alice" },
+    { id: "t2", x: 54, y: 220, w: 143, label: "交易 2", sub: "Alice 付给咖啡店" },
+    { id: "u2", x: 304, y: 220, w: 143, label: "矿工的找零", sub: "未花费", tone: "ghost" },
+    { id: "c", x: 0, y: 330, w: 143, label: "咖啡店的钱", sub: "100,000（未花费）", tone: "ghost" },
+    { id: "a", x: 179, y: 330, w: 143, label: "Alice 的找零", sub: "149,718（未花费）", tone: "ghost" },
   ]}
   edges={[
     { from: "cb", to: "t1" },

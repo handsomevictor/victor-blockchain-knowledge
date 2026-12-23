@@ -29,14 +29,14 @@ $$
 没有“花掉整张钞票”，也没有找零。交易里明明白白写着“从 Alice 到 Bob，0.3 ETH”。
 
 <Flow
-  width={600} height={250}
+  width={500} height={250}
   caption="同样是“付 0.3”。左：UTXO 模型花掉一张 1.0 的钞票，产生 0.3 和找零两张新钞票。右：账户模型直接改两个余额。"
   nodes={[
-    { id: "u", x: 0, y: 0, w: 130, label: "钞票 1.0", sub: "Alice 的锁", tone: "muted" },
-    { id: "u1", x: 160, y: 100, w: 130, label: "钞票 0.3", sub: "Bob 的锁", tone: "def" },
-    { id: "u2", x: 0, y: 190, w: 130, label: "钞票 ≈0.7", sub: "找零：Alice", tone: "accent" },
-    { id: "a", x: 330, y: 0, w: 270, label: "Alice 余额 1.0 → ≈0.7", sub: "交易序号 +1", tone: "def" },
-    { id: "b", x: 330, y: 160, w: 270, label: "Bob 余额 0 → 0.3", tone: "def" },
+    { id: "u", x: 0, y: 0, w: 108, label: "钞票 1.0", sub: "Alice 的锁", tone: "muted" },
+    { id: "u1", x: 133, y: 100, w: 108, label: "钞票 0.3", sub: "Bob 的锁", tone: "def" },
+    { id: "u2", x: 0, y: 190, w: 108, label: "钞票 ≈0.7", sub: "找零：Alice", tone: "accent" },
+    { id: "a", x: 275, y: 0, w: 225, label: "Alice 余额 1.0 → ≈0.7", sub: "交易序号 +1", tone: "def" },
+    { id: "b", x: 275, y: 160, w: 225, label: "Bob 余额 0 → 0.3", tone: "def" },
   ]}
   edges={[
     { from: "u", to: "u1" },
@@ -90,14 +90,14 @@ UTXO 模型天然没有这个问题：那张钞票花掉就没了，原样重放
 **3. 地址复用。** 同一个地址收了很多次钱，这些钱很可能属于同一个人。如果找零也回到付款地址，就直接告诉了全世界“哪个是找零”。
 
 <Flow
-  width={600} height={240}
+  width={500} height={240}
   caption="链上分析的推理（金额虚构）：两个输入被同一笔交易花掉，推断属于同一个人；输出里 100,000 是整数，推断另一个 149,718 是找零，于是找零地址也被归到这个人名下。"
   nodes={[
-    { id: "i1", x: 0, y: 0, w: 170, label: "输入：地址 X", sub: "200,000", tone: "muted" },
-    { id: "i2", x: 0, y: 150, w: 170, label: "输入：地址 Y", sub: "50,000", tone: "muted" },
-    { id: "t", x: 220, y: 75, w: 140, label: "一笔交易", sub: "规则 1：X、Y 同主", tone: "warn" },
-    { id: "o1", x: 420, y: 0, w: 180, label: "100,000", sub: "整数，像付款", tone: "def" },
-    { id: "o2", x: 420, y: 150, w: 180, label: "149,718", sub: "规则 2：像找零 → 同主", tone: "warn" },
+    { id: "i1", x: 0, y: 0, w: 142, label: "输入：地址 X", sub: "200,000", tone: "muted" },
+    { id: "i2", x: 0, y: 150, w: 142, label: "输入：地址 Y", sub: "50,000", tone: "muted" },
+    { id: "t", x: 183, y: 75, w: 117, label: "一笔交易", sub: "规则 1：X、Y 同主", tone: "warn" },
+    { id: "o1", x: 350, y: 0, w: 150, label: "100,000", sub: "整数，像付款", tone: "def" },
+    { id: "o2", x: 350, y: 150, w: 150, label: "149,718", sub: "规则 2：像找零 → 同主", tone: "warn" },
   ]}
   edges={[
     { from: "i1", to: "t" },
