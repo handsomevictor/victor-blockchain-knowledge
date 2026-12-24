@@ -1,25 +1,41 @@
 # 区块链知识库
 
-从密码学与比特币讲到以太坊、Solana、Hyperliquid 与 DeFi 的中文区块链教科书，难点配有运行真实算法的交互图。
+一本可以动手的中文区块链教科书：从密码学和比特币，讲到以太坊、Solana、Hyperliquid 与 DeFi。只需要高中数学。
 
-线上地址：<https://handsomevictor.github.io/victor-blockchain-knowledge/>
+**在线阅读：<https://handsomevictor.github.io/victor-blockchain-knowledge/>**
 
-## 本地开发
+| 部分 | 章节 | 讲什么 |
+|---|---|---|
+| Part I 不变的基础 | 第 1–9 章 | 哈希、椭圆曲线、签名、比特币、共识 |
+| Part II 链的演化 | 第 10–17 章 | 以太坊、PoS、MEV、L2、Solana、Hyperliquid、跨链桥与预言机 |
+| Part III 协议与应用 | 第 18–30 章 | DEX、永续、借贷、稳定币、质押、预测市场、发射台、项目图鉴、安全、前沿 |
+| Part IV 问题驱动 | 8 个问题 | 从一个具体问题出发，把数量级算清楚 |
+
+全书内容截至 2026 年 12 月。价格、排名、协议规则和升级日期会过时，页面上都标了日期。
+
+**声明：** 仅供学习，不构成投资建议。页面里临时生成的密钥只用来演示，不要存入真实资产。
+
+## 文档
+
+| 文件 | 什么时候看 |
+|---|---|
+| [docs/contents.md](docs/contents.md) | 想看全书目录，或查某个交互组件在哪一页 |
+| [docs/maintenance.md](docs/maintenance.md) | 要更新数据、加一页问答、改内容，或发布失败时 |
+| [docs/architecture.md](docs/architecture.md) | 想知道网站怎么搭的、代码放在哪 |
+| [docs/writing-guide.md](docs/writing-guide.md) | 写或改正文之前：语言、排版、全书统一的说法和数字 |
+| [docs/acceptance.md](docs/acceptance.md) | 写完之后逐条检查 |
+| [docs/superpowers/](docs/superpowers/) | 项目开始时的设计与计划，仅作历史记录 |
+
+## 在自己电脑上运行
+
+需要 Node.js 22.18 或更新的版本。
 
 ```bash
 npm install
-npm run dev        # 本地预览，http://localhost:4321/victor-blockchain-knowledge/
-npm test           # 单元测试（组件数学、章节登记表、公式检查）
-npm run build      # 构建到 dist/，并检查链接与公式
-npm run gen-stubs  # 依据 src/data/chapters.ts 补齐缺失的章节占位页
+npm run dev           # 打开 http://localhost:4321/victor-blockchain-knowledge/
+npm test              # 运行全部测试
+npm run build         # 构建到 dist/，并检查死链和公式
+npm run gen-contents  # 重新生成 docs/contents.md
 ```
 
-## 结构
-
-- `src/data/chapters.ts`：全书章节登记表（章节号 = 区块高度），侧栏与区块头由它生成。
-- `src/content/docs/`：正文（MDX），每页一个独立 HTML。
-- `src/components/`：区块头、内容盒子、答案折叠、交互组件外框。
-- `src/widgets/`：交互组件（Svelte），纯逻辑部分有单元测试。
-- `docs/superpowers/`：设计文档与实现计划。
-
-推送到 `main` 后，GitHub Actions 自动测试、构建并发布到 GitHub Pages。
+推送到 `main` 后，GitHub Actions 会自动测试、构建并发布，通常几分钟内生效。

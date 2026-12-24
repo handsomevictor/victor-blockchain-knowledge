@@ -53,7 +53,7 @@ import BlockHeader from "~/components/BlockHeader.astro";
 import { Aside, Steps, Tabs, TabItem, Card, CardGrid } from "@astrojs/starlight/components";
 ```
 
-`<Flow>` 节点 `tone`：`accent`（琥珀，强调）、`def`（蓝）、`warn`（红）、`muted`（灰）、`ghost`（虚线）。节点默认 140×56，坐标单位是 SVG 像素；宽度控制在 760 以内，避免手机上字太小（宽图请拆成两张或改成竖排）。
+`<Flow>` 节点 `tone`：`accent`（琥珀，强调）、`def`（蓝）、`warn`（红）、`muted`（灰）、`ghost`（虚线）。节点默认 140×56，坐标单位是 SVG 像素；宽度不超过 520，否则手机上字太小（宽图请拆成两张、折成两行或改成竖排）。
 
 示范页：`src/content/docs/foundations/02-math-toolbox/01-modular-arithmetic.mdx`（模运算 + 钟表组件）。
 

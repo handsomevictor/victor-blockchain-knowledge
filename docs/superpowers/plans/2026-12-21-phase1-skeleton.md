@@ -1,5 +1,7 @@
 # Phase 1：站点骨架与部署 Implementation Plan
 
+> **历史文件。** 第一阶段的实现计划，已完成。现状见 [architecture.md](../../architecture.md)。
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** 搭好可部署的完整站点骨架——视觉系统、四部分 30 章 + Q&A 的导航与占位页、区块头/内容盒子组件、一页真实示范内容（第 2 章第 1 节：模运算 + 钟表交互），并通过 GitHub Actions 发布到 Pages。
