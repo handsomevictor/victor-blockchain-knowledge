@@ -24,7 +24,8 @@
 | 币价、成交量、市场规模 | 第 18–26 章的“现状”小节 | 半年一次就够 |
 | 被盗大案 | 第 29 章 | 出现新的大案时 |
 | 行业对比、墓地、大事年表 | 第 31、32 章，截至 2026-12-24 | 每半年或每年一次 |
-| 监管 | 23.8、25.8、26.8 节 | 有新裁定或新法规时 |
+| 首页“现在的行业什么样” | `src/content/docs/index.mdx` | 和第 31 章一起改，测试会核对 |
+| 监管 | 23.8、25.8、26.8、31.10、32.3 节 | 有新裁定或新法规时 |
 | 第 1–7 章的原理 | 基本不变 | 不用定期更新 |
 
 带日期的事实都放在写着“截至某月”的盒子里。列出全部：
@@ -67,12 +68,14 @@ node scripts/sector-waves.mjs        # 31.9 节的赛道浪潮图
 npm test
 ```
 
-三个时间点写在脚本里，换年份时一起改。正文里引用快照的数字有测试对照，刷新后会报出要改的句子。脚本用到 DeFiLlama 一个不在官方文档里的免费接口（`simpleChainDataset`），哪天失效了，按脚本开头的说明换别的接口。
+三个时间点写在 `overview-snapshot.mjs` 里，浪潮图的最后一个月写在 `sector-waves.mjs` 的 `LAST` 里，换日期时都要改。正文里引用快照的数字有测试对照，刷新后会报出要改的句子。脚本用到 DeFiLlama 一个不在官方文档里的免费接口（`simpleChainDataset`），哪天失效了，按脚本开头的说明换别的接口。
+
+两份比特币价格没有抓取脚本，要另外更新：`src/data/btc-closes.ts`（年表上方的走势）和 `src/data/btc-cycles.json`（31.5 节的牛熊周期）。来源和取点方法写在文件开头。
 
 ### 第 31 章墓地与第 32 章年表
 
 - 墓地：`src/data/graveyard.ts`。加一条要写死因依据、用户的钱、来源；31.7、31.11 引用的计数会跟着变，测试会提醒。
-- 年表：`src/data/events.ts`。加一条要有日期、类别、重要程度和来源，按日期顺序放好，并同步 `tests/helpers/event-index.ts` 的快照和 32 章概览、32.1 节里的条数。经过写在第 32 章对应的页面里；正文关键句由 `tests/two-years-pages.test.ts` 锁定。
+- 年表：`src/data/events.ts`。加一条要有日期、类别、重要程度和来源，按日期顺序放好，并同步 `tests/helpers/event-index.ts` 的快照和首页、32 章概览、32.1 节里的条数。经过写在第 32 章对应的页面里；正文关键句由 `tests/two-years-pages.test.ts` 锁定。
 
 ### 第 29 章的大案
 
@@ -90,6 +93,7 @@ npm test
 ### 改一章或加一节
 
 - 加一节：在章目录里新建 `09-xxx.mdx` 这样的文件，侧栏自动收录；再改本章 `index.mdx` 的地图和链接。
+- 加一章：在 `src/data/chapters.ts` 登记，再把章号加进首页全景图 `src/components/SiteMap.astro`。
 - 改章名或核心问题：改 `src/data/chapters.ts`。这一章和后面各章区块头里的 hash 会跟着变，是正常现象。
 - 改文件名会改网址，旧链接会失效，尽量不改。
 
@@ -105,6 +109,7 @@ npm test
 | 构建报 `Invalid math` | 公式写错，提示里有文件名 |
 | 构建报 `math in heading` | 标题里不能用公式，改用 2¹²⁸ 这样的字符 |
 | 推送后线上没变化 | 到仓库的 Actions 页看哪一步失败；失败时线上保持旧版本 |
+| 推送被拒，提示 `GH007` | commit 用了私人邮箱。把本项目的 `git config user.email` 设成 GitHub 设置页 Emails 里给的 noreply 地址，再用 `git commit --amend --reset-author` 改最后一条 |
 | 本机测试超时 | 电脑太忙。有几组测试计算量大，上限是 30 秒，单独重跑一次 |
 | “实时刷新”失败 | DeFiLlama 接口不通或改了格式。快照不受影响；格式变了要改 `src/widgets/atlas/extract.ts` |
 

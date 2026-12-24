@@ -35,11 +35,15 @@ flowchart LR
 | `src/data/chapters.ts` | 32 章的登记表。侧栏、章首的“区块头”、翻页按钮都由它生成 |
 | `src/data/atlas*.ts`、`atlas-snapshot.json` | 第 27 章项目图鉴的说明、来源和数字快照 |
 | `src/data/incidents.ts`、`hack-amounts.json` | 第 29 章的大案资料和被盗金额统计 |
-| `src/components/` | 正文里用的积木，见下表 |
+| `src/data/overview-snapshot.json`、`sector-waves.json` | 第 31 章三个时间点的对比数据、赛道浪潮图的月度数据；首页的小表也取自前者 |
+| `src/data/graveyard.ts` | 第 31 章的项目墓地 |
+| `src/data/events.ts` | 第 32 章的大事年表 |
+| `src/data/btc-closes.ts`、`btc-cycles.json` | 比特币价格：年表上方的走势、牛熊周期图 |
+| `src/components/` | 正文里用的积木，见下表。`SiteMap.astro` 是首页的全景图 |
 | `src/widgets/<名字>/` | 交互组件：`.svelte` 是界面，`.ts` 是计算和显示的文字 |
 | `src/styles/` | `theme.css` 管颜色和布局，`content.css` 管正文样式 |
 | `tests/` | 测试。每个组件至少有一个同名测试 |
-| `scripts/` | 构建检查、截图、抓取图鉴数据、生成目录 |
+| `scripts/` | 构建检查、截图、抓取图鉴和第 31 章的数据、生成目录 |
 
 ## 正文里的积木
 
