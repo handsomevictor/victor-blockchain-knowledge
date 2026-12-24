@@ -92,8 +92,8 @@ import Flow from "~/components/diagram/Flow.astro";
 | 指标 | 数值（约） |
 |---|---|
 | 24 小时成交额（本书抽样） | 主市场 45.3 亿 + HIP-3 26.3 亿 = **71.5 亿美元** |
-| 未平仓合约（本书抽样，持仓 × 标记价） | 主市场 59.0 亿 + HIP-3 44.8 亿 = **103.8 亿美元** |
-| 链上衍生品未平仓份额（DeFiLlama） | **57.3%**（把 trade.xyz 也算进来 65.8%） |
+| 未平仓合约（本书抽样，持仓 × 标记价） | 主市场 59.0 亿 + HIP-3 44.8 亿 = **103.8 亿美元**（多空两边相加；只算一边约 52 亿） |
+| 链上衍生品未平仓份额（DeFiLlama） | **57.3%**（单边，已含 HIP-3） |
 | 全球永续成交额份额（The Block） | 约 6%（2026-03，一年前约 3.5%） |
 | 手续费（DeFiLlama） | 最近 30 天约 1.17 亿美元；协议收入过去 12 个月约 7.27 亿美元 |
 | 和币安比（CoinGecko 同一时刻） | 成交额约为币安合约的 15%，未平仓约为 22% |
@@ -117,7 +117,7 @@ import Flow from "~/components/diagram/Flow.astro";
 | dYdX v4 | 自己的 Cosmos 应用链 | 订单簿在验证者内存里，成交上链 | 0.5 亿 |
 | GMX | Arbitrum 等链上的合约 | 无订单簿，按预言机价与池子成交 | 1.2 亿 |
 
-未平仓取 DeFiLlama 同一天的数（币安取 CoinGecko 同日快照）：Hyperliquid 只算主市场（HIP-3 上的 trade.xyz 另有约 23 亿）；Lighter 含它的两个产品（约 3.6 亿 + 1.2 亿）；GMX 含 EVM 链和 Solana 两部分。
+未平仓取 DeFiLlama 同一天的数（币安取 CoinGecko 同日快照）：Hyperliquid 是单边、已含 HIP-3（其中 trade.xyz 约 23 亿），所以约是上面 103.8 亿的一半；Lighter 含它的两个产品（约 3.6 亿 + 1.2 亿）；GMX 含 EVM 链和 Solana 两部分。
 
 </Box>
 

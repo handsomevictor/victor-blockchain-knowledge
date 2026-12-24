@@ -32,7 +32,7 @@ flowchart LR
 | 位置 | 内容 |
 |---|---|
 | `src/content/docs/` | 正文。`foundations`、`chains`、`protocols` 对应前三部分，`qa` 是问答 |
-| `src/data/chapters.ts` | 30 章的登记表。侧栏、章首的“区块头”、翻页按钮都由它生成 |
+| `src/data/chapters.ts` | 32 章的登记表。侧栏、章首的“区块头”、翻页按钮都由它生成 |
 | `src/data/atlas*.ts`、`atlas-snapshot.json` | 第 27 章项目图鉴的说明、来源和数字快照 |
 | `src/data/incidents.ts`、`hack-amounts.json` | 第 29 章的大案资料和被盗金额统计 |
 | `src/components/` | 正文里用的积木，见下表 |

@@ -1,0 +1,495 @@
+{
+ "pages": {
+  "01-now": [
+   "各链 TVL | https://defillama.com/chains",
+   "稳定币 | https://defillama.com/stablecoins",
+   "DEX 成交 | https://defillama.com/dexs",
+   "费用 | https://defillama.com/fees",
+   "指标定义 | https://docs.llama.fi/analysts/data-definitions",
+   "CoinMarketCap 存档（2024-12-23） | https://web.archive.org/web/20241223221511/https://coinmarketcap.com/",
+   "CoinCodex（2025-12-24） | https://coincodex.com/article/79064/daily-market-update-for-december-24-2025",
+   "CoinGecko | https://www.coingecko.com/",
+   "Crypto.com | https://crypto.com/en-es/research/2026-review-2027-ahead",
+   "Blockstories | https://www.blockstories.io/b/blockstories-wrapped-2026",
+   "Theta Capital | https://insights.thetacapital.com/newsletter/2026-in-review",
+   "Cointelegraph | https://cointelegraph.com/magazine/hodlers-digest-2026-ai-apocalypse-bitcoin-cycle-vindicated-trump-trumps-everything",
+   "Onramp | https://onrampbitcoin.substack.com/p/the-repricing-2026-review-and-2027",
+   "The Block 数据周刊 | https://www.theblock.co/newsletters/data-and-insights/2026-12-23-data-insights-predicting-2026-bitcoins-attention-vacuum-456563",
+   "Santiment | https://app.santiment.net/insights/read/santiment-2026-year-end-report-11437"
+  ],
+  "02-price-vs-quantity": [
+   "协议列表与各协议页的代币明细 | https://defillama.com/",
+   "指标定义 | https://docs.llama.fi/analysts/data-definitions",
+   "Bitcoin.com News，2026-11-19，提议停止比特币质押 | https://news.bitcoin.com/defi/babylon-weighs-end-bitcoin-staking-what-happens-2-6b-btc/",
+   "PrimeXBT，2026-12，Kraken 退出与存款流出 | https://primexbt.com/news/babylons-bitcoin-staking-deposits-fall-more-than-92-as-kraken-exits/",
+   "贝内特分解的定义与性质（学术论文，英文） | https://repub.eur.nl/pub/125629/BalkZofio20-EJOR_Symmetric_Decompostions_of_Cost_Variation.pdf"
+  ],
+  "03-rankings": [
+   "协议 TVL 榜 | https://defillama.com/",
+   "链榜 | https://defillama.com/chains",
+   "费用榜 | https://defillama.com/fees",
+   "DEX 成交榜 | https://defillama.com/dexs",
+   "2024-12-30 的 DEX 成交报道 | https://cointelegraph.com/news/dex-all-time-high-monthly-volume-462-billion",
+   "Polymarket 开始收交易费（2026-01-06） | https://www.theblock.co/post/384461/polymarket-adds-taker-fees-to-15-minute-crypto-markets-to-fund-liquidity-rebates",
+   "Lifinity 投票关停 | https://solanafloor.com/news/lifinity-distribute-43m-token-holders-solana-original-prop-amm-winds-down",
+   "Blast 宣布关停（2026-10-02） | https://www.theblock.co/news/business/2026-10-02-blast-ethereum-layer-2-shutting-down-417583"
+  ],
+  "04-survival": [
+   "协议列表 | https://defillama.com/",
+   "《They're going out of business》（2026-08-18） | https://newsletter.defillama.com/p/they-re-going-out-of-business",
+   "有多少代币已经停止交易（2026-04 更新） | https://www.coingecko.com/research/publications/how-many-cryptocurrencies-failed",
+   "Kaplan–Meier estimator | https://en.wikipedia.org/wiki/Kaplan%E2%80%93Meier_estimator"
+  ],
+  "05-cycles": [
+   "bitstamp.net/api | https://www.bitstamp.net/api/",
+   "github.com/coinmetrics/data | https://github.com/coinmetrics/data"
+  ],
+  "06-etf-treasuries": [
+   "sec.gov | https://www.sec.gov/newsroom/speeches-statements/gensler-statement-spot-bitcoin-011023",
+   "2024 年底 | https://www.theblock.co/post/332788",
+   "2026-12-12 | https://theblock.co/news/markets/2026-12-12-bitcoin-etfs-snap-six-week-outflow-streak-with-571-million-weekly-inflow-despite-friday-losses-455042",
+   "Odaily，2025-12-24 | https://www.odaily.news/en/newsflash/462030",
+   "KuCoin 快讯，2026-12-18 | https://www.kucoin.com/news/flash/bitcoin-spot-etfs-see-902m-net-outflow-in-week-blackrock-s-ibit-leads",
+   "2026 年各类加密基金的流量（2026-12-17） | https://cointelegraph.com/news/crypto-etfs-recovery-uncertain-2027",
+   "持仓公告（2026-12-21） | https://theblock.co/news/markets/2026-12-21-strategy-buys-1500-bitcoin-855000-btc-strive-bitmine-456324",
+   "溢价消失（2026-06-26） | https://www.theblock.co/news/markets/2026-06-26-strategy-loses-bitcoin-premium-enterprise-mnav-dips-below-1-406438",
+   "可能卖出约 15% | https://theblock.co/news/markets/2026-12-04-metaplanet-to-sell-15-of-bitcoin-450130",
+   "Strategy 卖出 3,588 枚比特币（2026-07-06） | https://bitcoinmagazine.com/news/strategy-mstr-sells-3588-bitcoin",
+   "mNAV 0.92 的出处（2026-12-12） | https://www.kucoin.com/blog/bitcoin-treasury-companies-strategy-below-nav-2026",
+   "20 家里只有 4 家高于 1（2026-09-24） | https://cointelegraph.com/news/crypto-treasury-firms-below-nav-sequans-bitcoin-exit",
+   "12 家公司卖光比特币（2026-10-28） | https://fool.com/investing/2026/10/28/12-companies-that-launched-bitcoin-treasuries-in-2"
+  ],
+  "07-graveyard": [
+   "osc.ca | https://osc.ca/quadrigacxreport/index.html",
+   "FTX 创始人上诉被驳回（2026-06-12） | https://www.aljazeera.com/economy/2026/6/12/sam-bankman-fried-loses-appeal-to-overturn-fraud-convictions-and-prison",
+   "他向最高法院申请复审（2026-09） | https://decrypt.co/377931/sam-bankman-fried-asks-supreme-court-to-overturn-ftx-fraud-conviction",
+   "Terra 创始人被判 15 年（2025-12-11） | https://www.nbcnews.com/world/asia/crypto-founder-kwon-sentenced-15-years-prison-40-billion-collapse-rcna248790",
+   "Balancer 提议清盘 | https://cointelegraph.com/news/balancer-eyes-wind-down-after-restructuring-fails-revive-revenue",
+   "Velocity（原 Drift）关停 | https://www.bankless.com/read/news/velocity-winds-down-solana-perps-exchange-once-known-as-drift",
+   "ethbeat.org/scaling/archived | https://ethbeat.org/scaling/archived"
+  ],
+  "08-survivors-newcomers": [
+   "Binance 宣布恢复完成，部分网络的 USDC 仍暂停 | https://blockonomi.com/binance-ends-four-week-withdrawal-freeze-as-north-korea-hack-probe-continues/",
+   "Binance 分批恢复提币（2026-11） | https://cointelegraph.com/news/binance-completes-withdrawal-recovery-four-weeks-after-63b-hack",
+   "Bybit 被盗后的恢复（CoinGecko 数据） | https://cointelegraph.com/news/bybit-slow-steady-comeback-after-2025-hack-coingecko",
+   "Bitfinex 2016 年案的后续 | https://cointelegraph.com/news/bitfinex-2016-bitcoin-hack-restitution-us-government",
+   "Aave 的坏账方案（2026-12-18） | https://cointelegraph.com/news/aave-weighs-treasury-contribution-clear-kelp-exploit-debt",
+   "Euler 第二版上线 | https://www.theblock.co/post/314655",
+   "Curve 创始人的抵押贷款被清算 | https://www.theblock.co/post/299864/curve-founder-loan-positions-liquidation-risk",
+   "JELLY 事件 | https://www.theblock.co/news/defi/2025-03-26-hyperliquid-delists-jellyjelly-memecoin-amid-whale-manipulation-fiasco-348314",
+   "THORChain 的 2 亿美元欠款 | https://www.theblock.co/amp/post/338442/thorchain-plans-to-tackle-200-million-debt-crisis-by-issuing-tcy-equity-tokens",
+   "Roman Storm 重审改期 | https://theblock.co/news/regulation/2026-08-26-tornado-cash-roman-storm-retrial-april-2027-412761",
+   "Solana 怎样走出 FTX 的阴影（2023-11） | https://fortune.com/crypto/2023/11/07/solana-up-300-percent-sam-bankman-fried-beyond-ftx-overhang",
+   "Polymarket 重返美国（2025-12） | https://fortune.com/2025/12/04/polymarket-announces-return-to-the-u-s/",
+   "THORChain 停机五周后恢复 | https://www.kucoin.com/news/flash/thorchain-resumes-trading-after-5-week-pause-following-10-7m-exploit",
+   "在 Monad 部署的提案（含激励） | https://governance.aave.com/t/arfc-deploy-aave-protocol-v3-7-on-monad/24943",
+   "各链 TVL | https://defillama.com/chains",
+   "费用 | https://defillama.com/fees"
+  ],
+  "09-hype-sectors": [
+   "DeFiLlama 手续费 | https://defillama.com/fees",
+   "DEX 成交 | https://defillama.com/dexs",
+   "稳定币 | https://defillama.com/stablecoins",
+   "Blur 关闭网站（含 CryptoSlam 数据） | https://cointelegraph.com/news/blur-is-shutting-down-its-website-so-why-are-nft-collectors-cheering",
+   "2026-04 的成交与刷量 | https://www.coindesk.com/markets/2026/04/27/pudgy-penguins-bayc-rally-masks-a-shrinking-nft-market-as-volumes-and-users-fall",
+   "2025 年回顾 | https://www.theblock.co/news/web3/2025-12-25-2026-nfts-gaming-outlook-382794",
+   "OpenSea 推迟发币 | https://theblock.co/news/ecosystems/2026-03-16-opensea-delays-sea-token-launch-offers-no-new-date-393824",
+   "Caladan 报告 | https://www.coindesk.com/markets/2026/04/23/more-than-90-of-web3-games-failed-after-usd15-billion-boom-as-gamers-never-showed-up-caladan",
+   "2026 年停运名单与融资 | https://crypto.news/web3-gaming-2026-shutdowns-funding-fun-first-reset/",
+   "Ronin 改成以太坊 L2 | https://crypto.news/ronin-l2-hard-fork-completes-as-gaming-chain-returns/",
+   "DappRadar 关停 | https://cointelegraph.com/news/dappradar-shut-down-financial-unsustainability",
+   "friend.tech 放弃控制权 | https://www.theblock.co/news/ecosystems/2024-09-08-friend-tech-team-renounces-control-of-smart-contracts-following-stagnant-growth-315172",
+   "Farcaster 退款 | https://www.theblock.co/news/ecosystems/2026-01-23-farcaster-repays-venture-backers-386816",
+   "Base App 换人 | https://www.theblock.co/news/ecosystems/2026-07-15-coinbases-jesse-pollak-hands-base-app-leadership-cobie-social-bets-fell-short-408504",
+   "2025-01 的 AI 代理币 | https://www.theblock.co/post/334213/ai-agent-tokens-reel-from-a-steep-market-correction",
+   "AI 代理币复盘 | https://reports.tiger-research.com/p/ai-agent-market-2025-eng",
+   "DePIN 收入与币价 | https://cointelegraph.com/news/depin-revenues-grow-despite-token-losses",
+   "比特币 DeFi 缩水 | https://coinedition.com/bitcoin-defi-tvl-falls-7-39b-as-four-networks-lose-10000-btc/",
+   "Zcash 与门罗币 | https://247wallst.com/investing/cryptocurrency/2026/09/24/zcash-crossed-1600-but-fell-6-in-a-day-can-monero-hold-steady/",
+   "RWA.xyz | https://app.rwa.xyz/",
+   "代币化股票 | https://theblock.co/news/defi/2026-08-17-tokenized-equities-triple-market-share-ondo-binance-xstocks-dominate-411996"
+  ],
+  "10-exchanges-funding-rules": [
+   "2026-11 | https://www.coindesk.com/research/exchange-review-2026-november",
+   "2026-10 | https://coindesk.com/research/exchange-review-october-2026",
+   "2025-12 | https://www.coindesk.com/research/exchange-review-december-2025",
+   "2024-12 的成交 | https://crypto.news/crypto-spot-trading-surpasses-may-2021-peak-fueling-11-3t-activity-ccdata/",
+   "Kaiko 数据（CryptoPotato） | https://cryptopotato.com/binances-spot-market-share-drops-to-42-after-6-3b-hack-as-okx-gains/",
+   "CryptoQuant | https://cryptoquant.com/insights/quicktake/6afcd2ca1dd13d48fe9743dc-Binance-Still-Holds-Two-Thirds-of-the-Market-After-One-of-Cryptos-Largest-Hacks",
+   "SAFU 减半 | https://cointelegraph.com/news/binance-safu-btc-balance-halves-recovery-unclear",
+   "SAFU 换成 USDC | https://crypto.news/binance-safu-500-million-usdc-7500-btc/",
+   "CoinGlass | https://www.coinglass.com/learn/facts-after-the-hack-20261118-67c938477a90935f-en",
+   "AscendEX | https://www.theblock.co/news/business/2026-07-09-ascendex-shuts-down-407654",
+   "BitMEX | https://www.theblock.co/news/business/2026-07-23-bitmex-to-shut-down-permanently-409495",
+   "CoinEx | https://www.theblock.co/news/business/2026-09-15-coinex-shut-down-414788",
+   "买的是牌照 | https://financefeeds.com/crypto-exchange-consolidation-license-deals/",
+   "Naver 与 Upbit 母公司 | https://www.koreatimes.co.kr/business/companies/20261110/antitrust-review-of-navers-dunamu-takeover-to-conclude-by-year-end",
+   "2025 年四季度 | https://www.galaxy.com/insights/research/crypto-blockchain-venture-capital-q4-2025",
+   "2024 年四季度 | https://www.galaxy.com/insights/research/crypto-blockchain-venture-capital-q4-2024",
+   "2022 年 | https://galaxy.com/insights/research/2022-crypto-vc-comes-down-to-earth",
+   "2026 年三季度 | https://hedgeco.net/news/10/2026/crypto-venture-investment-fell-20-to-4-5-billion-in-the-third-quarter-and-only-three-new-funds-closed-galaxy-said.html",
+   "Electric Capital 开发者报告 | https://www.developerreport.com/developer-report",
+   "代码提交减少 | https://www.digitaltoday.co.kr/en/view/38796/crypto-developer-exodus-accelerates-github-code-commits-fall-75-percent",
+   "裁员统计 | https://www.gncrypto.news/news/crypto-layoffs-hit-record-2026-adoption-grows/",
+   "CLARITY 投票 | https://www.americanbanker.com/news/crypto-market-structure-bill-fails-in-senate-vote-49-50",
+   "49 比 50，未到所需的 60 票 | https://www.orrick.com/en/Insights/2026/10/The-CLARITY-Act-Stalls-in-the-Senate-Whats-Next-for-Digital-Asset-Regulation",
+   "CFTC 征求意见 | https://www.mayerbrown.com/en/insights/publications/2026/11/cftc-previews-a-federal-framework-for-some-retail-crypto-asset-transactions",
+   "ESMA 登记册（CSV） | https://www.esma.europa.eu/sites/default/files/2024-12/CASPS.csv",
+   "MiCA 过渡期结束 | https://www.theblock.co/news/regulation/2026-07-01-europes-mica-crypto-regime-is-fully-in-force-heres-who-wins-and-loses-406766",
+   "过渡期结束 | https://www.amf-france.org/en/news-publications/news-releases/crypto-assets-end-pacte-law-and-european-mica-regulation-transitional-period-establishes-new-role",
+   "除名名单（网页存档） | https://web.archive.org/web/20261223054447id_/https://www.amf-france.org/sites/institutionnel/files/pdf/61000/en/List_of_DASPs_delisted.pdf",
+   "2027 年预算（法语） | https://cryptoactu.com/budget-2027-cryptos-echappent-taxes/",
+   "最终规则 | https://www.fca.org.uk/news/press-releases/fca-sets-landmark-crypto-rules-cement-uks-place-global-hub",
+   "香港草案 | https://crypto.news/hong-kong-crypto-licensing-bill-legco/",
+   "2025-06 说明 | https://www.mas.gov.sg/news/media-releases/2025/mas-clarifies-regulatory-regime-for-digital-token-service-providers",
+   "韩国草案 | https://www.digitaltoday.co.kr/en/view/130162/exchange-major-shareholder-stake-capped-at-20-percent-won-stablecoin-bank-led",
+   "韩国推迟征税 | https://cointelegraph.com/news/south-korean-parliament-passes-bill-delaying-crypto-tax-until-2029",
+   "日本修法 | https://www.theblock.co/news/regulation/2026-07-15-japan-passes-key-bill-408361",
+   "阿联酋 | https://www.clydeco.com/en/insights/2026/05/uae-virtual-assets-update-q2-2026",
+   "Binance 授权 | https://www.adgm.com/media/announcements/binance-becomes-first-crypto-exchange-to-secure-a-global-license-under-adgm-framework-setting-a-new-standard-in-digital-asset-regulation",
+   "中国八部门通知 | https://www.nortonrosefulbright.com/en/insights/publications/2026/04/china-rolls-out-updated-crypto-framework-establishing-the-legal-regime-for-rwa-tokenization"
+  ],
+  "11-lessons": [
+   "CoinGecko | https://www.coingecko.com/",
+   "DeFiLlama 链榜 | https://defillama.com/chains",
+   "稳定币页 | https://defillama.com/stablecoins",
+   "DEX 页 | https://defillama.com/dexs",
+   "费用页 | https://defillama.com/fees",
+   "ETHBEAT | https://ethbeat.org/",
+   "被盗数据库 | https://defillama.com/hacks",
+   "链榜 | https://defillama.com/chains",
+   "稳定币 | https://defillama.com/stablecoins",
+   "DEX | https://defillama.com/dexs",
+   "费用 | https://defillama.com/fees",
+   "被盗事件 | https://defillama.com/hacks",
+   "CoinGecko | https://www.coingecko.com/",
+   "Blast 宣布关停（2026-10-02） | https://www.theblock.co/news/business/2026-10-02-blast-ethereum-layer-2-shutting-down-417583",
+   "《They're going out of business》（2026-08-18） | https://newsletter.defillama.com/p/they-re-going-out-of-business"
+  ]
+ },
+ "graves": {
+  "mtgox": [
+   "Cointelegraph | https://cointelegraph.com/news/mt-gox-creditor-repayment-deadline-extended-2027",
+   "InfoWorld | https://www.infoworld.com/article/2196405/mt-gox-finds-116-million-worth-of-bitcoins.html"
+  ],
+  "eos": [
+   "The Block | https://www.theblock.co/amp/post/346940/eos-rebrands-to-vaulta-amid-pivot-to-web3-banking-plans-to-launch-new-token",
+   "DeFiLlama | https://defillama.com/chain/EOS"
+  ],
+  "bitconnect": [
+   "Cointelegraph | https://cointelegraph.com/news/800-victims-of-massive-bitconnect-fraud-to-receive-17m-restitution",
+   "Wikipedia | https://en.wikipedia.org/wiki/Bitconnect"
+  ],
+  "quadriga": [
+   "安大略证券委员会 | https://osc.ca/quadrigacxreport/index.html"
+  ],
+  "sushi": [
+   "The Defiant | https://thedefiant.io/sushiswap-s-jared-grey-steps-down-as-head-chef",
+   "DeFiLlama | https://defillama.com/protocol/sushi",
+   "The Block | https://www.theblock.co/news/defi/2021-12-08-sushiswaps-cto-resigns-amid-infighting-126879",
+   "AMBCrypto | https://ambcrypto.com/sushiswap-ceo-steps-down-as-synthesis-invests-3-3m-in-struggling-dex/"
+  ],
+  "iron": [
+   "DeFiLlama | https://defillama.com/protocol/iron-finance",
+   "CoinDesk | https://www.coindesk.com/markets/2021/06/17/in-token-crash-postmortem-iron-finance-says-it-suffered-cryptos-first-large-scale-bank-run"
+  ],
+  "beanstalk": [
+   "DeFiLlama | https://defillama.com/protocol/beanstalk",
+   "CertiK | https://www.certik.com/blog/6HaLMGIL5sI2fpfEZc0nzS-revisiting-beanstalk-farms-exploit",
+   "Cointelegraph | https://cointelegraph.com/news/once-hacked-for-77m-beanstalk-s-algo-stablecoin-protocol-relaunches"
+  ],
+  "axie": [
+   "The Block | https://www.theblock.co/post/400732",
+   "DeFiLlama | https://defillama.com/chain/Ronin"
+  ],
+  "opensea": [
+   "Cointelegraph | https://cointelegraph.com/news/opensea-postpones-sea-token-launch",
+   "Decrypt | https://decrypt.co/204371/opensea-slashes-nft-marketplace-staff-50-layoffs"
+  ],
+  "decentraland": [
+   "Cointelegraph | https://cointelegraph.com/news/the-sandbox-restructuring-ai-layoffs-cofounders-role-shift",
+   "Cointelegraph | https://cointelegraph.com/news/dappradar-explains-why-it-counted-less-than-40-active-users-on-decentraland"
+  ],
+  "stepn": [
+   "动区 | https://www.blocktempo.com/?p=518587",
+   "Cointelegraph | https://cointelegraph.com/news/stepn-to-block-mainland-china-users-to-comply-with-regulatory-policies"
+  ],
+  "looksrare": [
+   "DeFiLlama | https://defillama.com/protocol/looksrare",
+   "The Block | https://www.theblock.co/amp/post/129677/nft-marketplace-looksrare-goes-live-with-vampire-attack-on-opensea"
+  ],
+  "3ac": [
+   "The Block | https://www.theblock.co/amp/post/268781/3ac-liquidators-estimate-46-per-cent-recovery-rate-for-creditors-teneo-report",
+   "DL News | https://www.dlnews.com/articles/people-culture/3ac-co-founder-su-zhu-jailed-four-months-singapore/",
+   "CNBC | https://www.cnbc.com/2022/07/11/how-the-fall-of-three-arrows-or-3ac-dragged-down-crypto-investors.html"
+  ],
+  "celsius": [
+   "The Block | https://www.theblock.co/post/328645/celsius-to-distribute-127-million-to-creditors-in-second-bankruptcy-payout",
+   "ForkLog | https://forklog.com/en/celsius-founder-sentenced-to-12-years-in-prison/",
+   "法院文件（第四次分配） | https://cases.stretto.com/public/x191/11749/PLEADINGS/1174901222680000000088.pdf",
+   "crypto.news | https://crypto.news/celsius-220m-distribution-third-payout-round-2025/",
+   "Yahoo Finance | https://uk.finance.yahoo.com/news/users-owed-4-billion-bust-092835346.html"
+  ],
+  "voyager": [
+   "美国联邦贸易委员会 | https://www.ftc.gov/news-events/news/press-releases/2023/10/ftc-reaches-settlement-crypto-company-voyager-digital-charges-former-executive-falsely-claiming",
+   "法院文件（第二次分配） | https://f16c0eccd54007287fb794f9a3d05f2a.cdn.bubble.io/f1722363927705x400986477594810430/1776.pdf",
+   "美国联邦贸易委员会（前 CEO） | https://www.ftc.gov/news-events/news/press-releases/2025/06/former-ceo-voyager-digital-agrees-ban-28-million-payment-resolve-ftc-charges",
+   "Finance Magnates | https://www.financemagnates.com/forex/regulation/former-voyager-ceo-pays-750000-in-fraud-settlement-after-17b-platform-collapse/",
+   "管理人第十次状态报告（2026-02） | https://f16c0eccd54007287fb794f9a3d05f2a.cdn.bubble.io/d370/f1772223331971x274037155816343040/VOYG%20-%20DI%201848%20Plan%20Administrator%27s%20Tenth%20Status%20Report.pdf"
+  ],
+  "blockfi": [
+   "BlockFi 管理人公告 | https://prnewswire.com/news-releases/blockfi-plan-administrator-announces-claims-sale-and-full-customer-recovery-302203082.html",
+   "美国证券交易委员会 | https://www.sec.gov/newsroom/press-releases/2022-26"
+  ],
+  "ftx": [
+   "The Block | https://www.theblock.co/post/408803/ftx-to-distribute-roughly-900-million-to-creditors-in-fifth-wave-of-payouts",
+   "CNBC | https://www.cnbc.com/2022/01/31/crypto-exchange-ftx-valued-at-32-billion-amid-bitcoin-price-plunge.html",
+   "半岛电视台 | https://www.aljazeera.com/economy/2026/6/12/sam-bankman-fried-loses-appeal-to-overturn-fraud-convictions-and-prison",
+   "Decrypt（申请复审） | https://decrypt.co/377931/sam-bankman-fried-asks-supreme-court-to-overturn-ftx-fraud-conviction"
+  ],
+  "fantom": [
+   "The Block | https://www.theblock.co/news/ecosystems/2026-06-20-andre-cronje-two-others-resign-from-sonic-labs-board-as-s-token-trades-97-below-its-peak-405450",
+   "DeFiLlama | https://defillama.com/chain/Fantom",
+   "DeFiLlama | https://defillama.com/chain/Sonic",
+   "Cointelegraph | https://cointelegraph.com/news/defi-godfather-cronje-quits-as-tvl-and-tokens-tank-for-related-projects"
+  ],
+  "diem": [
+   "The Block | https://www.theblock.co/post/132532/diem-association-confirms-sale-of-crypto-payment-network-to-silvergate",
+   "Fortune | https://fortune.com/2019/10/14/uber-spotify-partners-facebook-libra-association"
+  ],
+  "terra": [
+   "DeFiLlama | https://defillama.com/chain/Terra",
+   "DeFiLlama | https://defillama.com/protocol/anchor",
+   "NBC News | https://www.nbcnews.com/world/asia/crypto-founder-kwon-sentenced-15-years-prison-40-billion-collapse-rcna248790"
+  ],
+  "wonderland": [
+   "The Block | https://www.theblock.co/post/132340/wonderland-votes-out-quadrigacx-co-founder-sifu-and-is-considering-shutting-down",
+   "The Block | https://www.theblock.co/news/defi/2022-07-01-wonderland-passes-vote-to-invest-25-million-in-sifu-vision-155433"
+  ],
+  "neutrino": [
+   "DeFiLlama | https://defillama.com/protocol/neutrino",
+   "CoinDesk | https://www.coindesk.com/markets/2022/04/04/waves-usdn-stablecoin-loses-peg-drops-15-amid-manipulation-scare/",
+   "Cointelegraph | https://cointelegraph.com/news/waves-community-back-defi-revival-plan-for-vires-finance"
+  ],
+  "bittrex": [
+   "The Block | https://www.theblock.co/post/263875/bittrex-global-to-wind-down-operations-urges-customers-to-withdraw-funds",
+   "The Block（和解） | https://www.theblock.co/post/244309/bittrex-settles-with-the-sec-for-24-million"
+  ],
+  "multichain": [
+   "The Block | https://www.theblock.co/post/239589/multichain-ceases-operations-as-ceos-sister-is-detained-in-china-while-holding-220-million-of-funds",
+   "Chainalysis（流出金额） | https://www.chainalysis.com/blog/multichain-exploit-july-2023/",
+   "DeFiLlama | https://defillama.com/protocol/multichain",
+   "The Block | https://www.theblock.co/post/354439/sonic-labs-secures-court-order-to-liquidate-multichain-foundation-to-recoup-losses-from-210-million-exploit"
+  ],
+  "busd": [
+   "纽约州金融服务部 | https://www.dfs.ny.gov/consumers/alerts/Paxos_and_Binance",
+   "The Block | https://www.theblock.co/post/259380/busd-down-fdusd-binance"
+  ],
+  "friendtech": [
+   "DL News | https://www.dlnews.com/articles/defi/friend-tech-shuts-down-after-revenue-and-users-plummet/",
+   "DeFiLlama | https://defillama.com/protocol/friend.tech"
+  ],
+  "dmm": [
+   "The Block | https://www.theblock.co/news/business/2024-12-01-japanese-exchange-dmm-bitcoin-to-shut-down-transfer-assets-to-sbi-group-unit-after-300-million-hack-328890"
+  ],
+  "mode": [
+   "DeFiLlama | https://defillama.com/chain/Mode",
+   "DL News | https://www.dlnews.com/articles/defi/why-mode-network-tvl-dropped-99-percent-from-582m-in-a-year",
+   "ETHBEAT | https://ethbeat.org/scaling/projects/mode"
+  ],
+  "zklend": [
+   "ForkLog | https://forklog.com/en/zklend-protocol-shuts-down-following-cyberattack/",
+   "DeFiLlama | https://defillama.com/protocol/zklend"
+  ],
+  "bunni": [
+   "The Block | https://www.theblock.co/post/375813/bunni-dex-shuts-down",
+   "DeFiLlama | https://defillama.com/protocol/bunni-v2"
+  ],
+  "mango": [
+   "The Block | https://www.theblock.co/post/334172/mango-markets-to-wind-down-in-wake-of-sec-settlement-dao-battle",
+   "DeFiLlama | https://defillama.com/protocol/mango-markets"
+  ],
+  "perp": [
+   "DeFiLlama | https://defillama.com/protocol/perpetual-protocol"
+  ],
+  "x2y2": [
+   "The Block | https://www.theblock.co/post/348866/nft-marketplace-x2y2-shut-down-crypto-ai-pivot"
+  ],
+  "kinto": [
+   "The Block | https://www.theblock.co/amp/post/369731/ethereum-layer-2-kinto-shuts-down-in-wake-of-1-6-million-july-exploit",
+   "DeFiLlama | https://defillama.com/protocol/kinto"
+  ],
+  "berachain": [
+   "FinanceFeeds | https://financefeeds.com/berachain-liquidity-crisis-deepens-as-total-value-locked-slides-below-two-hundred-million/",
+   "DeFiLlama | https://defillama.com/chain/Berachain",
+   "KuCoin 快讯 | https://www.kucoin.com/news/flash/berachain-struggles-with-token-crash-layoffs-and-developer-exodus"
+  ],
+  "letsbonk": [
+   "The Block | https://www.theblock.co/post/367266/solana-memecoin-launchpad-war-flips-again-as-pump-takes-top-spot-amid-letsbonk-collapse",
+   "DeFiLlama | https://defillama.com/protocol/bonk.fun-launchpad"
+  ],
+  "karak": [
+   "RootData | https://www.rootdata.com/projects/detail/OpenGDP?k=MTA1MDM%3D",
+   "DeFiLlama | https://defillama.com/protocol/karak"
+  ],
+  "stream": [
+   "Bankless | https://www.bankless.com/read/news/bankrupt-crypto-yield-fund-stream-finance-commences-liquidation-process",
+   "Phemex | https://phemex.com/news/article/stream-finance-seeks-creditor-claims-after-93m-loss-91192",
+   "The Defiant | https://thedefiant.io/news/defi/stream-finance-files-lawsuit-against-0xlaw-mcmeans",
+   "DeFiLlama | https://defillama.com/protocol/stream-finance"
+  ],
+  "elixir": [
+   "The Block | https://www.theblock.co/post/377961/elixir-sunsets-deusd-synthetic-stablecoin-following-stream-finance-unwinding-aims-for-full-redemptions",
+   "DeFiLlama | https://defillama.com/protocol/elixir"
+  ],
+  "loopring": [
+   "The Block | https://theblock.co/news/defi/2026-06-29-loopring-sunsets-dex-406492",
+   "KuCoin 快讯 | https://www.kucoin.com/news/flash/loopring-dex-announces-permanent-closure-and-full-asset-refunds",
+   "Cryptonomist | https://en.cryptonomist.ch/2026/11/11/loopring-project-shutdown/",
+   "DeFiLlama | https://defillama.com/protocol/loopring",
+   "Decrypt | https://decrypt.co/85199/loopring-price-gamestop-ethereum-nft"
+  ],
+  "balancer": [
+   "ForkLog | https://forklog.com/en/news/bal-holders-approve-balancer-shutdown",
+   "Cointelegraph | https://cointelegraph.com/news/balancer-eyes-wind-down-after-restructuring-fails-revive-revenue",
+   "DeFiLlama | https://defillama.com/protocol/balancer"
+  ],
+  "drift": [
+   "Bankless | https://www.bankless.com/read/news/velocity-winds-down-solana-perps-exchange-once-known-as-drift",
+   "The Block | https://www.theblock.co/news/ecosystems/2026-10-02-drift-opens-exploit-recovery-claims-initial-payouts-just-over-1-user-losses-417581",
+   "DeFiLlama | https://defillama.com/protocol/drift-trade"
+  ],
+  "radiant": [
+   "The Block | https://www.theblock.co/news/defi/2026-06-01-unable-to-recover-from-roughly-50-million-hack-radiant-capital-is-winding-down-403254",
+   "DeFiLlama | https://defillama.com/protocol/radiant"
+  ],
+  "step": [
+   "The Block | https://www.theblock.co/news/ecosystems/2026-02-24-step-finance-shuts-down-390964",
+   "The Record | https://therecord.media/step-finance-cryptocurrency-theft-shutdown"
+  ],
+  "goldfinch": [
+   "The Block | https://theblock.co/post/405825/goldfinch-set-shutter-prime-community-vote-backs-wind-down-proposal",
+   "DeFiLlama | https://defillama.com/protocol/goldfinch",
+   "The Defiant | https://thedefiant.io/news/defi/goldfinch-finance-winds-down-depositors-report-50m-defaults",
+   "RWA.xyz | https://app.rwa.xyz/blog/case-study-goldfinch-distressed-debt"
+  ],
+  "zerolend": [
+   "The Block | https://www.theblock.co/news/ecosystems/2026-02-17-zerolend-to-shut-down-390119",
+   "DeFiLlama | https://defillama.com/protocol/zerolend"
+  ],
+  "notional": [
+   "cryptonews.net | https://cryptonews.net/news/defi/33932813/",
+   "ForkLog（旧合约被盗） | https://forklog.com/en/hacker-steals-1-7-million-from-notional-finance-contract/",
+   "DeFiLlama | https://defillama.com/protocol/notional"
+  ],
+  "odos": [
+   "Cointelegraph | https://cointelegraph.com/news/odos-protocol-shut-down-4-years",
+   "DeFiLlama | https://defillama.com/protocol/odos"
+  ],
+  "blur": [
+   "The Block | https://www.theblock.co/post/418363/blur-nft-marketplace-shutting-down-frontend-blend",
+   "DeFiLlama | https://defillama.com/protocol/blur-bids"
+  ],
+  "nifty": [
+   "Gemini | https://gemini.com/blog/announcing-nifty-gateways-closure",
+   "Cointelegraph | https://cointelegraph.com/news/nifty-gateway-shutdown-nft-marketplace-closure-2026"
+  ],
+  "foundation": [
+   "Cointelegraph | https://cointelegraph.com/news/foundation-nft-marketplace-shutdown-failed-sale"
+  ],
+  "magiceden": [
+   "Cointelegraph | https://cointelegraph.com/news/magic-eden-winds-down-evm-bitcoin-nft-markets-to-focus-on-gambling",
+   "Decrypt | https://decrypt.co/359422/magic-eden-pulls-plug-bitcoin-ethereum-doubles-down-solana",
+   "NFT News Today | https://nftnewstoday.com/2026/03/02/magic-eden-pivots-sunsetting-bitcoin-and-evm-support-to-focus-on-solana-and-igaming/",
+   "CoinGecko（币价） | https://www.coingecko.com/en/coins/magic-eden"
+  ],
+  "bitmex": [
+   "The Block | https://www.theblock.co/news/business/2026-07-23-bitmex-to-shut-down-permanently-409495",
+   "Cointelegraph | https://cointelegraph.com/news/bitmex-ends-crypto-trading-withdrawals-open"
+  ],
+  "coinex": [
+   "The Block | https://www.theblock.co/news/business/2026-09-15-coinex-shut-down-414788",
+   "DeFiLlama | https://defillama.com/chain/CSC"
+  ],
+  "bitmart": [
+   "The Block | https://www.theblock.co/news/business/2026-07-26-bitmart-to-wind-down-trading-platform-as-global-ceo-says-he-was-not-consulted-409670",
+   "Unchained | https://unchainedcrypto.com/bitmarts-keys-and-wallets-to-be-handed-over-to-court-appointed-liquidators/",
+   "ForkLog | https://forklog.com/en/bitmart-admits-asset-shortfall-proposes-settlement-plan-with-users/",
+   "Cointelegraph | https://cointelegraph.com/news/bitmart-account-founder-explain-repayment-plan"
+  ],
+  "ascendex": [
+   "The Block | https://www.theblock.co/news/business/2026-07-09-ascendex-shuts-down-407654",
+   "FinanceFeeds | https://financefeeds.com/zachxbt-tells-ascendex-users-to-file/"
+  ],
+  "blockfills": [
+   "The Block | https://www.theblock.co/news/business/2026-03-15-blockfills-chapter-11-bankruptcy-393644",
+   "法院文件（披露声明） | https://storage.courtlistener.com/recap/gov.uscourts.deb.200817/gov.uscourts.deb.200817.392.0.pdf",
+   "McDermott（债务人律师） | https://www.mcdermottlaw.com/news/mcdermott-secures-record-fast-chapter-11-confirmation-for-blockfills/"
+  ],
+  "blast": [
+   "Decrypt | https://decrypt.co/379972/ethereum-layer-2-blast-shutting-down",
+   "Cointelegraph | https://cointelegraph.com/news/blast-to-wind-down-ethereum-l2-after-costs-outpace-revenue",
+   "DeFiLlama | https://defillama.com/chain/Blast",
+   "ETHBEAT | https://ethbeat.org/scaling/projects/blast"
+  ],
+  "abstract": [
+   "Protos | https://protos.com/pudgy-penguins-parent-firm-shuts-down-its-own-blockchain/",
+   "DeFiLlama | https://defillama.com/chain/Abstract",
+   "ETHBEAT | https://ethbeat.org/scaling/projects/abstract",
+   "Bankless | https://www.bankless.com/read/news/abstract-gives-users-until-noon-et-tuesday-to-bridge-funds-off"
+  ],
+  "sophon": [
+   "Cointelegraph | https://cointelegraph.com/news/sophon-sets-nov-25-withdrawal-deadline-ahead-of-mainnet-shutdown",
+   "DeFiLlama | https://defillama.com/chain/Sophon",
+   "ETHBEAT | https://ethbeat.org/scaling/projects/sophon"
+  ],
+  "polyzkevm": [
+   "Polygon 论坛 | https://forum.polygon.technology/t/sunsetting-polygon-zkevm-mainnet-beta-in-2026/21020",
+   "Polygon 说明页 | https://www.polygon.technology/polygon-zkevm",
+   "Polygon 论坛 | https://forum.polygon.technology/t/polygon-zkevm-mainnet-beta-sunset-claim-your-funds/21856",
+   "DeFiLlama | https://defillama.com/chain/Polygon%20zkEVM"
+  ],
+  "lisk": [
+   "Lisk 帮助页 | https://support.lisk.com/faq/lisk-chain-closure",
+   "DeFiLlama | https://defillama.com/chain/Lisk",
+   "ETHBEAT | https://ethbeat.org/scaling/projects/lisk"
+  ],
+  "harmony": [
+   "The Block | https://theblock.co/news/web3/2026-09-06-harmony-sunset-network-413635",
+   "DeFiLlama | https://defillama.com/chain/Harmony",
+   "Decrypt | https://decrypt.co/377579/harmony-ai-threats-blockchain-shutdown",
+   "Binance.US | https://support.binance.us/en/articles/17747421-binance-us-has-completed-the-harmony-one-network-migration"
+  ],
+  "movement": [
+   "Cointelegraph | https://cointelegraph.com/news/movement-labs-files-chapter-11-bankruptcy-move-token-turmoil",
+   "ElevenFlo（破产案跟踪） | https://elevenflo.com/cases/mvmt-labs-inc-17241/analysis",
+   "DeFiLlama | https://defillama.com/chain/Movement"
+  ],
+  "moonbeam": [
+   "KuCoin 快讯 | https://www.kucoin.com/news/flash/moonbeam-to-shut-down-on-july-31-2026-users-urged-to-withdraw-assets",
+   "The Defiant | https://thedefiant.io/news/blockchains/moonbeam-to-fully-migrate-glmr-from-polkadot-to-base-pivot-to-ai-agent-network",
+   "DeFiLlama | https://defillama.com/chain/Moonbeam"
+  ],
+  "stride": [
+   "KuCoin 快讯 | https://www.kucoin.com/news/flash/stride-chain-to-cease-operations-sttoken-redemption-to-migrate-to-osmosis",
+   "DeFiLlama | https://defillama.com/protocol/stride",
+   "GitHub | https://github.com/Stride-Labs/stride/releases"
+  ],
+  "eigenda": [
+   "The Block | https://theblock.co/news/markets/2026-12-17-eigen-labs-proposes-ending-token-inflation-scaling-back-crypto-operations-focus-on-ai-455974",
+   "DeFiLlama | https://defillama.com/protocol/eigencloud"
+  ],
+  "resolv": [
+   "The Defiant | https://thedefiant.io/news/defi/resolv-co-founder-pledges-1-1-redemptions-for-all-pre-exploit-usr-holders",
+   "KuCoin 快讯 | https://www.kucoin.com/news/flash/resolv-foundation-announces-recovery-plan-and-launches-rwa-business-line-vault-street",
+   "DeFiLlama | https://defillama.com/protocol/resolv-usr",
+   "The Block | https://www.theblock.co/news/ecosystems/2026-03-24-resolv-issues-72-hour-ultimatum-to-exploiter-for-90-return-of-25-million-in-funds-394838"
+  ],
+  "zapper": [
+   "The Block | https://theblock.co/news/defi/2026-07-08-defi-dashboard-zapper-shut-down-after-7-years-407634"
+  ],
+  "leap": [
+   "The Block | https://www.theblock.co/news/business/2026-04-03-cosmos-ecosystems-leap-wallet-is-shutting-down-396325"
+  ]
+ }
+}

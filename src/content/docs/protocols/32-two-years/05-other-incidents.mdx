@@ -1,0 +1,242 @@
+---
+title: 32.5　其他事故与骗局
+description: 不是每次出事都是一场大黑客案。Balancer 被盗后挺了十一个月才清盘；Stream 的窟窿据称藏了三个多星期；MANTRA 的 OM 九十分钟跌掉九成，没有人被认定有责任；Zcash 藏着一个四年的漏洞；Bithumb 选错单位，多记了 62 万枚比特币；还有一次骗走 2.82 亿美元的假客服骗局。最后看一件事：到头来是谁付了钱。
+sidebar:
+  label: 32.5　其他事故与骗局
+  order: 5
+---
+import Box from "~/components/Box.astro";
+import Reveal from "~/components/Reveal.astro";
+import Flow from "~/components/diagram/Flow.astro";
+
+[上一节](../04-big-hacks-aftermath/)讲四起上亿美元的大盗窃案。这一节的几件事更杂：有的是被盗之后慢慢耗死，有的根本没有黑客。时间没有特别说明的，都是 UTC（比北京时间晚 8 小时）。
+
+先看它们各自**错在哪一类**，下次遇到新闻时好归类：
+
+<Flow
+  width={500} height={410}
+  caption="左边是出错的地方，右边是这一节的例子。五类里只有第一类和程序代码有关。"
+  nodes={[
+    { id: "l0", x: 0, y: 0, w: 210, h: 62, label: "代码写错", sub: "程序少检查了一步", tone: "warn" },
+    { id: "r0", x: 270, y: 0, w: 230, h: 62, label: "Balancer、Zcash", sub: "一个被盗，一个先被自己人发现", tone: "ghost" },
+    { id: "l1", x: 0, y: 86, w: 210, h: 62, label: "钱交给看不见的人", sub: "仓位和亏损外人查不到" },
+    { id: "r1", x: 270, y: 86, w: 230, h: 62, label: "Stream", sub: "外部经理亏掉九千多万", tone: "ghost" },
+    { id: "l2", x: 0, y: 172, w: 210, h: 62, label: "市场太薄", sub: "大额卖出一来就砸穿" },
+    { id: "r2", x: 270, y: 172, w: 230, h: 62, label: "MANTRA 的 OM", sub: "90 分钟跌掉九成", tone: "ghost" },
+    { id: "l3", x: 0, y: 258, w: 210, h: 62, label: "内部操作失误", sub: "没有一道检查拦住" },
+    { id: "r3", x: 270, y: 258, w: 230, h: 62, label: "Bithumb", sub: "把韩元选成了比特币", tone: "ghost" },
+    { id: "l4", x: 0, y: 344, w: 210, h: 62, label: "人被骗", sub: "软件和链都没坏", tone: "def" },
+    { id: "r4", x: 270, y: 344, w: 230, h: 62, label: "假客服", sub: "要走了助记词", tone: "ghost" },
+  ]}
+  edges={[ { from: "l0", to: "r0" }, { from: "l1", to: "r1" }, { from: "l2", to: "r2" }, { from: "l3", to: "r3" }, { from: "l4", to: "r4" } ]}
+/>
+
+## 一张总表
+
+| 事件 | 丢了多少（美元） | 截至 2026-12-24 的结局 |
+|---|---|---|
+| Balancer，2025-11 | 官方 9,480 万 | 投票清盘，2027-05 起分国库 |
+| Stream，2025-11 | 约 9,300 万 | 打官司，登记债权，赔多少没定 |
+| MANTRA 的 OM，2025-04 | 不是被盗：币价 90 分钟跌掉九成 | 换币、裁员、宣布被收购；崩盘原因没有定论 |
+| Zcash 漏洞，2026-05 | 没有证据显示有人用过 | 换了新池子；旧池子里过去有没有假币，单靠密码学证明不了 |
+| Bithumb 误发，2026-02 | 记错账 62 万枚 BTC | 几乎全部收回，处罚未公布 |
+| 假客服，2026-01 | 约 2.82 亿 | 冻结约 70 万，没查到抓人 |
+
+## 1. Balancer 与 Stream：没有死在出事那天
+
+**一句话版：两家几乎同时出事，一家熬了十一个月，一家当天就停了，结局都是清算。**
+
+| Balancer | |
+|---|---|
+| 出事 | 2025-11-03，代码里的取整错误 |
+| 以前 | 运行五年，审计多次，有收入 |
+| 损失 | 官方 9,480 万（只算自己的池子；媒体写 1.21–1.28 亿） |
+| 结局 | 2026-09-29 投票清盘 |
+
+| Stream | |
+|---|---|
+| 出事 | 2025-11-04，承认外部经理亏掉约 9,300 万 |
+| 以前 | 收益来自“外部经理”，看不见仓位 |
+| 损失 | 约 9,300 万；另欠各借贷方约 2.85 亿 |
+| 结局 | 2026-05 宣布清算，06-29 起登记债权 |
+
+### Balancer：收入再也没回来
+
+| 月份 | 协议收入（DeFiLlama，Cointelegraph 引） |
+|---|---|
+| 2025-10 | 113 万美元 |
+| 2025-11（被盗当月） | 37.1 万 |
+| 2026-08 | 5.7 万（另一篇报道写约 3 万；每月成本约 15 万） |
+
+2026-03-23，联合创始人宣布关闭公司实体 Balancer Labs，说漏洞带来了“真实而持续”的法律风险；协议交给更小的团队继续做。半年后，前首席执行官自己提出清盘，他的总结是：产品能用，但卖得不够多；他低估了那次被盗会拖累采用多久。
+
+09-29，约 1,720 万枚 BAL 参加投票，**99% 以上同意清盘**；想另起炉灶的分叉提案约 70% 反对。之后的安排：10-30 起，能暂停的池子只能取款；2027-05 起，国库按比例分给 BAL 持有人。提案人自己估算可分约 996 万美元，每枚约 0.158 美元，没有经过审计。
+
+### Stream：诉状里的故事（法院未裁定）
+
+2025-12-08，原创始团队的公司在旧金山联邦法院起诉经营者 Caleb McMeans（网名 0xlaw）和另一人。**下面都是原告一方的说法：**
+
+- 经营者 2025-01 接手后，把 9,000 多万美元交给另一个人在链下操作。
+- 10-10 大跌中，那个人自己的贷款被追缴保证金，挪用了 Stream 的资产去填。
+- 联合创始人 9 月就要求公开账目，得到的是拖延和借口。
+- 11-02，那个人承认手里的资产“几乎全部”亏光。
+
+也就是说，如果诉状属实，**窟窿藏了三个多星期**。这段时间，几个借贷市场还把 xUSD 固定按 1 美元估值，没有触发任何清算，外人看不出异常。DL News 当时没能联系上两名被告。本书没有查到判决，也没有查到赔付比例。
+
+**教训：被盗当天的数字只是第一张账单。后面还有律师费、信任和收入，后面那张往往更大。**
+
+## 2. 不是黑客，也能一夜归零：MANTRA 的 OM
+
+**一句话版：账面值 95 亿美元的币，90 分钟跌掉九成，至今没人说清是谁卖的。**
+
+MANTRA 主打把房地产等真实资产搬上链。2025-02-23，它的币 OM 到过 9.17 美元。出事前，**账面总估值约 95 亿，链上实际存放的资产只有约 1,300 万**。
+
+2025-04-13 是星期天，盘子最薄的时候（Binance 5 分钟线，本书读取）：
+
+| 时间（UTC） | OM 价格（美元） |
+|---|---|
+| 17:50 | 5.70 |
+| 18:25 | 5.25 |
+| **18:30** | **2.39** |
+| 18:50 | 1.39 |
+| 19:15 | 0.94 |
+| 19:50–19:55 | 最低 0.37 |
+
+最狠的一段只有五分钟。从 18:25 到最低点，跌了约 93%。
+
+**各说各话：**
+
+| 谁 | 怎么说 |
+|---|---|
+| 项目方 | 团队没有卖；大户把 OM 押在交易所借钱，被“鲁莽地”强平 |
+| Binance | 初步看是多家交易所之间的连环强平 |
+| OKX | 一批互相关联的账户用大量 OM 作抵押借钱、推高币价；已报执法部门，有多起诉讼在进行 |
+| 链上分析（Lookonchain） | 崩盘前几天，至少 17 个钱包向交易所转入约 4,360 万枚，约 2.27 亿美元 |
+
+截至 2026-12，本书没有查到任何法院或监管机构认定谁操纵了价格。
+
+**后来。** 创始人宣布销毁自己名下的 1.5 亿枚。2026-01-14 裁员，说成本结构撑不住了，当时链上存款只剩约 86 万美元。2026-03，旧币按 1 比 4 换成新币 MANTRA。2026-06-16，曾投资 2,000 万美元的 Inveniam 宣布收购，原计划三季度完成；没有查到已经完成的消息。12-24 新币约 0.0012 美元，折合旧 OM 约 0.005，比崩盘前低约 99.9%。
+
+**教训：总估值 = 最后一笔成交价 × 全部数量。如果大部分币平时没人卖，这个数就只是一个乘法结果**（[19.2 节](../../19-tokens-tokenomics/02-supply-fdv/)）。
+
+## 3. Zcash：一个藏了四年、可能“无声印钱”的漏洞
+
+**一句话版：漏洞在被人用之前（很可能）先被找到了，但“很可能”三个字去不掉。**
+
+Zcash 用零知识证明把金额藏起来（[30.9 节](../../30-frontiers/09-other-frontiers/)）。藏得好有另一面：如果证明的规则写漏了一条，有人凭空多造币，**外人也看不见**。
+
+| 时间 | 发生了什么 |
+|---|---|
+| 2022-05 | Orchard 隐私池上线，漏洞从那天就在 |
+| 2026-04 | 非营利组织 Shielded Labs 请安全工程师 Taylor Hornby 来查协议 |
+| 05-29 | 他在 AI 模型（Anthropic 的 Opus 4.8）辅助下找到漏洞，在本地测试环境里造出了假币，当天报告 |
+| 06-01 至 03 | 先用紧急软分叉停用这个池子，再用硬分叉换上修好的规则（各家写的日期差一两天） |
+| 06-04 晚 | 公开披露 |
+| 06-04 至 05 | 币价从约 620 美元最低跌到约 250（Binance），不到两天约 −60% |
+| 07-28 | 新池子 Ironwood 上线，旧池子只许出、不许进 |
+
+**有人用过吗？** Shielded Labs 说可能性很小，但只靠密码学没有办法给出确定答案。Zcash 基金会说，没有证据显示有人凭空造币。两句话不矛盾：**没有证据，不等于能证明没有。**
+
+补救办法叫“转闸”（turnstile）。旧池子像一间看不清里面的屋子，但门口有计数器：历史上进去多少、出来多少，都是公开的。规则规定**出来的总数不能超过进去的总数**。所以就算屋里混了假币，也带不出多余的总量，只是最后出门的人可能拿不到。到 08-31，旧池子还剩约 47 万枚，6 月底是 377 万枚。本书没有查到 12 月的最终核对结果。
+
+**教训：被专家看过很多遍，不等于没有漏洞。AI 让找漏洞变快，对守方和攻方都是。**
+
+## 4. Bithumb：手滑一次，多出 62 万枚比特币
+
+**一句话版：你在交易所看到的余额，是它数据库里的一行字。**
+
+2026-02-06 约 19:00（韩国时间），韩国第二大交易所 Bithumb 给活动用户发奖金，一共 62 万**韩元**，折合几百美元。员工在单位栏里选成了 **BTC**。
+
+- 几百个账户里（报道有 249 人中奖、695 个账户受影响两种数字），凭空出现了 **620,000 枚比特币**，约值 430 亿美元。
+- 而 Bithumb 自己一共只有 4 万多枚。**系统记出去的，是它拥有的十三四倍，没有任何一道检查拦住。**
+- 20 分钟发现，40 分钟冻结，收回 618,212 枚（99.7%）。
+- 但已经有 1,788 枚被卖掉，站内价格一度跌掉约 15%。
+
+这些币从来没上过链，只在 Bithumb 的数据库里存在过。
+
+**后来：**
+
+| 时间（2026 年） | 发生了什么 |
+|---|---|
+| 02-06 起 | 低价被成交的用户按损失的 110% 赔；设 1,000 亿韩元保护基金 |
+| 02-10 | 金融监督院升级为全面调查 |
+| 02-11 | 首席执行官在国会承认，以前还有过两次小额误发 |
+| 03 | 起诉 4 名卖了币不还钱的用户；8 月赢下前两起，其中一起判还约 1.94 亿韩元 |
+| 08 初 | 监管启动处罚程序，截至能查到的报道没有结果 |
+
+另有一件事容易混在一起：2026-03 的“停业 6 个月、罚 368 亿韩元”是**反洗钱**案，和误发无关，停业令 04-30 被法院暂停执行。
+
+**教训：“交易所余额”是欠条，不是币**（[5.7 节](../../../foundations/05-keys-addresses-wallets/07-what-is-a-wallet/)）。
+
+## 5. 一个人，一个假客服，2.82 亿美元
+
+**一句话版：硬件钱包没坏，链没坏，助记词被人问走了。**
+
+2026-01-10 约 23:00，一名硬件钱包用户被转走 205 万枚莱特币（约 1.53 亿美元）和 1,459 枚比特币（约 1.39 亿）。安全公司 ZeroShadow 说，对方冒充 Trezor 的客服，让受害者说出了助记词。
+
+- 赃款很快经多家即时兑换商换成隐私币门罗币，买盘大到推高了门罗币的价格。
+- ZeroShadow 说，约 20 分钟内冻结了约 **70 万美元**，不到 0.3%。
+- 有人猜是朝鲜，链上调查者 ZachXBT 明确说不是。本书没有查到逮捕或起诉。
+
+这一笔多半不会出现在“某年协议被盗多少”的统计里，因为没有协议被攻破。所以看到年度数字时要问：**骗个人的算不算？**
+
+**防范只有一句：任何人、以任何理由要你的助记词，都是骗子。** 官方客服不需要它，“验证钱包”“升级固件”“协助退款”也不需要。遇到这种电话或消息，就挂断、别回复，自己从书签打开官网再问（[29.6 节](../../29-security-lessons/06-user-losses/)）。
+
+## 和上一节放在一起看：谁承担了损失
+
+| 最后谁付钱 | 案子 | 用户拿回 |
+|---|---|---|
+| 平台自己扛 | Bybit、Binance、Bithumb | 基本全部 |
+| 同行凑钱、DAO 出钱 | Kelp | rsETH 补足，Aave 的窟窿还在填 |
+| 用户 | Drift、Stream | 约 1%；未定 |
+| 持币人 | Balancer、OM | 清盘分国库；几乎归零 |
+| 个人 | 假客服 | 几乎没有 |
+
+规律很朴素：**有没有人赔、赔不赔得起，比能不能追回更重要。** 存钱之前，先想好出事那天谁会站出来。
+
+<Box kind="asof" date="2026-12-24" source="见页末；价格为 Binance 公开 K 线，本书 2026-12-24 读取">
+
+- Stream 一案是民事指控，法院没有裁定；Bithumb 的处罚没有最终结果。
+- OM 崩盘的责任、假客服案的作案人，都没有查到官方认定。
+
+</Box>
+
+## 自测
+
+**1.** Balancer 被盗当天没有倒，为什么十一个月后还是关了门？
+
+<Reveal>
+
+因为账单不止被盗的那一笔。收入从每月 113 万美元掉到几万，成本却每月约 15 万；创始人还说，漏洞带来了持续的法律风险。它有产品、有历史，却赚不回运营的钱，持币人最后以 99% 以上同意清盘。
+
+</Reveal>
+
+**2.** Zcash 的开发者说“没有证据显示漏洞被用过”。为什么还要让所有人搬到新池子？
+
+<Reveal>
+
+因为隐私池看不到里面，没有证据不等于能证明没有。搬家要过“转闸”：出来的总数不能超过进去的总数。这样即使旧池子里有假币，也不会让流通总量变多，任何人都能核对。
+
+</Reveal>
+
+**3.** Bithumb 误发的 62 万枚比特币，是它实际拥有的十几倍。这怎么可能？
+
+<Reveal>
+
+因为那只是数据库里的数字，从没上过链。交易所的“余额”是它欠你的账，改账不需要真的有币，而它的系统没有检查“记出去的有没有超过手里的”。所以余额是欠条，不是币。
+
+</Reveal>
+
+<Box kind="summary">
+
+不用攻破任何合约，也能出大事：OM 90 分钟跌掉九成，原因至今没有定论；Stream 把钱交给看不见的经理，据诉状称窟窿藏了三个多星期；Bithumb 选错一个单位，多记出 62 万枚比特币；而被攻破的 Balancer 当天没死，熬了十一个月才清盘；最便宜的防线仍是：不把助记词告诉任何人。
+
+</Box>
+
+## 来源与延伸阅读
+
+- **Balancer 与 Stream**：The Block，[Balancer Labs 关闭](https://www.theblock.co/news/defi/2026-03-24-balancer-labs-shut-down-394797)；Unchained，[每月收入与成本](https://unchainedcrypto.com/balancer-is-shutting-down-with-payouts-estimated-at-about-16-cents-per-bal/)；Cointelegraph，[收入与清盘提案](https://cointelegraph.com/news/balancer-eyes-wind-down-after-restructuring-fails-revive-revenue)；Yahoo，[投票结果与估算](https://finance.yahoo.com/markets/crypto/articles/balancer-shutting-down-payouts-estimated-230514407.html)；DL News，[Stream 诉状](https://www.dlnews.com/articles/defi/stream-finance-founders-sue-partner-over-alleged-93m-loss/)；Pharos，[传染时间线](https://pharos.watch/learn/case-studies/stream-elixir-contagion-2025/)；Yahoo，[Stream 清算](https://finance.yahoo.com/markets/crypto/articles/bankrupt-crypto-yield-fund-stream-213215316.html)；RWATimes，[债权登记](https://blog.rwatimes.io/2026/06/stream-finance-starts-collecting.html)
+- **MANTRA**：The Block，[崩盘当天](https://www.theblock.co/amp/post/350665/layer-1-mantras-token-falls-90-in-sudden-crash-community-lead-denies-rug-pull-accusations)、[销毁计划](https://www.theblock.co/post/351379/mantra-founder-will-burn-82-million-worth-of-his-om-tokens-to-rebuild-trust-following-5-billion-crash)、[裁员](https://www.theblock.co/post/385553/mantra-cuts-staff)、[收购](https://www.theblock.co/news/deals/2026-06-16-mantra-to-be-acquired-by-inveniam-backer-that-invested-20-million-last-year-404964)；Cointelegraph，[17 个钱包与各方说法](https://cointelegraph.com/news/mantra-om-token-collapsed-24-hours)；Protos，[OKX 的说法](https://protos.com/okx-says-multiple-litigations-involving-mantra-underway)
+- **Zcash**：CoinDesk，[披露当天](https://www.coindesk.com/markets/2026/06/05/zcash-plummets-30-as-developer-reveals-a-major-bug-that-went-undetected-for-four-years)；Gizmodo，[两次分叉与基金会说法](https://gizmodo.com/zcash-bug-could-have-let-attackers-print-cryptocurrency-out-of-thin-air-2000767790)；Zcash 论坛，[Ironwood 提案](https://forum.zcashcommunity.com/t/ironwood-verifying-the-soundness-of-zcash-s-circulating-supply/56044/2)；Pine Analytics，[三季度报告](https://pineanalytics.substack.com/p/zcash-quarterly-report-q3-2026)
+- **Bithumb**：韩国金融委员会，[2026-02-08 声明](https://fsc.go.kr/eng/pr010101/86230?curPage=1)；The Block，[调查升级](https://www.theblock.co/news/business/2026-02-10-south-korea-launches-probe-bithumb-389160)、[停业令暂停执行](https://www.theblock.co/news/regulation/2026-05-01-south-korean-court-grants-stay-on-bithumbs-six-month-suspension-pending-final-ruling-reports-399706)；Korea Times，[监管漏看](https://www.koreatimes.co.kr/economy/cryptocurrency/20260219/fsc-fss-criticized-for-missing-bithumb-system-flaw-in-ghost-coin-case)；BigGo Finance，[8 月判决](https://finance.biggo.com/news/73cdf6ab-ac1d-47ac-8a9d-fc1c55a816b5)
+- **假客服**：Cointelegraph，[经过](https://cointelegraph.com/news/crypto-user-loses-282m-bitcoin-litecoin-social-engineering-attack)；Halborn，[复盘](https://www.halborn.com/blog/post/explained-the-282-million-social-engineering-crypto-heist)

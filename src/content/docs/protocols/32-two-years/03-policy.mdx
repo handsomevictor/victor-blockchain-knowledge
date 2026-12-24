@@ -1,0 +1,284 @@
+---
+title: 32.3　监管转向：两年里规则怎样变的
+description: 美国换届之后，监管从“用起诉来管”转向撤诉、行政令、解释和立法。本节按时间写清五条线：撤诉与旧账、战略比特币储备、稳定币法 GENIUS 与 Circle 上市、CLARITY 法案从众议院通过到参议院受阻的全程、太子集团 127,271 枚比特币没收案，并说明每一种规则有多容易被收回。
+sidebar:
+  label: 32.3　监管转向
+  order: 3
+---
+import Box from "~/components/Box.astro";
+import Reveal from "~/components/Reveal.astro";
+import Flow from "~/components/diagram/Flow.astro";
+
+2024 年底以前，美国管加密行业主要靠**起诉**：监管机构认为某个平台卖的币属于没有注册的证券，就去告它。两年之后，这条路线几乎整个反了过来。
+
+但“变宽松了”不是一件事，而是四种不同的动作。它们最大的区别是：**以后有多容易被收回。**
+
+<Flow
+  width={500} height={480}
+  caption="四种改规则的办法。越往下越慢，也越难收回。到 2026 年 12 月，稳定币走完了最后一步，“哪些币归谁管”还停在第三步。"
+  nodes={[
+    { id: "a", x: 0, y: 0, w: 230, h: 64, label: "撤诉、赦免", sub: "几天就能办" },
+    { id: "a2", x: 290, y: 0, w: 210, h: 64, label: "只影响这一案", sub: "下一届可以告别人", tone: "ghost" },
+    { id: "b", x: 0, y: 130, w: 230, h: 64, label: "总统行政令", sub: "签字即生效" },
+    { id: "b2", x: 290, y: 130, w: 210, h: 64, label: "下一任可撤销", sub: "例：战略比特币储备", tone: "ghost" },
+    { id: "c", x: 0, y: 260, w: 230, h: 64, label: "监管机构的规则", sub: "几个月到一年多", tone: "def" },
+    { id: "c2", x: 290, y: 260, w: 210, h: 64, label: "可改，可被法院推翻", sub: "例：预测市场规则", tone: "ghost" },
+    { id: "d", x: 0, y: 390, w: 230, h: 64, label: "国会立法", sub: "以年计，常常失败", tone: "accent" },
+    { id: "d2", x: 290, y: 390, w: 210, h: 64, label: "要再立法才能改", sub: "例：GENIUS 法案", tone: "ghost" },
+  ]}
+  edges={[
+    { from: "a", to: "a2" }, { from: "b", to: "b2" }, { from: "c", to: "c2" }, { from: "d", to: "d2" },
+    { from: "a", to: "b" }, { from: "b", to: "c" }, { from: "c", to: "d" },
+  ]}
+/>
+
+政治人物的部分，本书只写发生了什么和各方怎么说。
+
+## 一、换届与撤诉
+
+**背景。** 2023 年起，美国证券监管机构 SEC 陆续起诉 Coinbase、币安、Kraken 等，核心理由是它们交易的许多代币是未注册的证券（判断办法见 [19.8 节](../../19-tokens-tokenomics/08-risks-checklist/)）。币安案还涉及虚增交易量、混用客户资金的指控。
+
+**经过。**
+
+| 日期 | 发生了什么 |
+|---|---|
+| 2024-11-21 | SEC 主席 Gensler 宣布将于 2025-01-20 离任 |
+| 2025-01-23 | 行政令：成立数字资产工作组，禁止联邦机构推行央行数字货币。同日 SEC 废除让银行难以托管加密资产的会计规则 |
+| 2025-02-27 | 撤销 Coinbase 案。同日工作人员声明：典型的 meme 币不是证券 |
+| 2025-03-27 | 撤销 Kraken、Consensys、Cumberland 三案，不得再诉 |
+| 2025-04-07 | 司法部解散加密执法小组，改为主抓骗投资者的人 |
+| 2025-04-21 | Paul Atkins 就任 SEC 主席 |
+| 2025-05-29 | 撤销币安与赵长鹏案，不得再诉 |
+| 2025-08-07 | SEC 与 Ripple 都撤回上诉，约 1.25 亿美元罚款和禁令保留 |
+| 2025-10-23 | 白宫公布特赦币安创始人赵长鹏（文件 10-21 签发） |
+| 2026-03-05 | SEC 与孙宇晨一案和解：关联公司付 1,000 万美元，对他本人的指控撤销 |
+| 2026-03-17 | SEC 与 CFTC 联合解释：“多数加密资产本身不是证券” |
+
+**各方说法。**
+
+- **SEC** 在 Coinbase 案的公告里特意写明，撤诉是为了重做监管办法，**不是对案情对错的判断**。
+- **司法部**的备忘录说，自己不是数字资产的监管者，批评上一届“用起诉来监管”。
+- **白宫发言人**在特赦赵长鹏时说，上一届政府对加密的战争结束了。赵长鹏 2023 年承认反洗钱失职，服刑四个月。
+- **参议员沃伦**称这次特赦是腐败，要求国会在市场结构法案里堵上。
+- **批评者**还指出利益冲突：总统的家族自己有代币和稳定币生意；孙宇晨在案件未了结时，是这个家族项目最大的投资人之一。2025 年 5 月，记者就 meme 币晚宴提问时，白宫否认存在利益冲突，说总统遵守所有适用的法律。**没有法院认定这些撤诉或赦免是某种交换。**
+
+**旧账并没有全免。** 同一时期：
+
+| 谁 | 结果 |
+|---|---|
+| OKX | 2025-02-24 承认无证经营汇款业务，付 5.04 亿多美元。其律师强调不含洗钱指控 |
+| Celsius 创始人 Mashinsky | 2025-05-08 判 12 年 |
+| Samourai 两位创始人 | 认罪后，2025-11 分别判 5 年和 4 年 |
+| Terra 创始人 Do Kwon | 2025-12-11 判 15 年 |
+| Tornado Cash 开发者 Storm | 2025-08-06 一项罪名成立，另两项未达成一致；重审定在 2027-04-26；他要求判无罪的动议，法官定于 2027-01-08 口头裁定 |
+| Cash App 母公司 Block | 2026-12-17 公布：总额 9.64 亿美元，抵扣此前付给监管机构的 2 亿，实付约 7.64 亿，了结反洗钱指控；三年内守约，检方就撤案 |
+
+看得出分界线：**“卖的币算不算证券”，基本不追究了；反洗钱、无证汇款和欺诈，照样追究。**
+
+**对普通用户意味着什么。** 平台突然被关停的风险变小了。但“这个币不是证券”也意味着，买了它亏钱，能依靠的证券法保护更少。
+
+## 二、战略比特币储备：承诺不卖，但没有买
+
+**背景。** 美国政府手里的比特币几乎都是办案没收来的，过去的做法是拍卖。特朗普竞选时承诺不再卖。
+
+**经过。**
+
+- 2025-03-02，周日：他发帖说“加密战略储备”会包含 XRP、SOL、ADA，随后又补充说也会有比特币和以太坊。比特币当天冲到 95,000，次日跌回。
+- 2025-03-06：正式的行政令出来，比帖子冷静得多。它设了两个篮子：
+
+| | 战略比特币储备 | 数字资产库存 |
+|---|---|---|
+| 放什么 | 财政部没收来的比特币 | 没收来的其他币 |
+| 能卖吗 | 不能（法院命令、退还受害者等除外） | 可以依规处置 |
+| 能再买吗 | 只能用不增加纳税人负担的办法 | 不主动买 |
+
+也就是说，被点名的那几种币，没有得到任何购买承诺。
+
+**市场反应。** 3 月 6 日收盘 89,932，7 日最低 84,667。一种常见的解释是：大家等的是“买”，等来的是“不卖”。
+
+**数字。** 政府到底有多少枚，**没有经过审计的官方数字**。第三方从链上估计，约 20 万到 33 万枚。差别主要在于：扣押了、但法院还没判归政府的，算不算。
+
+**后来（截至 2026-12）。**
+
+- 没有查到任何确认过的公开市场买入。
+- 2026 年初有报道说，政府代管的一批加密资产疑似被盗，涉及 6,000 多万美元，在调查中。
+- 把储备写成法律的 H.R. 8957，2026-09-16 在众议院委员会以 28 比 21 通过，11-24 提交报告、排上日程，**还没有全院表决**。它要求 20 年内不得出售，但不强制购买，只要求研究怎样在不增加国债的前提下买。
+- 州一级走得更快：新罕布什尔 2025-05-06 第一个立法，允许把最多 5% 的公共资金投进去。
+
+**教训。** 看政策消息，先找一句话：**有没有写钱从哪里来。**
+
+## 三、GENIUS 法案与 Circle 上市
+
+法案的内容（谁能发、储备放什么、能不能付息）在 [23.8 节](../../23-stablecoins/08-landscape/)，这里写它怎么过关。
+
+**差点翻车。** 2025 年 5 月 1 日，特朗普家族项目 World Liberty 的联合创始人在迪拜的一个会议上宣布，阿布扎比的投资公司 MGX 将用他们的稳定币 USD1，来支付对币安的 20 亿美元投资。
+
+一周后的 5 月 8 日，法案在参议院的程序性投票里以 **48 比 49** 受阻（需要 60 票）。民主党人给的理由包括：文本还没写完，对外国发行方和反洗钱管得不够，以及应当禁止总统和家人做这门生意。两名共和党人也投了反对，一位担心科技公司发币，一位反对联邦管得太多。多数党领袖 Thune 最后改投反对，是为了保留重新提出的权利。
+
+**过关。**
+
+| 日期 | 投票 | 结果 |
+|---|---|---|
+| 2025-05-08 | 参议院程序性投票 | 48 比 49，受阻 |
+| 2025-05-19 | 两党谈妥修正案后，再次程序性投票 | 66 比 32，过关 |
+| 2025-06-17 | 参议院表决 | 68 比 30，通过 |
+| 2025-07-17 | 众议院表决 | 308 比 122，通过 |
+| 2025-07-18 | 总统签署 | 成为法律，2027-01-18 生效 |
+
+<Box kind="definition" title="程序性投票（cloture）">
+
+参议院里，先要有 60 票同意“结束辩论、进入表决”，法案才能真正投票。所以“49 比 50 没通过”不是差一两票，而是离 60 差了 11 票。后面的 CLARITY 就卡在这一步。
+
+</Box>
+
+**Circle 上市。** 参议院还在讨论时，USDC 的发行方 Circle 6 月 5 日在纽约上市。
+
+- 发行价 31 美元，高于原定的 27–28 美元；卖出 3,400 万股，共约 10.5 亿美元；其中公司新发 1,480 万股，另外 1,920 万股是老股东卖出的，那部分钱不归公司。
+- 第一笔成交 69.50，收盘 **83.23**，首日 +168%。
+- 6 月 23 日收在 263.45，盘中到过约 299。
+- 2026-12-09 盘中约 50.7 美元；过去一年的区间是 43 到 140。
+
+比发行价高，比最高点低八成多。按发行价买到的机构，和在最高点追进去的人，经历的像是两只股票。
+
+**为什么先涨后跌？** 看它怎么赚钱：用户存进来的美元拿去买短期国债，**利息归 Circle**。上市文件显示，2024 年 99% 以上的收入来自这里，而且相当大一部分要分给 Coinbase 这样的分销伙伴。所以它的生意取决于三件事：USDC 有多少、利率多高、分给别人多少。股价最热的时候，买的人多半只看了第一件。
+
+**后来。** 2025-12-12，银行监管机构 OCC 有条件批准 Circle、Ripple、Paxos 等五家的信托银行牌照。2026-10-21，OCC 发布最终规则。稳定币公司越来越像银行：要披露，要能冻结，不能自己付息。
+
+## 四、CLARITY 法案：离终点最近的一次
+
+GENIUS 只管稳定币。别的币归证券机构 SEC，还是归商品期货机构 CFTC？CLARITY 就是要用法律划这条线。
+
+**全程。**
+
+| 日期 | 发生了什么 |
+|---|---|
+| 2025-07-17 | 众议院以 294 比 134 通过 |
+| 2026-01-12 | 参议院银行委员会放出 278 页草案：不许只因持有稳定币就付利息 |
+| 2026-01-14 | Coinbase CEO 公开说不能支持，理由涉及稳定币奖励、代币化股票、DeFi 和 SEC 的权力。当晚委员会推迟审议 |
+| 2026-01-29 | 农业委员会以 12 比 11 通过自己的版本，全按党派投票 |
+| 2026-05-12 | 309 页新稿，写入稳定币奖励的折中方案 |
+| 2026-05-14 | 银行委员会以 15 比 9 通过，两名民主党人赞成。限制总统等官员及家人持有、推广加密资产的修正案以 11 比 13 被否 |
+| 2026-06-01 | 排上全院日程；8 月休会前没有表决 |
+| 2026-09-15 | 程序性投票 **49 比 50**，需要 60 票，受阻 |
+| 2026-11-03 | 中期选举，民主党拿下两院 |
+
+**卡在哪。** 先是银行和加密公司争：平台能不能给持有稳定币的人发奖励？银行担心存款被吸走。这一条有了折中之后，剩下的是**利益冲突条款**：民主党要求限制总统及家人从加密生意获利。据 Cointelegraph，最终文本吸收了 120 多处民主党的修改，长达 630 页；白宫最后提出，可以由州检察长在特定情形下起诉，对方认为太少也太晚。
+
+**9 月 15 日那天。** 49 张赞成票全部来自共和党。四名共和党人投了反对，其中 Tillis 是先赞成、再改票，目的是保留“请求重新表决”的权利。
+
+各方的说法：
+
+- Gallego（民主党，5 月投过赞成）：失败是因为共和党人不肯对总统说不。
+- Lummis（共和党，主要推动者）：自己诚心谈判，对方在玩把戏。
+- Alsobrooks（民主党，5 月投过赞成）：为已有的进展自豪，会继续推动。
+- Ripple CEO：“This one stings”（这次很痛）。
+- 一位共和党助手对 The Block 说，法案已经死了。Tillis 则说这不是终点。
+
+**现在。** 法案名义上还在日程上，但 Latham & Watkins 的追踪页写明，预计本届国会结束前不会通过。本届国会 2027 年 1 月 3 日结束，到时要重新提出。从 1 月起，预计由沃伦主持银行委员会、Sherrod Brown 主持农业委员会。
+
+市场的反应比想象中小：当天比特币跌 3.3%，六天后反而涨到下半年最高点。
+
+## 五、国会卡住以后：监管机构自己写规则
+
+| 日期 | 谁 | 做了什么 | 状态（2026-12-24） |
+|---|---|---|---|
+| 2025-07-31 | SEC | 宣布“Project Crypto”，要把市场规则改到适合上链 | 陆续推出 |
+| 2025-09-17 | SEC | 加密 ETF 通用上市标准，不用一只一只批 | 生效 |
+| 2026-08-18 | SEC | 提出 Regulation Crypto Assets：给代币融资开豁免通道 | 未定案 |
+| 2026-09-17 | SEC | “创新豁免”：代币化股票可在符合条件的场所交易，为期五年 | 生效 |
+| 2026-12-04 | CFTC | 通过预测市场规则，2027-02-08 生效 | 24 个州已起诉 |
+| 2026-12-08 | SEC | 提出券商怎样处理加密资产的规则 | 征求意见 |
+
+这些来得快，也更脆弱。24 个州起诉 CFTC 时就提出：这个委员会本该有五个人，投票时只有主席一人，**一个人不能替委员会立规矩**。法院还没有裁决。12 月 20 日，参议院以 50 比 47 确认了 SEC 和 CFTC 的四名新委员，两党各两人，之后要不要重新投票也是未知数。
+
+## 六、太子集团案：127,271 枚比特币是谁的
+
+**背景。** 据分析公司 Arkham 说，2020 年 12 月，一家叫 LuBian 的矿池丢了约 12.7 万枚比特币，当时约 35 亿美元。另一家分析公司 Elliptic 认为，原因很可能是它生成私钥的办法有缺陷，随机数不够随机，能被暴力试出来（[6.4 节](../../../foundations/06-signatures/04-nonce/)讲过同类问题）。失主花了 4 万多美元，在链上给对方发消息求他归还。这件事将近五年没有公开，直到 2025 年 8 月才被 Arkham 发现。
+
+**经过。**
+
+- 2024 年年中：沉睡近四年的币被转走，新地址后来被标为美国政府控制。
+- 2025-10-14：美国司法部公开对陈志的起诉书，罪名是共谋电信欺诈和共谋洗钱，指控他的太子集团在柬埔寨经营强迫劳动的“杀猪盘”园区。同时申请没收 **127,271** 枚比特币，当时约 150 亿美元，是司法部史上最大的没收案。
+- 2025-11：中国国家计算机病毒应急处理中心发报告，说当年那次盗窃更像国家级黑客所为，暗指美国。报告的依据是币沉睡太久、美方没说明怎样拿到私钥，没有给出直接证据。
+- 2026-01-06：陈志在柬埔寨被捕并移交**中国**，没有送往美国。
+- 2026-09-25：纽约的联邦法官裁定，受骗的人如果追不到“自己那笔钱”进了这些钱包，就不能以所有者的身份来争，只能等政府胜诉后向司法部申请发还。两名受害者已经上诉。
+
+**分层来看，哪些确定，哪些不确定：**
+
+| 层次 | 内容 |
+|---|---|
+| 确定的 | 币现在由美国政府保管；没收案还没有判决。眼下在争谁有资格参加：政府请求剔除一批恐袭受害者的主张，它在这项动议上的回应原定 2027-01-15 提交 |
+| 指控 | 陈志指挥诈骗园区。他和太子集团否认，**至今没有受审**，按无罪推定。起诉书本身也写明只是指控 |
+| 各执一词 | 币是怎样到美国手里的。美方没有公开说明 |
+| 没人知道 | Elliptic 说，当年是谁拿走的、甚至算不算被盗，都不清楚 |
+
+据财新报道（媒体转述），陈志 2026-07-06 在中国被正式逮捕，检方后来调整了罪名；没有查到开庭或判决的消息。按 12 月 24 日的价格，这批币约值 63 亿美元，比公布时少了近六成。
+
+**教训。** 链上公开，不等于真相公开：能看见币去了哪里，看不见是谁、凭什么。而“政府没收了”也不等于“受害者拿回了”，中间可能隔着好几年和一道所有权证明。
+
+## 七、美国以外，一句话版
+
+| 地方 | 两年里最重要的变化 |
+|---|---|
+| 欧盟 | MiCA 过渡期 2026-07-01 结束，没牌照不能再正常服务欧盟客户 |
+| 香港 | 稳定币条例 2025-08 生效，2026-04-10 发出首批两张牌照 |
+| 日本 | 2026-07 把加密资产归为金融商品，税率将从最高 55% 降到约 20% |
+| 中国内地 | 2025-11 和 2026-02 两次重申禁令，并把稳定币、资产代币化一起管住 |
+| 俄罗斯 | 2026-08 签署法律，9 月起允许受监管的零售交易，境内支付仍然禁止 |
+
+细节和更多国家在 [31.10 节](../../31-industry-overview/10-exchanges-funding-rules/)。
+
+## 这条线告诉我们什么
+
+**1. 规则变好，不等于价格变好。** SEC 撤销 Coinbase 案的那个月，比特币跌 17.7%。2025 年四季度，牌照、现货产品、代币化试点接连放行，比特币跌 23.1%。规则改善的是“能不能做、在哪里做”，不直接决定有多少人来买。
+
+**2. 宽松的来源决定它有多牢。** 稳定币有了法律；其余大部分靠解释、豁免和撤诉撑着，换一届就可能变。
+
+**3. 法律上的胜负，和钱的去向是两回事。** 太子案、FTX、BitMart 都一样：先要分清**谁有资格拿**，再谈拿多少。
+
+<Box kind="asof" date="2026-12-24" source="Latham & Watkins 立法追踪页；SEC、美国司法部、白宫公告；The Block、NBC、JD Supra 等，见文末">
+
+票数、日期和案件进展截至 2026-12-24。起诉、民事状纸和媒体报道中的指控都不等于定罪。12 月 20 日之后有没有新的规则或起诉，本书没有全部追踪。本节不是法律意见。
+
+</Box>
+
+## 自测
+
+**1.** 一条新闻说：“SEC 撤诉了，说明 Coinbase 从来没有违法。”对吗？
+
+<Reveal>
+
+不对。SEC 的公告写明，撤诉是出于政策考虑，不是对案情对错的判断。法院也没有就此作出判决。能确定的只是：这个案子不再继续了。
+
+</Reveal>
+
+**2.** 稳定币的规则和“哪些币归谁管”的规则，哪个更难被下一届政府改掉？为什么？
+
+<Reveal>
+
+稳定币的规则更难改，因为 GENIUS 是国会通过、总统签署的法律，要改得再立一次法。“哪些币归谁管”目前靠 SEC 与 CFTC 2026-03-17 的解释，监管机构自己就能改。CLARITY 法案本来要把它写成法律，但在 2026-09-15 受阻。
+
+</Reveal>
+
+**3.** 太子集团案里，“美国政府已经控制了这批比特币”和“这批比特币归美国政府”，有什么不同？
+
+<Reveal>
+
+前者是事实：币在政府保管的地址里。后者要等没收案判决。截至 2026-12-24 还没有判决，陈志否认指控，也有受害者在上诉争取自己的权利。这和战略比特币储备也有关：只有法院判归政府的币，才能放进储备。
+
+</Reveal>
+
+<Box kind="summary">
+
+两年里美国从“用起诉来管”转向撤诉、行政令、解释和豁免；稳定币走完立法，“哪些币归谁管”的 CLARITY 法案在参议院以 49 比 50 受阻；反洗钱和欺诈的旧账照收；战略储备承诺不卖却没有买；太子案的 127,271 枚比特币还没有判归谁。看一条规则，要问它是哪一种、谁能收回。
+
+</Box>
+
+## 来源与延伸阅读
+
+- 撤诉与旧账：SEC，[Coinbase 案](https://www.sec.gov/newsroom/press-releases/2025-47)、[Ripple 案](https://www.sec.gov/enforcement-litigation/litigation-releases/lr-26369)、[孙宇晨案](https://www.sec.gov/enforcement-litigation/litigation-releases/lr-26496)、[2026-03-17 的联合解释](https://www.sec.gov/newsroom/press-releases/2026-30-sec-clarifies-application-federal-securities-laws-crypto-assets)；The Block，[Kraken 等三案](https://www.theblock.co/news/regulation/2025-03-28-sec-formally-dismisses-enforcement-action-against-kraken-consensys-cumberland-drw-348606)、[特赦赵长鹏](https://www.theblock.co/post/375917/president-trump-pardons-former-binance-ceo-changpeng-zhao/)、[Storm 重审](https://theblock.co/news/regulation/2026-08-26-tornado-cash-roman-storm-retrial-april-2027-412761)、[Storm 的无罪动议](https://theblock.co/news/regulation/2026-12-15-us-court-jan-8-oral-ruling-tornado-cash-roman-storm-455725)、[Block 和解](https://theblock.co/news/regulation/2026-12-18-jack-dorsey-block-settle-charges-456074)；Unchained，[Block 实付 7.64 亿](https://unchainedcrypto.com/block-agrees-to-764-million-doj-deal-deferring-bank-secrecy-act-charge-over-cash-app/)；美国司法部，[赦免名单与日期](https://www.justice.gov/pardon/clemency-grants-president-donald-j-trump-2025-present)；Mother Jones，[孙宇晨与 WLFI](https://www.motherjones.com/politics/2025/02/sec-fraud-prosecution-chinese-crypto-entrepreneur-justin-sun-donald-trump-world-liberty-financial-tokens/)；NBC，[币安案撤销](https://www.nbcsandiego.com/news/business/money-report/sec-drops-binance-lawsuit-ending-one-of-last-remaining-crypto-enforcement-actions/3836346/)；[Fortune，司法部备忘录](https://fortune.com/crypto/2025/04/08/doj-ncet-disbands-memo-todd-blanche-trump/)；[Claims Journal，OKX](https://www.claimsjournal.com/news/national/2025/02/25/329137.htm)；[美国国税局，Samourai](https://www.irs.gov/node/153676)
+- 战略储备：[白宫行政令](https://www.whitehouse.gov/presidential-actions/2025/03/establishment-of-the-strategic-bitcoin-reserve-and-united-states-digital-asset-stockpile/)；The Block，[3 月 2 日的帖子](https://www.theblock.co/news/regulation/2025-03-02-trump-directs-working-group-to-move-forward-on-sol-xrp-and-ada-crypto-strategic-reserve-344092)、[综述](https://www.theblock.co/learn/macro/what-is-the-us-strategic-bitcoin-reserve-407371)；[Unchained，H.R. 8957](https://unchainedcrypto.com/strategic-bitcoin-reserve-bill-reaches-the-house-calendar-awaiting-a-floor-vote/)；[Decrypt，各州立法](https://decrypt.co/330965/these-u-s-states-have-passed-bitcoin-reserve-laws)
+- GENIUS 与 Circle：[PBS，白宫对利益冲突的回应](https://www.pbs.org/newshour/economy/watch-white-house-weighs-in-on-why-trump-plans-to-attend-memecoin-dinner)；[NBC，48 比 49](https://www.nbcnews.com/politics/congress/senate-vote-advance-crypto-bill-bipartisan-talks-trump-rcna205328)；[NBC，5 月 19 日 66 比 32](https://www.nbcnews.com/news/amp/rcna207809)；The Block，[USD1 与 MGX](https://www.theblock.co/news/business/2025-05-01-world-liberty-financials-usd1-binances-2-billion-investment-mgx-report-352830)、[68 比 30](https://www.theblock.co/news/regulation/2025-06-17-senate-passes-stablecoin-bill-turning-focus-to-house-358429)；[众议院表决记录](https://clerk.house.gov/evs/2025/roll200)；Circle：[首日收盘](https://fortune.com/2025/06/05/circle-ipo-share-price-opening-day/)、[开盘价（该文把收盘价写作 83.29，与多数报道不同）](https://news.crunchbase.com/public/crypto-stablecoin-circle-shares-soar-ipo-nyse/)、[发行条款](https://finance.yahoo.com/news/circle-raises-1-05-billion-230325081.html)、[新股与老股各多少](https://www.circle.com/pressroom/circle-announces-pricing-of-upsized-initial-public-offering)、[收入构成（Fortune）](https://fortune.com/crypto/2025/04/01/crypto-giant-circle-just-filed-for-an-ipo-here-are-5-key-takeaways)、[6 月 23 日收盘](https://finviz.com/news/87440/circle-internet-crcl-hits-7th-all-time-high-on-fiserv-partnership)、[2026-12-09](https://unusualwhales.com/news/circle-internet-group-stock-rises-chardan-coverage-2026-12-09)
+- CLARITY 与规则：[Latham & Watkins 立法追踪](https://www.lw.com/en/us-crypto-policy-tracker/legislative-developments)；The Block，[1 月](https://www.theblock.co/post/385704/coinbase-pulled-support-what-happened)、[5 月](https://www.theblock.co/news/regulation/2026-05-14-senate-banking-committee-advances-landmark-crypto-market-structure-bill-garners-some-democratic-support-401341)、[9 月](https://www.theblock.co/news/regulation/2026-09-15-this-one-stings-clarity-act-fails-senate-is-cryptos-biggest-regulatory-push-dead-415135)；[Bitcoin Magazine，委员会里的修正案](https://bitcoinmagazine.com/news/senate-committee-advances-clarity-act)；[The Defiant，票数构成](https://thedefiant.io/news/regulation/senate-blocks-clarity-act-49-50-with-no-democratic-votes-to-proceed)；[Cointelegraph 年终回顾](https://cointelegraph.com/magazine/hodlers-digest-2026-ai-apocalypse-bitcoin-cycle-vindicated-trump-trumps-everything)；[Memeburn，四名委员与四条规则](https://memeburn.com/the-senate-confirmed-four-sec-and-cftc-commissioners/)；[Troutman，12 月简报](https://www.troutman.com/insights/digital-assets-blockchain-newsletter-december-17-2026/)
+- 太子集团案：[美国司法部](https://www.justice.gov/opa/pr/chairman-prince-group-indicted-operating-cambodian-forced-labor-scam-compounds-engaged)；[Elliptic](https://www.elliptic.co/insights/15-billion-us-seizure-reveals-prince-groups-connection-to-iran-china-bitcoin-mining-theft/)；[Cointelegraph，中方报告](https://cointelegraph.com/news/china-raises-alarm-united-states-lubian-127k-bitcoin-hack)；[NBC，移交中国](https://www.nbcnews.com/world/asia/cambodia-extradites-alleged-scam-kingpin-chen-zhi-china-rcna252929)；[JD Supra，2026-09-25 的裁定与日程](https://www.jdsupra.com/legalnews/prince-group-bitcoin-forfeiture-scam-7732029/)；[AGB，转述财新](https://agbrief.com/news/china/29/07/2026/chinese-prosecutors-add-capital-charge-against-prince-group-founder-chen-zhi/)
+- 美国以外：Cointelegraph，[俄罗斯签署法律](https://cointelegraph.com/news/putin-signs-crypto-law-core-rules-take-effect-2026)；[The Block，2026 年亚洲监管回顾](https://www.theblock.co/news/regulation/2026-12-24-asias-crypto-regulation-enters-new-phase-of-maturity-in-2026-as-stablecoins-take-center-stage-455121)

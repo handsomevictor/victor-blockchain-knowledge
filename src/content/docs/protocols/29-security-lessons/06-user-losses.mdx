@@ -1,6 +1,6 @@
 ---
 title: 29.6　普通用户最常见的丢法
-description: 普通人丢钱，很少因为合约漏洞，多半是签错、转错、说出助记词或信错了人。本节列出十种常见丢法各自的破绽，讲钱包弹窗按什么顺序读，为什么小额试转也没救下那 5,000 万美元，钱包本身出问题（COLDCARD 弱随机数、被改装的 Ledger）时怎么办，出事后按情况先做什么、找哪里报案，以及怎样识别“帮你追回资金”的二次诈骗。附弹窗识读练习。
+description: 普通人丢钱，很少因为合约漏洞，多半是签错、转错、说出助记词或信错了人。本节列出十种常见丢法各自的破绽，讲钱包弹窗按什么顺序读，为什么小额试转也没救下那 5,000 万美元，钱包本身出问题（COLDCARD 弱随机数、被改装的 Ledger、Ledger 签名缺陷）时怎么办，出事后按情况先做什么、找哪里报案，以及怎样识别“帮你追回资金”的二次诈骗。附弹窗识读练习。
 sidebar:
   label: 29.6　普通用户怎么丢的
   order: 6
@@ -102,7 +102,7 @@ $$
 
 ## 钱包本身出了问题
 
-2026 年有两件事提醒我们：“硬件钱包 = 安全”太简单了。它要靠两个前提：**种子真的随机，设备真的没被动过。**
+2026 年有三件事提醒我们：“硬件钱包 = 安全”太简单了。它要靠三个前提：**种子真的随机，设备真的没被动过，签名时用的随机数也真的随机。**
 
 **COLDCARD（2026-07）：种子不够随机。** 2021 年 3 月的一次固件改动，让部分型号生成种子时没有用上硬件随机数。厂商说，较新的型号只有约 72 位随机性，不是应有的 128 位；最老的 Mk2、Mk3 最严重，厂商初步估计约 40 位。40 位意味着
 
@@ -115,6 +115,38 @@ $$
 **被改装的 Ledger（2026-10）：设备在路上被动过。** 东南亚一家**授权**经销商卖出的正品设备里被加了小零件，用户第一次设置时，屏幕上的助记词被读走并发送出去。Ledger 确认在一台受害者的设备里发现了植入物，称自家系统没有被攻破；第三方估计总损失 7,200 万–9,300 万美元，Ledger 没有确认。有报道说，这些设备的售价接近正价的一半。
 
 对应的习惯：优先从厂商官网直接买。授权经销商也不保险：这一案的卖家就是授权的，而且设备能通过 Ledger 的正品检测，因为检测的是芯片，不是外加的零件。便宜得反常的不买；收到时包装异常、或者**已经替你写好助记词**的，不用；大额资产可以用两家不同厂商的设备做多签。
+
+### Ledger 的签名缺陷（2026-12）：先看你要不要搬家
+
+这和上面被改装的那一起是两件事：设备没被动过，是软件里取随机数的一段程序写错了。
+
+| 你用 Ledger 做过什么 | 要做什么 |
+|---|---|
+| **只用过 Solana** | **不用为这件事搬家**，照常更新就行 |
+| 只用过以太坊，或比特币的 `bc1q…`、`3…`、`1…` 地址 | 不用搬 |
+| 比特币 `bc1p…` 账户**只收过、没转出过** | 不受影响，更新即可 |
+| 比特币 `bc1p…` 账户（Taproot），用旧版比特币应用（低于 2.6.0；老款 Nano S 低于 2.2.10）**转出过** | 先更新，再把钱搬走，见下 |
+| 用过 Kaspa、Qtum、Acre、Babylon Vault、Core、Hashi、**Solar** | 先更新，再把钱搬走，见下 |
+
+**为什么说只用 Solana 的人不用搬？** Ledger 2026-12-15 的技术报告列出全部八个受影响的应用：表里最后两行的那些。Solana 不在其中。报告没有单独写一句“Solana 没事”，但写明只有“临时抽随机数的 Schnorr 签名”会中招；Solana 用的是另一种签名 Ed25519，按标准从私钥和消息直接算出那个数，不临时抽（[6.6 节](../../../foundations/06-signatures/06-across-chains/)）。**Solar 不是 Solana**，是另一条链，只是名字像。安全公司慢雾另外提醒留意 Decred，Ledger 的名单里没有它。
+
+**错在哪。** 这些应用用 Schnorr 签名，每签一次要抽一个随机数。Ledger 的程序抽出来的数，最低 6 位永远一样。签得多了，别人拿公开在链上的签名就能反推出私钥（[6.4 节](../../../foundations/06-signatures/04-nonce/)）。Ledger 说助记词不受影响。比特币应用 2.6.0 在 2026-11-12 发布，系统和其他应用的修复在 12-11 发布。
+
+**要搬的人，按下面的顺序。**[Ledger 的说法](https://theblock.co/news/business/2026-12-11-ledger-confirms-flaw-in-older-bitcoin-app-versions-urges-affected-taproot-users-to-move-funds-today-454711)是当天就搬，不要拖。
+
+<Steps>
+
+1. 只在 Ledger Wallet 里更新系统和应用（比特币应用到 2.6.0 以上；老款 Nano S 到 2.2.10）。**只更新不够**：旧签名永远留在链上。
+2. 有铭文（Ordinals）或符文（Runes）的，先用认得它们的钱包搬走，不然可能被当成普通比特币花掉。
+3. 再搬比特币。Ledger 建议搬到一套**新的 24 个词**；最低限度，搬到另一个比特币账户或 `bc1q…` 地址。
+4. **搬到同一个 Taproot 账户的下一个地址，不算搬。** Ledger 说整个账户都可能有风险。
+5. 在设备屏幕上核对收款地址。
+
+</Steps>
+
+不要点邮件、短信、私信里的“Ledger 紧急迁移”链接，也不要在电脑或网页上输入助记词：每次出这种新闻，都有人冒充厂商。
+
+**损失没有官方总数。** 12 月 11 日 Ledger 说看到约 1 BTC 的可疑转出；几天后 Bitquery 按链上特征找出 521 个可能被转空的钱包、约 8 BTC，但不能确认都是盗窃。欧洲平台 Bitpanda 证实自己的 Kaspa 钱包被人未经授权转走：报道称那次一共转走约 15.9 亿枚 KAS（约 3,700 万美元），其中多少属于 Bitpanda 没有公布；转走的一方说是为了抢在攻击者前面保护，核实身份后归还。
 
 ## 出事之后，先做什么
 
@@ -194,7 +226,7 @@ $16^{12} / 16^{8} = 16^{4} = 65{,}536$ 倍。
 
 <Box kind="summary">
 
-普通人多半是签错、转错、说出助记词或信错人，规模最大的是自己把钱转给骗子的投资诈骗；读弹窗依次问：是我点的吗、哪一种、给谁、给多少多久、模拟结果对得上吗；试转和正式转账要用同一次复制的地址；硬件钱包依赖“种子随机、设备没被动过”两个前提；出事后先分清是授权、委托还是助记词泄露，助记词泄露只能换新钱包；报案走官方渠道，“帮你追回”先收费的按诈骗处理。
+普通人多半是签错、转错、说出助记词或信错人，规模最大的是自己把钱转给骗子的投资诈骗；读弹窗依次问：是我点的吗、哪一种、给谁、给多少多久、模拟结果对得上吗；试转和正式转账要用同一次复制的地址；硬件钱包依赖“种子随机、设备没被动过、签名用的随机数也随机”三个前提；出事后先分清是授权、委托还是助记词泄露，助记词泄露只能换新钱包；报案走官方渠道，“帮你追回”先收费的按诈骗处理。
 
 </Box>
 
@@ -204,5 +236,6 @@ $16^{12} / 16^{8} = 16^{4} = 65{,}536$ 倍。
 - FBI，[2025 年网络犯罪报告（PDF）](https://www.ic3.gov/AnnualReport/Reports/2025_IC3Report.pdf)；[假追回公司（2023）](https://www.ic3.gov/PSA/2023/PSA230811)、[假律师事务所（2025 更新）](https://www.ic3.gov/PSA/2025/PSA250813)
 - 欧洲三大金融监管机构，[加密货币诈骗须知（英文 PDF，2025-12）](https://www.esma.europa.eu/sites/default/files/2026-01/Factsheet_on_crypto_fraud_and_scams_CY_EN.pdf)：受骗后的步骤与本节一致，有各成员国语言版
 - Coinkite，[COLDCARD 安全公告](https://blog.coinkite.com/coldcard-mk3-seed-generation-warning/)、[随机性估计的技术说明](https://blog.coinkite.com/entropy-technical-backgrounder)；Revoke.cash，[permit 签名能不能撤销](https://revoke.cash/learn/approvals/what-are-eip2612-permit-signatures)；BleepingComputer，[Ledger 确认植入物](https://bleepingcomputer.com/news/security/ledger-confirms-hardware-wallet-spy-implant-behind-crypto-thefts)；Tom's Hardware，[授权经销商与正品检测](https://www.tomshardware.com/tech-industry/cryptocurrency/ledger-to-review-sales-and-anti-tamper-policies-after-usd93-million-hardware-wallet-supply-chain-attack-rogue-lte-implants-reportedly-stole-users-recovery-phrases)
+- Ledger，[签名缺陷的技术报告（2026-12-15，含受影响名单与搬家步骤）](https://www.ledger.com/blog-os-randomness-signatures-technical-report)；The Block，[哪些地址类型不受影响](https://theblock.co/news/business/2026-12-11-ledger-confirms-flaw-in-older-bitcoin-app-versions-urges-affected-taproot-users-to-move-funds-today-454711)；Altcoin Buzz，[Ledger 估计约 1 BTC](https://www.altcoinbuzz.io/ledger-1-btc-suspected-taproot-exploits)；Trending Topics，[Bitpanda 的 KAS](https://www.trendingtopics.eu/bitpanda-kaspa-ledger-bug-tokens/)；crypto.news，[慢雾的提醒](https://crypto.news/slowmist-ledger-wallet-vulnerability-private-key-exposure/)；The Block，[Bitquery 的 521 个钱包](https://www.theblock.co/newsletters/the-daily/2026-12-16-bitcoin-worst-bear-market-since-2015-senators-scrutinize-wlfis-bank-charter-more-crypto-news-455704)
 - Chainalysis，[2026 年的暴力抢劫](https://www.chainalysis.com/blog/violent-crypto-wrench-attacks-2026/)；美国司法部，[SafeMoon 首席执行官定罪](https://www.justice.gov/usao-edny/pr/chief-executive-officer-digital-asset-company-found-guilty-multi-million-dollar-crypto)、[量刑（IRS 新闻稿）](https://www.irs.gov/node/156136)
 - 法国公共服务网，[17Cyber 说明](https://www.service-public.gouv.fr/particuliers/vosdroits/R52059)；法国内政部，[THESEE：哪些能在网上报案](https://www.masecurite.interieur.gouv.fr/fr/demarches-en-ligne/thesee-arnaques-internet-plainte-en-ligne)

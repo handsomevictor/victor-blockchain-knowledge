@@ -13,7 +13,7 @@ export type Chapter = {
 export const parts: { id: PartId | "qa"; title: string; blurb: string }[] = [
   { id: "foundations", title: "Part I　不变的基础", blurb: "密码学、模运算与群、哈希、椭圆曲线、密钥与签名、比特币、共识理论。这些知识十年后依然成立。" },
   { id: "chains", title: "Part II　链的演化", blurb: "以太坊与 PoS、MEV、L2，深入 Solana 与 Hyperliquid，以及其他主要公链。" },
-  { id: "protocols", title: "Part III　协议与应用", blurb: "链与协议的关系，DEX、永续、借贷、稳定币、质押、预测市场、meme 发射台，以及头部项目图鉴。" },
+  { id: "protocols", title: "Part III　协议与应用", blurb: "链与协议的关系，DEX、永续、借贷、稳定币、质押、预测市场、meme 发射台，头部项目图鉴、行业全景与两年大事记。" },
   { id: "qa", title: "Part IV　问题驱动", blurb: "从一个具体问题出发，把数量级算清楚，再链接回相关章节。" },
 ];
 
@@ -56,6 +56,8 @@ export const chapters: Chapter[] = [
   { ...c(28, "protocols", "build-a-dapp", "做一个 dApp", "一个 Web3 应用由哪些部分组成，怎么搭起来？"), ready: true },
   { ...c(29, "protocols", "security-lessons", "安全与历史教训", "那些被盗的大案，分别错在哪一步？"), ready: true },
   { ...c(30, "protocols", "frontiers", "前沿", "量子计算机、账户抽象和 intents 会怎样改变这一切？"), ready: true },
+  { ...c(31, "protocols", "industry-overview", "行业全景：谁活着，谁死了", "和一年前、两年前相比，这个行业变成了什么样？"), ready: true },
+  { ...c(32, "protocols", "two-years", "两年大事记", "2024 年底到 2026 年底，到底发生了哪些事，经过是什么？"), ready: true },
 ];
 
 export function chapterByHeight(height: number): Chapter {

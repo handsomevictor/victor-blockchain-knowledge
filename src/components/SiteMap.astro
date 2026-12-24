@@ -5,6 +5,7 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
 const ch = (h: number) => chapters.find((c) => c.height === h)!;
 
 const layers: { name: string; what: string; heights: number[] }[] = [
+  { name: "纵览", what: "站远一点看：出过什么事，往哪里走，现在是什么样", heights: [29, 30, 31, 32] },
   { name: "应用", what: "你直接接触的东西：钱包、网页前端、各种 App", heights: [18, 27, 28] },
   { name: "协议", what: "部署在链上的程序：交易所、借贷、永续、稳定币……", heights: [19, 20, 21, 22, 23, 24, 25, 26] },
   { name: "扩展", what: "让链更快、更便宜、能互通、能读到外部数据", heights: [12, 13, 17] },
@@ -29,5 +30,5 @@ const layers: { name: string; what: string; heights: number[] }[] = [
       </div>
     </div>
   ))}
-  <p class="kb-map-note">从下往上读：每一层都建立在下面那层之上。起点是第 1 章：<a href={`${base}${chapterPath(ch(1))}/`}>为什么需要区块链</a>。亮色的章节已经写完，灰色的还在写。</p>
+  <p class="kb-map-note">从下往上读：每一层都建立在下面那层之上。起点是第 1 章：<a href={`${base}${chapterPath(ch(1))}/`}>为什么需要区块链</a>。</p>
 </div>

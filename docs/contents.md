@@ -216,7 +216,7 @@
 
 ## Part III 协议与应用
 
-链与协议的关系，DEX、永续、借贷、稳定币、质押、预测市场、meme 发射台，以及头部项目图鉴。
+链与协议的关系，DEX、永续、借贷、稳定币、质押、预测市场、meme 发射台，头部项目图鉴、行业全景与两年大事记。
 
 ### [第 18 章 链与协议](https://handsomevictor.github.io/victor-blockchain-knowledge/protocols/18-chains-and-protocols/)
 
@@ -387,6 +387,35 @@
 - [30.9 其他前沿：证明、隐私、AI 代理、机构](https://handsomevictor.github.io/victor-blockchain-knowledge/protocols/30-frontiers/09-other-frontiers/)
 - [30.10 回顾全书](https://handsomevictor.github.io/victor-blockchain-knowledge/protocols/30-frontiers/10-looking-back/)
 
+### [第 31 章 行业全景：谁活着，谁死了](https://handsomevictor.github.io/victor-blockchain-knowledge/protocols/31-industry-overview/)
+
+核心问题：和一年前、两年前相比，这个行业变成了什么样？
+
+- [31.1 一页看懂 2026 年底的行业](https://handsomevictor.github.io/victor-blockchain-knowledge/protocols/31-industry-overview/01-now/)
+- [31.2 扣掉币价以后，谁真的在增长](https://handsomevictor.github.io/victor-blockchain-knowledge/protocols/31-industry-overview/02-price-vs-quantity/)
+- [31.3 排名变迁：两年前的前三十名现在在哪](https://handsomevictor.github.io/victor-blockchain-knowledge/protocols/31-industry-overview/03-rankings/)
+- [31.4 一个项目能活多久](https://handsomevictor.github.io/victor-blockchain-knowledge/protocols/31-industry-overview/04-survival/)
+- [31.5 牛熊周期，和“四年一轮”靠不靠谱](https://handsomevictor.github.io/victor-blockchain-knowledge/protocols/31-industry-overview/05-cycles/)
+- [31.6 ETF 与囤币公司：币价之外的两台机器](https://handsomevictor.github.io/victor-blockchain-knowledge/protocols/31-industry-overview/06-etf-treasuries/)
+- [31.7 项目墓地：70 个倒下的名字](https://handsomevictor.github.io/victor-blockchain-knowledge/protocols/31-industry-overview/07-graveyard/)
+- [31.8 差点死但活下来的，和新面孔](https://handsomevictor.github.io/victor-blockchain-knowledge/protocols/31-industry-overview/08-survivors-newcomers/)
+- [31.9 潮起潮落：NFT、链游、社交、铭文、AI、RWA…](https://handsomevictor.github.io/victor-blockchain-knowledge/protocols/31-industry-overview/09-hype-sectors/)
+- [31.10 交易所、融资与监管：三张地图](https://handsomevictor.github.io/victor-blockchain-knowledge/protocols/31-industry-overview/10-exchanges-funding-rules/)
+- [31.11 看出来的规律，和以后自己怎么跟踪](https://handsomevictor.github.io/victor-blockchain-knowledge/protocols/31-industry-overview/11-lessons/)
+
+### [第 32 章 两年大事记](https://handsomevictor.github.io/victor-blockchain-knowledge/protocols/32-two-years/)
+
+核心问题：2024 年底到 2026 年底，到底发生了哪些事，经过是什么？
+
+- [32.1 大事年表：2024 年 11 月到 2026 年 12 月](https://handsomevictor.github.io/victor-blockchain-knowledge/protocols/32-two-years/01-timeline/)
+- [32.2 价格与爆仓：七次大跌和一次暴涨的经过](https://handsomevictor.github.io/victor-blockchain-knowledge/protocols/32-two-years/02-crashes/)
+- [32.3 监管转向：两年里规则怎样变的](https://handsomevictor.github.io/victor-blockchain-knowledge/protocols/32-two-years/03-policy/)
+- [32.4 四起大案的后来](https://handsomevictor.github.io/victor-blockchain-knowledge/protocols/32-two-years/04-big-hacks-aftermath/)
+- [32.5 其他事故与骗局](https://handsomevictor.github.io/victor-blockchain-knowledge/protocols/32-two-years/05-other-incidents/)
+- [32.6 热钱与叙事（上）：五个退潮的热潮](https://handsomevictor.github.io/victor-blockchain-knowledge/protocols/32-two-years/06-narratives-1/)
+- [32.7 热钱与叙事（下）：涨回来的，和留下来的](https://handsomevictor.github.io/victor-blockchain-knowledge/protocols/32-two-years/07-narratives-2/)
+- [32.8 关门与转型：谁走了，怎么走的](https://handsomevictor.github.io/victor-blockchain-knowledge/protocols/32-two-years/08-closures/)
+
 ## Part IV 问题驱动
 
 从一个具体问题出发，把数量级算清楚，再链接回相关章节。
@@ -402,7 +431,7 @@
 
 ## 交互组件
 
-共 93 个。代码在 `src/widgets/<名字>/`，测试在 `tests/<名字>.test.ts`。
+共 101 个。代码在 `src/widgets/<名字>/`，测试在 `tests/<名字>.test.ts`。
 
 | 组件 | 用在哪一页 | 同名测试 |
 |---|---|---|
@@ -423,6 +452,7 @@
 | `chaincompare` | [16.1 比较框架：用同一把尺子量所有链](https://handsomevictor.github.io/victor-blockchain-knowledge/chains/16-other-chains/01-framework/) | 有 |
 | `composer` | [18.3 可组合性：协议像乐高一样拼起来](https://handsomevictor.github.io/victor-blockchain-knowledge/protocols/18-chains-and-protocols/03-composability/) | 有 |
 | `curvetrade` | [26.2 联合曲线：价格怎样自己往上走](https://handsomevictor.github.io/victor-blockchain-knowledge/protocols/26-meme-launchpads/02-bonding-curve/) | 有 |
+| `cycleruler` | [31.5 牛熊周期，和“四年一轮”靠不靠谱](https://handsomevictor.github.io/victor-blockchain-knowledge/protocols/31-industry-overview/05-cycles/) | 有 |
 | `dappflow` | [28.1 一个 dApp 由哪几块组成](https://handsomevictor.github.io/victor-blockchain-knowledge/protocols/28-build-a-dapp/01-anatomy/) | 有 |
 | `dlog` | [2.6 离散对数：正着几百步，倒着极难](https://handsomevictor.github.io/victor-blockchain-knowledge/foundations/02-math-toolbox/06-discrete-log/) | 有 |
 | `doublespend` | [1.3 没有中心：大家各记一本账](https://handsomevictor.github.io/victor-blockchain-knowledge/foundations/01-why-blockchain/03-many-ledgers/) | 有 |
@@ -437,6 +467,7 @@
 | `finality` | [11.3 怎样达成一致：Gasper](https://handsomevictor.github.io/victor-blockchain-knowledge/chains/11-ethereum-pos/03-gasper/) | 有 |
 | `funding` | [15.4 价格与资金费：预言机价、标记价、每小时结算](https://handsomevictor.github.io/victor-blockchain-knowledge/chains/15-hyperliquid/04-funding/) | 有 |
 | `generals` | [9.3 拜占庭将军问题与 OM(1)](https://handsomevictor.github.io/victor-blockchain-knowledge/foundations/09-consensus-theory/03-byzantine-generals/) | 有 |
+| `graveyard` | [31.7 项目墓地：70 个倒下的名字](https://handsomevictor.github.io/victor-blockchain-knowledge/protocols/31-industry-overview/07-graveyard/) | 有 |
 | `hd` | [5.6 HD 钱包：一个助记词，无数个地址](https://handsomevictor.github.io/victor-blockchain-knowledge/foundations/05-keys-addresses-wallets/06-hd-wallet/) | 有 |
 | `healthliq` | [22.4 清算：谁来清算、赚多少、坏账从哪来](https://handsomevictor.github.io/victor-blockchain-knowledge/protocols/22-lending/04-liquidation/) | 有 |
 | `incidentlog` | [29.8 大案总表与五条教训](https://handsomevictor.github.io/victor-blockchain-knowledge/protocols/29-security-lessons/08-timeline/) | 有 |
@@ -463,6 +494,7 @@
 | `orderbook` | [15.3 HyperCore 订单簿：撮合、排序与手续费](https://handsomevictor.github.io/victor-blockchain-knowledge/chains/15-hyperliquid/03-orderbook/) | 有 |
 | `ordering` | [12.1 排序就是权力](https://handsomevictor.github.io/victor-blockchain-knowledge/chains/12-mev-pbs/01-ordering-power/) | 有 |
 | `parallel` | [16.3 Move 系：Sui 与 Aptos](https://handsomevictor.github.io/victor-blockchain-knowledge/chains/16-other-chains/03-move-chains/) | 有 |
+| `payoutrun` | [32.8 关门与转型：谁走了，怎么走的](https://handsomevictor.github.io/victor-blockchain-knowledge/protocols/32-two-years/08-closures/) | 有 |
 | `pbs` | [12.4 PBS 与 MEV-Boost](https://handsomevictor.github.io/victor-blockchain-knowledge/chains/12-mev-pbs/04-pbs-mevboost/) | 有 |
 | `pegarb` | [23.6 为什么会脱锚、怎样恢复](https://handsomevictor.github.io/victor-blockchain-knowledge/protocols/23-stablecoins/06-depeg/) | 有 |
 | `periodgrid` | [30.2 量子计算机能破什么、不能破什么](https://handsomevictor.github.io/victor-blockchain-knowledge/protocols/30-frontiers/02-what-quantum-breaks/) | 有 |
@@ -471,6 +503,7 @@
 | `popupquiz` | [29.6 普通用户最常见的丢法](https://handsomevictor.github.io/victor-blockchain-knowledge/protocols/29-security-lessons/06-user-losses/) | 有 |
 | `powercycle` | [2.4 群：会绕圈的运算](https://handsomevictor.github.io/victor-blockchain-knowledge/foundations/02-math-toolbox/04-groups/) | 有 |
 | `quorum` | [9.4 法定人数与 1/3 界限](https://handsomevictor.github.io/victor-blockchain-knowledge/foundations/09-consensus-theory/04-quorum/) | 有 |
+| `rankshift` | [31.3 排名变迁：两年前的前三十名现在在哪](https://handsomevictor.github.io/victor-blockchain-knowledge/protocols/31-industry-overview/03-rankings/) | 有 |
 | `ratecurve` | [22.2 利率模型：利用率曲线与拐点](https://handsomevictor.github.io/victor-blockchain-knowledge/protocols/22-lending/02-interest-rates/) | 有 |
 | `realsig` | [6.1 签名要解决什么](https://handsomevictor.github.io/victor-blockchain-knowledge/foundations/06-signatures/01-what-signatures-solve/)<br>[6.6 各条链用什么签名](https://handsomevictor.github.io/victor-blockchain-knowledge/foundations/06-signatures/06-across-chains/) | 有 |
 | `rent` | [14.2 账户模型：一切都是账户](https://handsomevictor.github.io/victor-blockchain-knowledge/chains/14-solana/02-accounts/) | 有 |
@@ -482,15 +515,19 @@
 | `script` | [7.3 比特币脚本：锁和钥匙](https://handsomevictor.github.io/victor-blockchain-knowledge/foundations/07-bitcoin-transactions/03-script/) | 有 |
 | `sealevel` | [14.3 交易与并行执行：Sealevel](https://handsomevictor.github.io/victor-blockchain-knowledge/chains/14-solana/03-sealevel/) | 有 |
 | `secp` | [4.6 secp256k1：比特币的曲线](https://handsomevictor.github.io/victor-blockchain-knowledge/foundations/04-elliptic-curves/06-secp256k1/) | 有 |
+| `sectorwaves` | [31.9 潮起潮落：NFT、链游、社交、铭文、AI、RWA…](https://handsomevictor.github.io/victor-blockchain-knowledge/protocols/31-industry-overview/09-hype-sectors/) | 有 |
 | `sigspace` | [30.5 抗量子的签名：用哈希做锁](https://handsomevictor.github.io/victor-blockchain-knowledge/protocols/30-frontiers/05-post-quantum-signatures/) | 有 |
 | `solfee` | [14.6 手续费、计算单元与本地费用市场](https://handsomevictor.github.io/victor-blockchain-knowledge/chains/14-solana/06-fees/) | 有 |
 | `spendrace` | [30.4 哪些币更危险：公钥露没露](https://handsomevictor.github.io/victor-blockchain-knowledge/protocols/30-frontiers/04-which-coins/) | 有 |
 | `spreadrisk` | [29.8 大案总表与五条教训](https://handsomevictor.github.io/victor-blockchain-knowledge/protocols/29-security-lessons/08-timeline/) | 有 |
 | `stableswap` | [20.5 稳定币兑换：Curve 的 StableSwap 与其他曲线](https://handsomevictor.github.io/victor-blockchain-knowledge/protocols/20-dex/05-stableswap/) | 有 |
 | `supply` | [8.4 矿工的收入与 2100 万上限](https://handsomevictor.github.io/victor-blockchain-knowledge/foundations/08-bitcoin-blocks-mining/04-reward-supply/) | 有 |
+| `survcurve` | [31.4 一个项目能活多久](https://handsomevictor.github.io/victor-blockchain-knowledge/protocols/31-industry-overview/04-survival/) | 有 |
 | `swapjourney` | [18.2 点一下“Swap”，背后发生了什么](https://handsomevictor.github.io/victor-blockchain-knowledge/protocols/18-chains-and-protocols/02-click-swap/) | 有 |
 | `terraspiral` | [23.5 算法型与失败：Terra 的死亡螺旋](https://handsomevictor.github.io/victor-blockchain-knowledge/protocols/23-stablecoins/05-algorithmic/) | 有 |
+| `thennow` | [31.1 一页看懂 2026 年底的行业](https://handsomevictor.github.io/victor-blockchain-knowledge/protocols/31-industry-overview/01-now/)<br>[31.2 扣掉币价以后，谁真的在增长](https://handsomevictor.github.io/victor-blockchain-knowledge/protocols/31-industry-overview/02-price-vs-quantity/) | 有 |
 | `thresholds` | [9.7 阈值表：1/3、1/2、2/3 分别能做什么](https://handsomevictor.github.io/victor-blockchain-knowledge/foundations/09-consensus-theory/07-thresholds/)<br>[同样的攻击在以太坊上需要多少 stake？1/3、1/2、2/3 分别能做什么？](https://handsomevictor.github.io/victor-blockchain-knowledge/qa/03-ethereum-pos-attack/) | 有 |
+| `timeline` | [32.1 大事年表：2024 年 11 月到 2026 年 12 月](https://handsomevictor.github.io/victor-blockchain-knowledge/protocols/32-two-years/01-timeline/) | 有 |
 | `toysig` | [6.2 最简单的思路：Schnorr](https://handsomevictor.github.io/victor-blockchain-knowledge/foundations/06-signatures/02-schnorr-idea/)<br>[6.3 ECDSA：比特币与以太坊的签名](https://handsomevictor.github.io/victor-blockchain-knowledge/foundations/06-signatures/03-ecdsa/)<br>[6.4 随机数 k 的生死线](https://handsomevictor.github.io/victor-blockchain-knowledge/foundations/06-signatures/04-nonce/) | 有 |
 | `txweight` | [7.4 SegWit 与 Taproot 的交易](https://handsomevictor.github.io/victor-blockchain-knowledge/foundations/07-bitcoin-transactions/04-segwit-taproot/) | 有 |
 | `unlock` | [19.3 分配与解锁：团队和投资人的币怎么锁](https://handsomevictor.github.io/victor-blockchain-knowledge/protocols/19-tokens-tokenomics/03-allocation-unlocks/) | 有 |

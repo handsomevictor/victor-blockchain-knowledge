@@ -2,14 +2,14 @@ import { describe, it, expect } from "vitest";
 import { chapters, parts } from "../src/data/chapters";
 
 describe("chapter registry", () => {
-  it("has 30 chapters with consecutive heights 1–30", () => {
-    expect(chapters).toHaveLength(30);
-    expect(chapters.map((c) => c.height)).toEqual(Array.from({ length: 30 }, (_, i) => i + 1));
+  it("has 32 chapters with consecutive heights 1–32", () => {
+    expect(chapters).toHaveLength(32);
+    expect(chapters.map((c) => c.height)).toEqual(Array.from({ length: 32 }, (_, i) => i + 1));
   });
   it("has unique slugs", () => {
-    expect(new Set(chapters.map((c) => c.slug)).size).toBe(30);
+    expect(new Set(chapters.map((c) => c.slug)).size).toBe(32);
   });
-  it("assigns parts per the spec: 1–9 foundations, 10–17 chains, 18–30 protocols", () => {
+  it("assigns parts per the spec: 1–9 foundations, 10–17 chains, 18–32 protocols", () => {
     for (const c of chapters) {
       const want = c.height <= 9 ? "foundations" : c.height <= 17 ? "chains" : "protocols";
       expect(c.part, `chapter ${c.height}`).toBe(want);

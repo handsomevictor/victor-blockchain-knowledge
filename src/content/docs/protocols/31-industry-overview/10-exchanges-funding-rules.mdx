@@ -1,0 +1,257 @@
+---
+title: 31.10　交易所、融资与监管：三张地图
+description: 中心化交易所的现货成交两年里缩到约四分之一，衍生品占到八成以上；Binance 被盗约 63 亿美元后份额掉了一截，但没有崩；四家交易所在半年里关门。风险投资的金额没塌，笔数一路减少，钱更集中；开发者活动和岗位都在减少。监管从“管不管”变成“谁发牌、发给谁”：十个地区截至 2026-12 的状态，各用两三句话说清。
+sidebar:
+  label: 31.10　交易所、融资与监管
+  order: 10
+---
+import Box from "~/components/Box.astro";
+import Reveal from "~/components/Reveal.astro";
+import Flow from "~/components/diagram/Flow.astro";
+
+前面几节看的是链上。这一节看链外的三样东西：**在哪里买卖，钱从哪里来，谁说了算。** 每样画一张地图。
+
+## 地图一：中心化交易所
+
+中心化交易所（CEX）就是替你保管币、替你撮合买卖的公司，例如 Binance、Coinbase。它们主要靠手续费赚钱，所以最怕的不是跌，是**没人交易**。
+
+### 三个时间点
+
+<Box kind="asof" date="2026-12-24" source="CoinDesk Data（原 CCData）交易所月报 2025-12、2026-11；2024-12 的数字经 crypto.news、CryptoSlate 转述。2026-12 整月的报告还没有出">
+
+| | 2024-12 | 2025-12 | 2026-11 |
+|---|---|---|---|
+| 现货成交 | 3.73 万亿美元 | 1.47 万亿 | 0.97 万亿 |
+| 衍生品成交 | 7.58 万亿 | 4.33 万亿 | 4.20 万亿 |
+| 衍生品占比 | 67% | 75% | 81.3% |
+| Binance 的现货份额 | 约 25%（据报道） | 25.0% | 22.5% |
+
+</Box>
+
+- **现货缩到约四分之一。** 要打个折扣看：2024-12 是当时的历史最高月，拿它当起点会放大跌幅。
+- **剩下的多是合约。** 衍生品（主要是[永续合约](../../21-perpetuals/)）从三分之二涨到八成以上。
+- **新长出来的一块是“股票永续”。** 用永续合约押注股票、黄金的涨跌：2026-11 成交 1.04 万亿美元，一个月涨了 69%，其中 Binance 占 66%。
+- **链上也分走了一些。** 同一份月报里，2026-11 现货成交有 17.3% 在 DEX，期货有 14.9%。
+
+### “份额”取决于分母
+
+<Box kind="pitfall" title="Binance 到底占多少？22.5%、42% 还是 68%？">
+
+三个数字都是 2026-11 的，都没有错：
+
+| 谁说的 | 数的是什么 | Binance |
+|---|---|---|
+| CoinDesk Data | 它跟踪的所有中心化交易所，现货，整月 | 22.5% |
+| Kaiko（经彭博转引） | 只算前十家，现货，月初那一周 | 约 42% |
+| CryptoQuant | 它选的一组交易所，现货加期货，到 11-17 | 约 68% |
+
+分母里算进多少家小交易所，决定了答案。小交易所的成交又常有刷量。所以**只能同一家和自己比**，不能跨家相减。
+
+</Box>
+
+### 被偷了 63 亿美元以后
+
+2026-10-29，Binance 的热钱包被盗约 63 亿美元，是有记录以来最大的一起。怎么被偷的，见 [29.4 节](../../29-security-lessons/04-bridges-signing/)；经过和后续，见 [32.4 节](../../32-two-years/04-big-hacks-aftermath/)。这里只看**客户和份额**有什么变化。
+
+- **谁赔。** Binance 说用公司资金、用户保护基金 SAFU 和一部分合约保险基金补上，用户余额不受影响。SAFU 里的比特币先从约 15,000 枚降到约 7,500 枚；11-28 又公告换成 5 亿枚 USDC，是 10 亿美元目标的一半，没有给出补满的时间。
+- **有没有挤兑。** 11-01 起分批恢复提款。头 9.5 小时净流出约 36 亿美元，几天里累计约 56 亿，公司说约占总资产的 3.5%。
+- **份额。** 含现货的三家口径方向一致，都是降：
+
+| 口径 | 之前 | 之后 |
+|---|---|---|
+| CoinDesk Data，整月现货 | 26.4%（10 月） | 22.5%（11 月） |
+| Kaiko，前十家，一周 | 约 48% | 约 42%；OKX 从约 11% 升到约 14% |
+| CryptoQuant，现货加期货 | 约 74%（9 月，由“其他约 26%”倒推） | 约 68%（11 月中） |
+
+只看衍生品，几乎没变：CoinGlass 的五家样本里，Binance 占成交从 51.3% 到 51.2%。
+
+所以可以说：**掉了一截，没有崩。** 这可以有两种读法，都对：规模大，才赔得起；也正因为规模大，风险才这么集中。
+
+### 小的在关门，大的在买牌照
+
+<Flow
+  width={500} height={410}
+  caption="同一场缩水，大小交易所走向两头。箭头表示“可能推动”，不是已经证明的因果。"
+  nodes={[
+    { id: "a", x: 0, y: 0, w: 215, h: 64, label: "现货成交缩水", sub: "手续费收入减少", tone: "warn" },
+    { id: "b", x: 285, y: 0, w: 215, h: 64, label: "牌照要求变多", sub: "合规成本上升", tone: "warn" },
+    { id: "c", x: 125, y: 125, w: 250, h: 60, label: "赚得少，花得多" },
+    { id: "d", x: 0, y: 250, w: 215, h: 64, label: "小交易所：撑不住", sub: "关门", tone: "muted" },
+    { id: "e", x: 285, y: 250, w: 215, h: 64, label: "大交易所：买公司", sub: "买的多是牌照", tone: "accent" },
+    { id: "f", x: 125, y: 350, w: 250, h: 58, label: "行业更集中", tone: "def" },
+  ]}
+  edges={[
+    { from: "a", to: "c" }, { from: "b", to: "c" }, { from: "c", to: "d" }, { from: "c", to: "e" }, { from: "d", to: "f" }, { from: "e", to: "f" },
+  ]}
+/>
+
+**关门的**，2026 年下半年至少有四家：
+
+| 交易所 | 停止时间 | 一句话 |
+|---|---|---|
+| AscendEX | 2026-07-01 | 说没有欧盟牌照，也缺钱；不保证能提多少、多久 |
+| BitMart | 2026-08-26 停止交易 | 后来承认储备有缺口；开曼法院 12-08 任命了三名临时清算人 |
+| BitMEX | 2026-09-23 | 永续合约的发明者，提前两个月通知 |
+| CoinEx | 2026-09-29 停止大部分服务；提款 12-22 截止 | 理由是市场低迷、合规成本高 |
+
+各家的经过见 [32.8 节](../../32-two-years/08-closures/)。对普通用户，教训只有一条：**关停公告发出的那一刻起，规则由平台定，先把资产取出来。**
+
+**买公司的。** 投行 Houlihan Lokey 统计，2025 年初到 2026-11，有 18 起收购买的是持牌机构，公开的金额共约 95 亿美元。例如 Coinbase 买下期权平台 Deribit（约 43 亿），Kraken 买下期货经纪商 NinjaTrader（至多 15 亿）和衍生品交易所 Bitnomial（至多 5.5 亿）。韩国的 Naver 想用换股方式合并 Upbit 的母公司，到 2026-11 还在反垄断审查。
+
+**上市的。** 同一家统计，2025 年以来在美国上市的 5 家数字资产公司里，有 3 家股价低于发行价。
+
+## 地图二：钱和人
+
+### 风险投资：金额没塌，笔数变少
+
+风险投资（VC）是把钱投给还没长大的公司，换股份或代币。
+
+<Box kind="asof" date="2026-12-24" source="Galaxy Research 历年报告；2026 年前三季经 HedgeCo 转述。“平均每笔”由本书相除得到">
+
+| 年 | 金额（美元） | 笔数 | 平均每笔 |
+|---|---|---|---|
+| 2021 | 约 310 亿 | — | — |
+| 2022 | 超过 300 亿 | — | — |
+| 2023 | 不到 100 亿 | — | — |
+| 2024 | 115 亿 | 2,153 | 约 530 万 |
+| 2025 | 约 200 亿 | 1,660 | 约 1,200 万 |
+| 2026 前三季 | 145 亿 | 1,040 | 约 1,400 万 |
+
+“—”表示本书没有核到笔数。2023 年的报告没有直接给金额，只知道 2025 年是它的两倍多。
+
+</Box>
+
+看金额，2025 年像是回暖；看笔数，却在一路减少：2026 年前三季的 1,040 笔折成全年约 1,390 笔，比 2024 年少约三分之一。**钱在流向更少、更大、更成熟的公司**：
+
+- 2025 年四季度，11 笔过亿美元的交易占了当季的 85%，其中一家银行类公司 Revolut 就占 30 亿。
+- 2026 年三季度，约 76% 的钱投给了后期公司；只有 3 只新的加密基金募成，是 2019 年三季度以来最少。
+
+Galaxy 列出的原因有：利率和宏观环境、AI 抢走了投资人的注意力、机构可以直接买 ETF 和[囤币公司](../06-etf-treasuries/)。
+
+### 开发者：都在减，减多少说不准
+
+- **Electric Capital**（2024 年度）：开发者总数比前一年少 7%；但入行两年以上的老手多了 27%，写了 70% 的代码。走的主要是新人。
+- **CoinDesk 引 GitHub 数据**（2026-03）：每周代码提交从 2025 年初的约 85 万次降到约 21 万次，少了约 75%。
+
+两份的数法不同，不能接成一条线。还要留意三件事：它们只看得见公开的代码库；AI 帮忙写代码，会改变“一次提交”的分量；有人为了空投资格而建的假项目退场，也会让数字下降。
+
+### 裁员：是不是创纪录，看你怎么数
+
+招聘网站的统计（GNcrypto 转述，到 2026-10-03）：2026 年至少 60 家公司宣布裁员，超过 7,411 人。家数比此前最多的 2023 年（38 家）还多。
+
+可是其中约 4,000 人来自一家公司：支付公司 Block。它算不算“加密行业”有争议。**去掉它，约 3,411 人，反而少于 2022 年的 3,810 人。**
+
+其他较大的有：Coinbase 5 月宣布裁约 14%，以太坊基金会 6 月裁 54 人（约 20%）。给出理由的公司里，27 家说市场，22 家说重组，9 家说 AI。这类统计只数公开宣布的，天然偏低。
+
+## 地图三：谁发牌，发给谁
+
+两年前的问题多是“这东西到底管不管”。到 2026 年底，多数地方的问题变成了：**谁发牌照，发给谁，没有牌照怎么办。**
+
+<Box kind="asof" date="2026-12-24" source="各地监管机构公告、律所说明与媒体报道，逐条见下文与文末">
+
+| 现在的做法 | 地区 |
+|---|---|
+| 全面持牌，已经生效 | 欧盟（含法国）、新加坡、阿联酋 |
+| 交易平台已持牌，正在扩大范围 | 香港 |
+| 法律已通过或规则已定，还没生效 | 英国、日本 |
+| 稳定币有法，其余靠监管机构写规则 | 美国 |
+| 保护用户的法已有，第二部还是草案 | 韩国 |
+| 禁止 | 中国大陆 |
+
+</Box>
+
+下面只描述状态，**不是法律意见**。规则变得很快，以当地监管机构的最新公告为准。
+
+### 美国
+
+稳定币有了联邦法律：GENIUS 法案，2027-01-18 生效（[23.8 节](../../23-stablecoins/08-landscape/)）。其余的币归谁管，还没有法律：CLARITY 法案 2026-09-15 在参议院的程序性投票以 49 比 50 没能推进（需要 60 票），报道认为要等下一届国会。
+
+两年里最大的变化，是从“先起诉再说”转到“先写规则”。2026-03-17，证券监管机构 SEC 和期货监管机构 CFTC 联合解释了哪些代币不算证券（[26.8 节](../../26-meme-launchpads/08-risks-regulation/)）。SEC 8 月提出 Regulation Crypto Assets，CFTC 10 月就零售杠杆交易征求意见，**两份都还不是最终规则**。预测市场的争议见 [25.8 节](../../25-prediction-markets/08-risks-regulation/)。
+
+### 欧盟
+
+《加密资产市场条例》（MiCA）让一张牌照通行全欧盟。它对交易平台等服务商从 2024-12-30 起适用，但给原先在各国登记的公司留了过渡期，**最晚到 2026-07-01 结束**。之后没有牌照，就要停止或限制对欧盟客户的服务。
+
+本书数了欧盟监管机构 ESMA 2026-12-22 版的登记册：共 434 家在册，其中约 200 家是新发的加密牌照，约 190 家是银行、券商等走的通知程序，其余没有注明。Kraken、Coinbase、OKX、Bybit 等在册；Binance 不在，它在 6 月撤回了在希腊的申请。
+
+### 法国
+
+法国 2019 年就有自己的登记制度（PSAN），是欧洲较早的。它随 MiCA 的过渡期一起结束：据金融市场管理局 AMF 的除名名单，没拿到 MiCA 牌照的，2026-07-02 起自动除名。登记册里法国有 39 家，仅次于德国的 144 家（德国有 136 家是银行等走通知程序；只数新发的牌照，法国有 31 家，是各国里最多的）。
+
+税收方面，2027 年预算的最终文本没有采纳“加密货币换成稳定币也要征税”等提议，只留下对拒绝向税务机关提供信息的中介罚款（专业媒体 Cryptoactu 2026-12-18 报道）。法国封锁 Polymarket 的事见 [25.8 节](../../25-prediction-markets/08-risks-regulation/)。
+
+### 英国
+
+金融监管局 FCA 2026-06-30 公布了最终规则，覆盖交易平台、托管、中介、稳定币发行和质押。公司要在 2026-09-30 到 2027-02-28 之间申请，制度 **2027-10-25** 生效。在那之前，FCA 对加密公司只管两件事：反洗钱和广告。
+
+### 香港
+
+到 2026-12，有 13 家持牌交易平台、2 家持牌稳定币发行人。2026-11-20 公布了新的条例草案，要把买卖、咨询、资产管理和托管也纳入牌照。草案 12-02 提交立法会，还没有通过。生效日期没有定；政府说会考虑业界需要多少时间，但到时只递了申请、没拿到牌照的，不能继续营业。
+
+### 新加坡
+
+服务本地客户的公司，一直要按已有的法律持牌。变化在于：2025-06-30 起，**人在新加坡、只服务海外客户的公司也要牌照**，而金管局明说“一般不会发”。只涉及使用权和治理权的代币，不在这套新规里。稳定币的专门立法还在征求意见（[23.8 节](../../23-stablecoins/08-landscape/)）。
+
+### 韩国
+
+2024-07 起有一部保护用户的法律。管发行、稳定币和交易所股权的第二部，2026-11-24 才有政府草案：交易所大股东原则上最多持股 20%，经批准可到 34%；韩元稳定币先由银行占多数的联合体发行。它还要经国会审议。
+
+对个人加密收益征 22% 的税，2026-12-02 第四次推迟，改到 2029-01 开始。交易平台从 2027 年起要先报送交易数据。
+
+### 日本
+
+2026-07-15 国会通过修法，把加密资产从“支付手段”改归“金融商品”：内幕交易规则收紧，无牌经营的最高刑期从 3 年提到 10 年。公布后一年内施行。单独按约 20% 征税预计从 2028-01 开始，现在最高可到 55%。本地的比特币现货 ETF 有了法律基础，但还没有获批。
+
+### 阿联酋
+
+四套制度并行：联邦的资本市场管理局、迪拜的 VARA、迪拜国际金融中心的 DFSA、阿布扎比金融区 ADGM 的监管局。2026-04，联邦的新框架把受监管的业务从 3 类扩到 8 类；2026-03-31 起，VARA 正式允许持牌平台做衍生品，对散户设了限制。Binance 的全球站拿到了 ADGM 的授权，按公告从 2026-01-05 起由三家当地实体运营。
+
+### 中国大陆
+
+虚拟货币相关业务仍属于非法金融活动。2026-02-06，八个部门的新通知取代了 2021 年的旧通知，范围更宽：没有经过批准，境内外任何人都不得发行挂钩人民币的稳定币；境内做真实资产代币化原则上禁止；用境内资产到境外去做，要先取得同意或备案。
+
+### 把十个地方放在一起看
+
+- **方向相近，速度不同。** 除了中国大陆，其余九地都在往“持牌经营”走，只是有的已经生效，有的还在排队。
+- **牌照会清场。** 欧洲原先在各国登记的公司，据业内人士说超过 3,000 家，如今在册的是几百家。这和上面“小交易所关门”可能是同一件事的两面。
+- **有牌照不等于安全。** 牌照管的是资本、托管、信息披露；币价涨跌、合约漏洞、你签错了名，它都管不到。
+
+## 自测
+
+**1.** 一篇文章写：“Binance 份额从 48% 暴跌到 22.5%。”两个数字都查得到出处，错在哪里？
+
+<Reveal>
+
+48% 是 Kaiko 的口径，只算前十家交易所，看一周；22.5% 是 CoinDesk Data 的口径，算它跟踪的所有交易所，看一整月。分母不同，不能相减。同口径比，是 48% → 42%，或 26.4% → 22.5%。
+
+</Reveal>
+
+**2.** 2025 年的加密风险投资从 115 亿涨到约 200 亿美元，能不能说“创业者更容易拿到钱了”？
+
+<Reveal>
+
+不能。同一年笔数从 2,153 笔降到 1,660 笔，平均每笔从约 530 万升到约 1,200 万。钱更多流向少数大公司，光是四季度 11 笔大交易就有约 73 亿美元。对刚起步的小团队，机会反而可能变少。
+
+</Reveal>
+
+**3.** 有人说：“MiCA 2024-12-30 就适用了，所以从那天起欧盟所有交易所都有牌照。”少了什么？
+
+<Reveal>
+
+少了过渡期。原先在各国登记的公司，最晚可以继续营业到 2026-07-01，各国还可以定得更短。所以“开始适用”和“没牌照就得停”之间，隔了最多一年半。
+
+</Reveal>
+
+<Box kind="summary">
+
+交易所：两年里现货成交缩到约四分之一，合约占到八成以上，小的关门、大的买牌照，Binance 被盗后份额掉了一截但没有崩；钱和人：风险投资笔数变少、更集中，开发者活动和岗位都在减少，减多少要看口径；监管：多数地区从“管不管”走到“谁发牌、发给谁”，欧盟已经清场，美国靠监管机构写规则，中国大陆继续禁止。
+
+</Box>
+
+## 来源与延伸阅读
+
+- 交易所份额：CoinDesk Data，[2026-11](https://www.coindesk.com/research/exchange-review-2026-november)、[2026-10](https://coindesk.com/research/exchange-review-october-2026)、[2025-12](https://www.coindesk.com/research/exchange-review-december-2025)；crypto.news，[2024-12 的成交](https://crypto.news/crypto-spot-trading-surpasses-may-2021-peak-fueling-11-3t-activity-ccdata/)；[Kaiko 数据（CryptoPotato）](https://cryptopotato.com/binances-spot-market-share-drops-to-42-after-6-3b-hack-as-okx-gains/)；[CryptoQuant](https://cryptoquant.com/insights/quicktake/6afcd2ca1dd13d48fe9743dc-Binance-Still-Holds-Two-Thirds-of-the-Market-After-One-of-Cryptos-Largest-Hacks)；Cointelegraph，[SAFU 减半](https://cointelegraph.com/news/binance-safu-btc-balance-halves-recovery-unclear)；crypto.news，[SAFU 换成 USDC](https://crypto.news/binance-safu-500-million-usdc-7500-btc/)；[CoinGlass](https://www.coinglass.com/learn/facts-after-the-hack-20261118-67c938477a90935f-en)
+- 关门与并购：The Block，[AscendEX](https://www.theblock.co/news/business/2026-07-09-ascendex-shuts-down-407654)、[BitMEX](https://www.theblock.co/news/business/2026-07-23-bitmex-to-shut-down-permanently-409495)、[CoinEx](https://www.theblock.co/news/business/2026-09-15-coinex-shut-down-414788)；FinanceFeeds，[买的是牌照](https://financefeeds.com/crypto-exchange-consolidation-license-deals/)；Korea Times，[Naver 与 Upbit 母公司](https://www.koreatimes.co.kr/business/companies/20261110/antitrust-review-of-navers-dunamu-takeover-to-conclude-by-year-end)
+- 融资与用工：Galaxy，[2025 年四季度](https://www.galaxy.com/insights/research/crypto-blockchain-venture-capital-q4-2025)、[2024 年四季度](https://www.galaxy.com/insights/research/crypto-blockchain-venture-capital-q4-2024)、[2022 年](https://galaxy.com/insights/research/2022-crypto-vc-comes-down-to-earth)；HedgeCo，[2026 年三季度](https://hedgeco.net/news/10/2026/crypto-venture-investment-fell-20-to-4-5-billion-in-the-third-quarter-and-only-three-new-funds-closed-galaxy-said.html)；[Electric Capital 开发者报告](https://www.developerreport.com/developer-report)；digitaltoday，[代码提交减少](https://www.digitaltoday.co.kr/en/view/38796/crypto-developer-exodus-accelerates-github-code-commits-fall-75-percent)；GNcrypto，[裁员统计](https://www.gncrypto.news/news/crypto-layoffs-hit-record-2026-adoption-grows/)
+- 美国与欧洲：American Banker，[CLARITY 投票](https://www.americanbanker.com/news/crypto-market-structure-bill-fails-in-senate-vote-49-50)；Orrick，[49 比 50，未到所需的 60 票](https://www.orrick.com/en/Insights/2026/10/The-CLARITY-Act-Stalls-in-the-Senate-Whats-Next-for-Digital-Asset-Regulation)；Mayer Brown，[CFTC 征求意见](https://www.mayerbrown.com/en/insights/publications/2026/11/cftc-previews-a-federal-framework-for-some-retail-crypto-asset-transactions)；[ESMA 登记册（CSV）](https://www.esma.europa.eu/sites/default/files/2024-12/CASPS.csv)；The Block，[MiCA 过渡期结束](https://www.theblock.co/news/regulation/2026-07-01-europes-mica-crypto-regime-is-fully-in-force-heres-who-wins-and-loses-406766)；法国 AMF，[过渡期结束](https://www.amf-france.org/en/news-publications/news-releases/crypto-assets-end-pacte-law-and-european-mica-regulation-transitional-period-establishes-new-role)、[除名名单（网页存档）](https://web.archive.org/web/20261223054447id_/https://www.amf-france.org/sites/institutionnel/files/pdf/61000/en/List_of_DASPs_delisted.pdf)；Cryptoactu，[2027 年预算（法语）](https://cryptoactu.com/budget-2027-cryptos-echappent-taxes/)；英国 FCA，[最终规则](https://www.fca.org.uk/news/press-releases/fca-sets-landmark-crypto-rules-cement-uks-place-global-hub)
+- 亚洲与中东：crypto.news，[香港草案](https://crypto.news/hong-kong-crypto-licensing-bill-legco/)；新加坡金管局，[2025-06 说明](https://www.mas.gov.sg/news/media-releases/2025/mas-clarifies-regulatory-regime-for-digital-token-service-providers)；digitaltoday，[韩国草案](https://www.digitaltoday.co.kr/en/view/130162/exchange-major-shareholder-stake-capped-at-20-percent-won-stablecoin-bank-led)；Cointelegraph，[韩国推迟征税](https://cointelegraph.com/news/south-korean-parliament-passes-bill-delaying-crypto-tax-until-2029)；The Block，[日本修法](https://www.theblock.co/news/regulation/2026-07-15-japan-passes-key-bill-408361)；Clyde & Co，[阿联酋](https://www.clydeco.com/en/insights/2026/05/uae-virtual-assets-update-q2-2026)；ADGM，[Binance 授权](https://www.adgm.com/media/announcements/binance-becomes-first-crypto-exchange-to-secure-a-global-license-under-adgm-framework-setting-a-new-standard-in-digital-asset-regulation)；Norton Rose Fulbright，[中国八部门通知](https://www.nortonrosefulbright.com/en/insights/publications/2026/04/china-rolls-out-updated-crypto-framework-establishing-the-legal-regime-for-rwa-tokenization)

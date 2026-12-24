@@ -1,0 +1,333 @@
+---
+title: 32.8　关门与转型：谁走了，怎么走的
+description: 2026 年走掉的，多半不是被黑，而是没有收入。本节讲六件事：BitMEX、CoinEx、BitMart 三种关门方式，最后一家从“有序关停”变成法院临时清算；小二层关停潮和 EigenDA 退场；全年一百多个项目关门的共同原因；InfoFi 赛道因为一个接口一天归零；USDS 一天被赎回 20 多亿美元、锚没断，同一周另一个池子却真的取不出钱；Aave 内战和三支核心团队离开。附挤兑模拟：谁先跑，谁拿全额。
+sidebar:
+  label: 32.8　关门与转型
+  order: 8
+---
+import Box from "~/components/Box.astro";
+import Reveal from "~/components/Reveal.astro";
+import Flow from "~/components/diagram/Flow.astro";
+import Widget from "~/components/Widget.astro";
+import { Steps } from "@astrojs/starlight/components";
+import PayoutRun from "~/widgets/payoutrun/PayoutRun.svelte";
+
+2022 年的倒闭像多米诺骨牌：一家倒，拖垮一串。2026 年不一样，大多不是谁传染谁，是**一家一家各自没了收入**。
+
+这一节看他们是怎么走的。走法不同，用户的结局差很多。时间没有特别说明的，都是 UTC。
+
+## 1. 三家交易所，三种关门方式
+
+**一句话版：三家都说“有序退出”，一家提前两个月通知，一家给足三个月，一家两个月后承认储备早就有洞。**
+
+| | BitMEX | CoinEx | BitMart |
+|---|---|---|---|
+| 成立 | 2014 | 2017 | 2017 |
+| 宣布 | 2026-07-23 | 2026-09-15 | 2026-07-26 |
+| 停止交易 | 09-23 | 09-29 | 08-26 |
+| 截至 12-24 能提款吗 | 能，但要收费 | 12-22 截止，余额转托管 | **不能** |
+| 没提走的钱 | 每月扣费 | 每月扣原余额的 5% | 等法院处理 |
+
+背景是生意缩水。Kaiko 的数据（INLEVEL9 引）：2026 年 8 月初，44 家交易所现货日均成交约 150 亿美元，比 1 月高点少约七成。蛋糕小了，小店先撑不住。
+
+### BitMEX：发明者退场
+
+它做出了 100 倍杠杆的永续合约，今天加密行业成交最多的产品（[21.1 节](../../21-perpetuals/01-futures-to-perps/)）。据 INLEVEL9，它的衍生品份额从 2018 年的 57% 降到了 0.08%。
+
+- 2024 年，承认违反美国《银行保密法》；2025-01 又被罚 1 亿美元；2025-03，几位联合创始人获总统特朗普赦免。
+- 2025-02，请投行找买家，没有公布结果。
+- 2026-07-23 宣布关闭：08-26 起只能减仓，09-23 04:00 关门，没平的仓位强制平掉。
+- 公司说决定来自对业务和行业的战略评估，**与法律、监管无关**。
+- 没提走的余额，实名用户每月收费：50 美元等值，或按年 1% 折算，取高的那个。2027-01-01 起年费率升到 5%，每月最低仍是 50 美元。
+
+### CoinEx：体面收场
+
+创始人说考虑过卖掉，最后选择干净地结束；交易所没能像他希望的那样“伟大”，但想给它一个像样的结局。理由是市场低迷、成交萎缩、合规成本上升，安全风险越来越难控制。
+
+- 09-29 停止大部分服务，之后没提走的资产可能被换成 USDT。
+- 12-22 停止提款。剩下的转到独立托管，**每月扣原余额的 5%**，领取截止 2028-08-22。
+
+按 5% 算，20 个月正好扣完。而从 2026-12-22 到 2028-08-22，也正好是 20 个月。**“体面”也有截止日。**
+
+### BitMart：从“有序关停”到法院临时清算
+
+| 时间 | 发生了什么 |
+|---|---|
+| 2026-05-23 | 有用户说提不了款；公司称是风控拦下 239 个关联账户，运营正常，并承诺发储备证明 |
+| 06 | 称拿到澳大利亚牌照，有 1,300 万用户 |
+| 07-24 | 全球首席执行官被通知解职（他本人说法） |
+| 07-26 | 发布关停公告。他说自己事先不知情，是公告出来才知道的。平台币 BMX 一天跌近 60%；5 月承诺的储备证明仍没有发 |
+| 08-26 | 停止交易 |
+| 09-30 | 提出方案，首次承认储备被 2021 年那次盗窃掏掉约 **3.195 亿美元**（按 2021-12-04 的币价）；拟把余额换成美元债权，用现金和两种代币偿还 |
+| 11-02 | 又被盗一次，创始人称金额小；Bitquery 查到约 39 万美元可疑转出 |
+| 11-24 | 五名用户向法院申请清盘 |
+| 12-08 | 开曼大法院任命三名临时清算人，**董事会权力暂停**，方案冻结 |
+| 2027-01-20（定期） | 清盘申请开庭 |
+
+2021 年那次被盗，当时报道的损失是 1.5 亿到 2 亿美元，公司说会自己承担。现在说是 3.195 亿（按 2021-12-04 的币价），差额没有公开解释。这是当年的损失，不等于现在的缺口；现在缺多少，还没有核实过的数字。按公司的说法，牛市的利润让它又撑了几年。如果这个说法属实，**窟窿存在了将近五年，用户一直不知道。**
+
+清算人说，现在还不能提款，也不能登记债权，能拿回多少“为时过早”。他们提醒：不会索要密码、助记词或手续费，也不会主动在社交软件上联系任何人。**自称“帮你追回”的，都按骗子处理。**
+
+<Flow
+  width={500} height={420}
+  caption="同一句“有序关停”，后面三条路。决定走哪一条的，是公告那天储备还在不在，而这恰恰是用户看不到的。"
+  nodes={[
+    { id: "a", x: 125, y: 0, w: 250, h: 60, label: "公告：我们将有序关停", sub: "三家都这样开头", tone: "accent" },
+    { id: "b", x: 0, y: 130, w: 150, h: 80, label: "BitMEX", sub: "称资产多于负债" },
+    { id: "c", x: 175, y: 130, w: 150, h: 80, label: "CoinEx", sub: "给三个月提款" },
+    { id: "d", x: 350, y: 130, w: 150, h: 80, label: "BitMart", sub: "储备证明没有发", tone: "warn" },
+    { id: "e", x: 0, y: 290, w: 150, h: 100, label: "一直能提\n拖着就扣费", tone: "def" },
+    { id: "f", x: 175, y: 290, w: 150, h: 100, label: "到期转托管\n20 个月扣完", tone: "def" },
+    { id: "g", x: 350, y: 290, w: 150, h: 100, label: "提款停了\n等法院", tone: "warn" },
+  ]}
+  edges={[ { from: "a", to: "b" }, { from: "a", to: "c" }, { from: "a", to: "d" }, { from: "b", to: "e" }, { from: "c", to: "f" }, { from: "d", to: "g" } ]}
+/>
+
+**教训：关停公告发出那一刻起，规则由平台定。先提走，再看公告写了什么。**
+
+## 2. 小二层关停潮
+
+**一句话版：链没有坏，账本坏了。**
+
+2024 年 3 月，以太坊给二层网络开了便宜的数据通道（blob，[13.5 节](../../../chains/13-scaling-l2/05-data-blobs/)）。成本降了，手续费也跟着降，用户省了钱，小链却养不起自己。
+
+| 项目 | 宣布 → 停运 | 关门前的账 |
+|---|---|---|
+| Polygon zkEVM | 2025-06-11 → 2026-07 初 | 官方承认缺少特色、跟不上升级 |
+| Loopring | 2026-06-28 → 当天 | 最早的 ZK rollup 之一；不能跑通用程序，没多少人用 |
+| Blast | 2026-10-02 → 网页开到 10-26 | 存款从 20 多亿美元降到 3,200 万；定序器收入从一个月 350 万（2024-06）降到 **1,793 美元**（2026-09） |
+| Abstract | 2026-10-06 → 12-15 | 胖企鹅母公司做的；两年亏掉“数千万美元”，每天链费约 3,900 美元 |
+| Sophon | 2026-06 → 11-30 | 融资约 7,000 万；每天 100–200 人用，链费约 30 美元 |
+| Eclipse | 2026-12-22 → 2027-03-31 | 融资 6,500 万；没有给理由 |
+
+Sophon 的账最好懂。一天收 30 美元，一年约 1.1 万；而它一年的运营成本超过 300 万：
+
+$$
+\frac{30 \times 365}{3{,}000{,}000} \approx 0.4\%
+$$
+
+收入连成本的千分之四都不到。
+
+**钱都去哪了？** Castle Labs 跟踪 18 条二层：截至 12-21 的 30 天里，Base、Robinhood Chain、Arbitrum One 三条拿走九成以上手续费，其余 15 条加起来不到 50 万美元。
+
+以太坊创始人 Vitalik Buterin 在 2026-02-03 说，二层原来的设想已经“不再说得通”，需要新的路：一方面二层去中心化得比预期慢，另一方面主网自己也变快、变便宜了。
+
+### 给二层供货的也走了：EigenDA
+
+**EigenDA** 是卖“便宜数据存放”的服务，客户就是这些二层（[24.6 节](../../24-staking-restaking/06-restaking/)）。2026-12-17，开发方 Eigen Labs 宣布关掉它，六家大客户 2027 年一季度迁走。
+
+它的理由很直白：公司现在是一家前沿 AI 实验室。2027 年绝大部分研发和招聘会放在两个 AI 产品上；说没有裁员计划，EigenLayer 的安全维护会留人。
+
+从 12-14 到 12-22，九天里三家先后宣布退出：Velocity（原 Drift）、EigenDA、Eclipse。Velocity 的经过在 [32.4 节](../04-big-hacks-aftermath/)。
+
+### 关链时，钱怎么拿回来
+
+各家的规矩很不一样：
+
+| 项目 | 过了截止日会怎样 |
+|---|---|
+| Polygon zkEVM | 钱包里的余额自动转到以太坊，等人领取，2027-12-31 后视为放弃；锁在应用里的不会自动转 |
+| Loopring | 团队把余额直接退回以太坊地址，手续费由团队出 |
+| Blast | 网页关了，还能自己和以太坊上的桥合约打交道，普通人很难操作 |
+| Abstract | 12-15 后留在链上的取不回；有用户发现迁移前要先同意放弃集体诉讼 |
+| Sophon | 过期资产可能永久取不出 |
+| Eclipse | 2027-02-15 前发起、02-28 前领取；官方警告**部分代币可能没有路径离开** |
+
+**教训：看到关链公告，先把钱从应用（借贷、流动性池）里取出来，再过桥，不要拖到最后一周。**
+
+## 3. 一百多个项目：为什么是这一年
+
+数字先说清楚，因为各家数法不同，**不能相加**：
+
+| 谁数的 | 多少 | 截至 |
+|---|---|---|
+| RootData（CoinDesk 引） | 100 多个：关停、破产或长期没动静 | 2026-08 初 |
+| DeFiLlama（CCN 引） | 100 个关停公告，其中 40 个在最近 90 天 | 2026-08 |
+| 研究者 Stacy Muur（CCN 引） | 82 个 | 2026-10 |
+| INLEVEL9 | 81 个 | 2026-10 |
+
+DeFiLlama 归纳的头号原因是**产品没多少人需要**，然后是钱花完、收入不够。被盗只排在后面。
+
+最能说明问题的是 Tally：给 500 多个协议提供投票工具，经手过 10 亿美元以上的付款，仍然关门了。**有人用，不等于有人付钱。**
+
+还有一个隐藏的机关。很多项目用**自己发的代币**付工资、补贴用户。CoinDesk 说，这轮熊市里多数小币跌了七到九成，“账上的钱还能花多久”也就跟着缩水了。
+
+## 4. InfoFi：命脉在别家公司的一个接口上
+
+**一句话版：X 关掉一个权限，一条赛道当天归零。**
+
+“InfoFi”的玩法是发帖赚积分。最大的一家 Kaito 有个产品叫 Yaps：读取你在 X 上发的内容，按影响力打分，项目方拿代币奖励高分的人。
+
+问题也明显：为了拿分，大量账号用 AI 批量发帖、到处刷回复。
+
+| 时间 | 发生了什么 |
+|---|---|
+| 2025-02 | Kaito 发币，完全稀释估值一度接近 20 亿美元 |
+| 2026-01-15（周四） | X 的产品负责人 Nikita Bier 宣布，不再允许“发帖有奖”的应用，并**已经撤销**它们的接口权限，理由是带来大量 AI 垃圾和刷屏 |
+| 同一天 | KAITO 跌约 15%，估值约 5.9 亿；Kaito 宣布关掉 Yaps，改做更像传统营销的平台 |
+| 2026-12-24 | KAITO 约 0.11 美元，比当天的 0.57 又低约八成（Binance） |
+
+Kaito 创始人承认，提高门槛、加过滤器都没能彻底解决低质量和刷屏。
+
+**教训：去中心化的代币，可以建在一个完全中心化的开关上。** 看项目时问一句：谁能一句话让它停下？
+
+## 5. USDS：一天被赎回 20 多亿，锚没有断
+
+**一句话版：同一个项目，同一周，两个池子。一个顶住了挤兑，一个真的取不出钱。**
+
+USDS 是 Sky（原 MakerDAO）的稳定币。它有一扇“兑换窗口”叫 PSM，1 USDS 随时换 1 USDC（[23.3 节](../../23-stablecoins/03-cdp/)）。窗口后面的 USDC 放在一个合约地址里，而 USDC 的发行方 Circle 有权冻结任何地址。
+
+### 2026 年 11 月的三周
+
+| 时间 | 发生了什么 |
+|---|---|
+| 11-10 起 | 另一个产品 stUSDS 的池子几乎全被借空 |
+| 11-19 | 分析公司 Inca Digital 说，五年里约 5.18 亿美元的 PSM 交易和黑客、受制裁钱包有关，其中约 1.02 亿与朝鲜有关。市场担心 Circle 冻结整个池子，开始抢跑。**当天 20 多亿 USDS 换成 USDC**，其中很大一部分来自一个与交易所 Poloniex 有关的钱包（是不是它自己操作的，不清楚） |
+| 11-20 | Sky 说窗口一直开着，USDC 最低时仍有 8 亿以上，已回升到 11 亿 |
+| 11-23 | 联合创始人 Rune Christensen 承认，stUSDS 取不出钱，有一部分原因是**他自己的公司借走了** |
+| 11-30 | Galaxy 牵头的投资者同意用 1.03 亿美元买下约 32.3 亿枚 SKY，其中约 6,900 万用来还池子的钱 |
+| 12-03 | Christensen 辞去基金会董事，留任顾问；基金会没有说明原因。当天池子使用率降到约 42% |
+
+**USDS 的流通量**（DeFiLlama，本书读取，亿美元）：
+
+| 11-19 | 11-20 | 11-21 | 11-30 | 12-10 | 12-24 |
+|---|---|---|---|---|---|
+| 52.4 | **32.1** | 31.1 | 31.1 | 40.5 | 45.0 |
+
+一天少了近四成，五周后回到事发前的约 86%。同期旧币 DAI 基本没动（约 38 亿到 36 亿）。
+
+### 为什么一个行，一个不行
+
+<Flow
+  width={500} height={400}
+  caption="左边考验的是“现金够不够”，右边考验的是“钱借给了谁”。右边池子最大的一笔借款来自联合创始人的公司，约占全部债务的 47%–48%。"
+  nodes={[
+    { id: "a", x: 0, y: 0, w: 220, h: 64, label: "USDS 持有人", sub: "想换成 USDC" },
+    { id: "b", x: 0, y: 130, w: 220, h: 64, label: "PSM 兑换窗口", sub: "后面放着现成的 USDC", tone: "def" },
+    { id: "c", x: 0, y: 270, w: 220, h: 80, label: "一天换走 20 多亿\n还剩 8 亿以上", sub: "价格保持 1 美元", tone: "def" },
+    { id: "d", x: 280, y: 0, w: 220, h: 64, label: "stUSDS 存款人", sub: "存 USDS 吃利息" },
+    { id: "e", x: 280, y: 130, w: 220, h: 64, label: "借给质押 SKY 的人", sub: "近一半借给同一家公司", tone: "warn" },
+    { id: "f", x: 280, y: 270, w: 220, h: 80, label: "几乎全部借出\n想取的人只能等", sub: "靠外部买家注资才缓解", tone: "warn" },
+  ]}
+  edges={[ { from: "a", to: "b" }, { from: "b", to: "c" }, { from: "d", to: "e" }, { from: "e", to: "f" } ]}
+/>
+
+**各方说法。** Sky 引用风险顾问 Block Analitica 的核查：5.18 亿不到 PSM 五年总流量 9,600 多亿的 0.06%；和 Bybit 案有关的 9,150 万里，真正由相关钱包直接兑换的只有约 56 万。要留意的是，Block Analitica 和 Sky 有商业关系；反过来，5.18 亿说的是历史上经过的交易，也不等于现在会被冻结的钱。本书没有查到 Circle 冻结 PSM 的消息。
+
+### 自己试一下：谁先跑，谁拿全额
+
+<Widget title="挤兑模拟：100 个人，每人存了 100" desc="先点三个按钮，再改数字。看两件事：今天谁取得到钱；最后每个人能拿回多少。数字都是编的，只为看清规律。">
+  <PayoutRun client:visible />
+</Widget>
+
+三种情形对应三个故事：
+
+- **现金够**：像 PSM。想走的都能走，没走的也不亏。
+- **钱都借出去了**：像 stUSDS，也像 2026-04 Aave 的 WETH 池子。钱还在，只是今天拿不到。
+- **账上有窟窿**：像 BitMart。先跑的人拿全额，不是凭空多赚，**是后面的人替他们付的**。
+
+所以进入清算以后，提款一般会先停下来：不停，就等于让跑得快的人先分掉剩下的钱。
+
+麻烦在于，**站在外面，后两种情形头几天看起来一模一样**：都是“暂时无法提款”。
+
+**教训：存钱之前查两样东西：现在能立刻兑付的有多少，最大的借款人是谁。**
+
+## 6. Aave 内战：品牌归谁，钱归谁
+
+**一句话版：最大的借贷协议还是最大，但三支核心团队走了。**
+
+争的是一个老问题。写代码的公司叫 Aave Labs，持币人组成的叫 DAO。品牌、网站和它们带来的收入，归公司，还是归持币人？导火索是 2025 年 12 月，有人发现网站上换币的一笔收入流向了公司的钱包，而不是 DAO。
+
+| 时间 | 发生了什么 | 票数 |
+|---|---|---|
+| 2025-12-26 | 把品牌、域名等转给 DAO 的提案**没通过** | 反对 55.29%，弃权 41.21%，赞成 3.5% |
+| 2026-02-12 | Labs 提出“Aave Will Win”：产品收入全归 DAO，换 DAO 拨款，并以新版 V4 为核心 | — |
+| 02-20 | 维护和升级 V3 的 **BGD Labs** 宣布 04-01 合约到期不续；AAVE 当天跌约 7% | — |
+| 约 02-28 | 意向投票勉强通过 | 赞成 52.58% |
+| 03-03 | 管治理和拓展的 **ACI** 宣布四个月内退出 | — |
+| 3 月底 | V4 上线以太坊 | 约 60% |
+| 04-06 | 管风险的 **Chaos Labs** 宣布离开 | — |
+| 04-12 | 正式拨款通过：2,500 万美元稳定币，加 7.5 万枚 AAVE | 522,780 比 175,310，约 75% |
+
+拨款是分期的：先给 500 万，其余在 6 到 12 个月里放；AAVE 分 48 个月。
+
+**各方怎么说：**
+
+| 谁 | 说法 |
+|---|---|
+| BGD Labs | Aave Labs 控制着品牌、发言渠道和投票影响力，公司与其他贡献者不对等 |
+| ACI 的 Marc Zeller | 赞成票几乎都来自和 Labs 有关的地址；这样的话，独立服务商没有位置 |
+| Chaos Labs | 同时管 V3 和 V4 至少要 800 万美元，2025 年预算是 300 万，Labs 愿意加到 500 万，仍不够；过渡期工作量不是减半，是翻倍 |
+| Labs 创始人 Stani Kulechov | 协议照常运行；没有强制迁移、没有期限；从此不再为“发治理提案”付钱 |
+
+04-12 那 17.5 万张反对票里，ACI 一家就投了 16.6 万。**留在桌上反对的，几乎只剩正要离开的人。**
+
+### 六天之后
+
+04-18，Kelp 的假币砸进 Aave，留下约 8.28 万枚 WETH 的窟窿（[32.4 节](../04-big-hacks-aftermath/)）。两件事紧挨着，很容易连成一个故事。但是 BlockSec 的分析把根源放在外部的跨链桥；**没有证据说是人员离开造成了损失。**
+
+**截至 12 月。** Aave 仍是最大的借贷协议。据 12-17 的治理帖，2026 年到 12-14 收入约 1.089 亿美元，结余约 3,790 万；同一份帖子请 DAO 拿出几乎全部的 ETH 储备，去补以太坊那个窟窿。
+
+**教训：“DAO 说了算”，要看票在谁手里**（[29.3 节](../../29-security-lessons/03-price-governance/)）。
+
+## 看到“关停”“暂停提款”，按这个顺序做
+
+<Steps>
+
+1. **从书签打开官网核对公告。** 关停期间，假公告、假客服、假迁移网站最多。
+2. **先取出，再研究。** 先撤挂单、平仓位，再从借贷和流动性池里取出，最后提到自己的钱包。
+3. **先提一小笔试通，再用同一个地址提其余的。**
+4. **记下所有截止日**：停止交易、停止提款、领取截止、扣费标准。
+5. **提不出来，就留证据。** 余额截图（带日期）、充提记录、账号邮箱、往来信件。
+6. **只认法院或清算人的官方网站。** 真的清算人不收手续费，也不要助记词。
+
+</Steps>
+
+<Box kind="asof" date="2026-12-24" source="见页末；USDS 流通量为 DeFiLlama 稳定币接口，AAVE、KAITO 价格为 Binance 公开日线，均为本书 2026-12-24 读取">
+
+- BitMart 的 3.195 亿是公司自己说的 2021 年损失，按当时币价算，没有独立核实；清盘申请 2027-01-20 才开庭，现在只是临时清算。
+- 关停项目的总数各家不同，没有统一标准。
+- EigenLayer 本身没有关，关的是它上面的 EigenDA。
+
+</Box>
+
+## 自测
+
+**1.** 某交易所公告：“我们将有序关停，用户资产安全，提款正常。”哪些信息能帮你判断它更像 BitMEX，还是更像 BitMart？
+
+<Reveal>
+
+看储备证明是否按时发布、负债是否也包括在内；看最近有没有人反映提款困难、公司怎样解释；看管理层有没有突然变动。但外人很难确定，所以最好的做法不是判断，而是先把钱提出来。
+
+</Reveal>
+
+**2.** 一个池子手里有 20% 现金，借出去的 80% 最后只能收回一半。50 个人今天来取，先到先得。先取到的人和其他人各拿回多少？按比例分又是多少？
+
+<Reveal>
+
+100 人每人 100，共 10,000。现金 2,000，够 20 个人取 100。剩 80 人分收回的 $8000 \times 50\% = 4000$，每人 50。按比例分则每人 $(2000 + 4000) / 100 = 60$。总损失都是 4,000，先到先得让 20 个人不亏，其余 80 人多亏 10。可以在上面的模拟里填 20、50、50 验证。
+
+</Reveal>
+
+**3.** 为什么说 11 月那周的 USDS 和 stUSDS 是两种不同的考验？
+
+<Reveal>
+
+USDS 的 PSM 后面放着现成的 USDC，考验的是现金够不够：一天换走 20 多亿，还剩 8 亿以上，价格没断。stUSDS 的钱借出去了，而且近一半借给同一家公司，考验的是借款人能不能还：存款人只能等，直到外部买家注资。
+
+</Reveal>
+
+<Box kind="summary">
+
+2026 年的关门潮没有传染源，多数是产品没人付钱：三家交易所都说有序退出，BitMart 却在两个月后承认 2021 年丢过约 3.195 亿美元（按当时币价），进入法院临时清算；小二层因为手续费太低、用户只集中在三条链上而成批退场，EigenDA 也跟着关掉；InfoFi 死于 X 的一个接口；USDS 一天被赎回 20 多亿而锚没断，因为现金真的在，stUSDS 取不出，因为钱借给了一个大户；Aave 走了三支核心团队仍是最大；有窟窿时先跑的人拿全额，代价由后面的人付，所以看到关停公告，先提走，再研究。
+
+</Box>
+
+## 来源与延伸阅读
+
+- **三家交易所**：The Block，[BitMEX 关闭](https://www.theblock.co/news/business/2026-07-23-bitmex-to-shut-down-permanently-409495)、[CoinEx 关闭](https://www.theblock.co/news/business/2026-09-15-coinex-shut-down-414788)、[BitMart 关停与首席执行官声明](https://www.theblock.co/news/business/2026-07-26-bitmart-to-wind-down-trading-platform-as-global-ceo-says-he-was-not-consulted-409670)；BitMEX，[2027 年起的费率](https://www.bitmex.com/blog/account-fee-jan-2027/)；Cointelegraph，[BitMEX 停止交易](https://cointelegraph.com/news/bitmex-ends-crypto-trading-withdrawals-open)、[BitMart 11 月再被盗](https://cointelegraph.com/news/bitmart-hack-security-staffing-crypto-exchange-restructuring)；CoinEx，[官网公告](https://www.coinex.com/announcements/detail/53539656293908)；Unchained，[BitMart 偿还方案](https://unchainedcrypto.com/bitmart-proposes-court-backed-plan-offering-users-payouts-or-tokens-tied-to-its-2021-hack/)、[临时清算人与开庭日期](https://unchainedcrypto.com/bitmarts-keys-and-wallets-to-be-handed-over-to-court-appointed-liquidators/)；CoinMarketCap，[开曼法院命令](https://coinmarketcap.com/academy/article/cayman-court-bitmart-provisional-liquidators)；Spazio Crypto，[清算时间表（注明为 AI 辅助翻译稿）](https://en.spaziocrypto.com/security/bitmart-withdrawals-frozen-319-million-cayman-liquidation)
+- **二层与 EigenDA**：INLEVEL9，[残酷的 2026 年](https://inlevel9.com/en/issues/crypto-cruel-year-2026)；BeInCrypto（Yahoo 转载），[Eclipse](https://finance.yahoo.com/markets/crypto/articles/ethereum-loses-another-layer-2-100110361.html)；Cointelegraph，[Blast](https://cointelegraph.com/news/blast-to-wind-down-ethereum-l2-after-costs-outpace-revenue)、[Sophon](https://cointelegraph.com/news/sophon-sets-nov-25-withdrawal-deadline-ahead-of-mainnet-shutdown)；Protos，[Abstract](https://protos.com/pudgy-penguins-parent-firm-shuts-down-its-own-blockchain/)；The Block，[Loopring](https://www.theblock.co/news/defi/2026-06-29-loopring-sunsets-dex-406492)、[Eigen Labs 转向 AI](https://www.theblock.co/news/markets/2026-12-17-eigen-labs-proposes-ending-token-inflation-scaling-back-crypto-operations-focus-on-ai-455974)、[Vitalik 谈二层](https://www.theblock.co/amp/post/388285/vitalik-buterin-reevaluates-rollup-centric-roadmap-arguing-l2s-decentralized-far-slower-while-ethereum-base-layer-advanced)；Polygon 论坛，[zkEVM 退役](https://forum.polygon.technology/t/sunsetting-polygon-zkevm-mainnet-beta-in-2026/21020)、[余额领取](https://forum.polygon.technology/t/polygon-zkevm-mainnet-beta-sunset-claim-your-funds/21856)
+- **关停潮统计**：CoinDesk，[一百多个项目（2026-08-09）](https://www.coindesk.com/business/2026/08/09/crypto-is-going-through-a-massive-dot-com-style-shakeout-as-over-100-projects-fold-in-2026)；CCN（Yahoo 转载），[82 个与 100 个](https://finance.yahoo.com/markets/crypto/articles/dead-coins-walking-82-crypto-141215219.html)
+- **InfoFi**：The Block，[X 封禁与 Kaito](https://www.theblock.co/post/385805/kaito-token-plummets-x-revises-api-policies-ban-infofi-crypto-projects)
+- **USDS**：FinanceFeeds，[赎回与双方说法](https://financefeeds.com/skys-usds-holds-1-peg-despite-2-billion-in-withdrawals-and-illicit-fund-claims/)；GNcrypto，[同日报道](https://www.gncrypto.news/news/sky-2b-usds-redemptions-disputes-illicit-funds-report/)；The Block，[Christensen 辞职与 Galaxy 交易](https://www.theblock.co/news/defi/2026-12-03-sky-co-founder-rune-christensen-resigns-from-foundation-board-stays-on-advisor-449690)；Cointelegraph，[辞职与池子的债务](https://cointelegraph.com/news/sky-co-founder-steps-down-foundation-director-liquidity-crisis)；[DeFiLlama USDS](https://defillama.com/stablecoin/sky-dollar)
+- **Aave**：ForkLog，[品牌提案结果](https://forklog.com/en/aave-holders-reject-transfer-of-brand-control-to-dao/)；The Block，[BGD Labs 离开](https://www.theblock.co/post/390629/bgd-labs-to-cease-aave-contributions-after-four-years-as-governance-tensions-grow)、[Chaos Labs 离开](https://www.theblock.co/post/396458/top-aave-risk-manager-chaos-labs-exits-amid-governance-dispute)、[拨款通过](https://www.theblock.co/post/397138/aave-dao-approves-25-million-aave-labs-funding-grant-in-binding-aave-will-win-vote)；DL News，[ACI 离开](https://www.dlnews.com/articles/defi/aave-firm-exits-defi-giant-amid-protracted-power-struggle/)；Blockonomi，[提案通过后的规则](https://blockonomi.com/aave-will-win-proposal-passes-aave-token-now-controls-protocol-revenue-brand-and-full-product-stack)；Aave 论坛，[12-17 财务与补窟窿提案](https://governance.aave.com/t/direct-to-aip-closing-the-weth-deficit-on-aave-v3-ethereum-core/26798)

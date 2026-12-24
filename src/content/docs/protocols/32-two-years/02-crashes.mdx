@@ -1,0 +1,336 @@
+---
+title: 32.2　价格与爆仓：七次大跌和一次暴涨的经过
+description: 逐件写清 2025 年 2 月和 4 月的关税暴跌、2025-10-10 史上最大清算的分钟级经过、从 12.6 万到 8 万、2026 年 2 月跌到 6 万、8 月暴涨与 11 月暴跌、12 月 3 日到 5 日三天跌三成。每件都写背景、经过、数字、各方说法、后续和教训；原因只写“谁怎么解释”。
+sidebar:
+  label: 32.2　价格与爆仓
+  order: 2
+---
+import Box from "~/components/Box.astro";
+import Reveal from "~/components/Reveal.astro";
+import Flow from "~/components/diagram/Flow.astro";
+
+这一节讲七次大跌（2026 年 8 月的暴涨放在第六节）。先放在一起看：
+
+| 什么时候 | 比特币从哪到哪 | 幅度 | 用了多久 |
+|---|---|---|---|
+| 2025-02-02 → 02-03 | 100,636 → 91,231 | −9% | 约一天 |
+| 2025-04-06 → 04-07 | 83,538 → 74,508 | −11% | 约 31 小时 |
+| 2025-10-10 | 122,550 → 102,000 | −17% | 当天 |
+| 2025-10-06 → 11-21 | 126,200 → 80,600 | −36% | 46 天 |
+| 2026-01-14 → 02-06 | 97,924 → 60,000 | −39% | 23 天 |
+| 2026-11-01 → 11-30 | 77,582 → 59,613 | −23% | 一个月 |
+| 2026-12-03 → 12-05 | 59,640 → 40,833 | −32% | 约 59 小时 |
+
+表里是币安现货价（美元，按 UTC 日期）。起点有的取之前的高点，有的取当天或当月开盘，所以幅度只能大致比较。
+
+读之前，先记住两个词。**杠杆**：借钱放大的仓位。**强平**（也叫爆仓、清算）：亏到押金快不够时，平台自动把仓位卖掉。强平的卖单会把价格再压低，触发下一批强平，这就是连锁（[21.5 节](../../21-perpetuals/05-liquidation-adl/)）。
+
+<Box kind="pitfall" title="爆仓总额，是下限，不是全貌">
+
+新闻里的“全网爆仓某某亿”大多来自 CoinGlass 的汇总，而它收到的数据并不完整。Hyperliquid 联合创始人 Jeff Yan 和 CoinGlass 自己都说过，币安每秒只推送一条强平记录，哪怕这一秒里有几千条。越是密集的时刻，漏得越多。
+
+所以这一节的爆仓数只用来感受量级，**不能拿来给交易所排名**。
+
+</Box>
+
+## 一、2025 年 2 月：关税第一击
+
+**背景。** 比特币两周前刚在就职日创下 109,588 的新高，做多的人很多。其实两个月前有过一次预演：2024 年 12 月 5 日首次突破 10 万美元，当天晚上就闪跌到 90,500，24 小时爆仓超过 11 亿美元。
+
+**经过（UTC）。**
+
+- 2 月 1 日，周六：特朗普签署三份行政令，对加拿大、墨西哥商品加征 25% 关税，对中国加征 10%，2 月 4 日起生效。股市没开门，加密市场先有反应。
+- 2 月 3 日 02:08：比特币最低 91,231，ETH 最低 **2,125**，两个低点出现在同一分钟。ETH 前一天的收盘价还是 2,870，几个小时跌掉约 26%。
+- 2 月 3 日白天：特朗普宣布对墨西哥、加拿大的关税暂停 30 天。比特币当天收在 101,329，ETH 收在 2,880，几乎全部收复。
+
+**数字。** CoinGlass 统计 24 小时爆仓 22.4 亿美元，73 万多人，其中 84% 是做多的。ETH 一个币就占了约 6.1 亿。Bybit 的 CEO 周骅（Ben Zhou）说，受接口推送限制，真实数字至少有 80 亿到 100 亿。
+
+**各方说法。** 当时不少报道称这是“史上最大一次清算”。但欧盟监管机构 ESMA 后来引用 CoinGlass 的数据说，2021 年 4 月有过一次约 90 亿美元的。“史上最大”要看是谁、按什么口径数的。
+
+**后来。** 反弹没有撑住整个月。2 月 21 日 Bybit 被盗；2 月 25 日，现货比特币 ETF 单日净流出约 10 亿美元，是当时的最高纪录；2 月 28 日比特币跌到 78,259，全月 −17.7%。
+
+对 ETF 的流出，Presto Research 的 Peter Chung 给了一个不同的解释：很多对冲基金买 ETF，是为了同时在期货上做空、赚两边的价差；价差从约 10% 缩到约 5%，这门生意不划算了，他们就两边一起平掉。也就是说，**流出的钱不全是“看空比特币的人”。**
+
+**教训。** 坏消息在周末落地时，加密市场是少数开着门的地方，会先挨一下，也常常过头。
+
+## 二、2025 年 4 月：关税第二击
+
+**背景。** 4 月 2 日，美国公布大范围的“对等关税”。股市连跌两天，比特币却在 8.1 万到 8.5 万之间撑着，有人开始说它“脱钩”了。
+
+**经过（UTC）。**
+
+| 时间 | 发生了什么 | 比特币 |
+|---|---|---|
+| 4 月 6 日，周日 | 亚洲股市开盘前，加密市场补跌 | 83,538 → 收 78,430 |
+| 4 月 7 日 07:04 | 全球股市大跌，当日最低 | **74,508** |
+| 4 月 7 日约 14:10 | 流传“关税将暂停 90 天”，白宫很快否认 | 半小时内冲到 81,000 上方，又跌回 78,000 |
+| 4 月 9 日 01:27 | ETH 跌到这一轮最低 1,385 | 约 7.47 万 |
+| 4 月 9 日约 17:20 | 这次是真的：对多数国家暂停 90 天，对中国提高到 125% | 几分钟内 77,800 → 80,700 |
+| 4 月 9 日收盘 | 当天 BTC +8.2%，ETH +13.3% | 82,615 |
+
+**数字。** 4 月 7 日前的 24 小时爆仓超过 16 亿美元。ETH 跌到 2023 年 3 月以来最低。一个抵押了 67,570 枚 ETH 的链上仓位被清算，损失约 1.06 亿美元。
+
+**后来。** 比特币 5 月 22 日创下 111,980 的新高，从低点算涨了五成。ETH 到 8 月才创新高。
+
+**教训。** “脱钩”只维持了一个周末。这两天还说明，在这种时候，市场交易的是**一句话的真假**：同一条“暂停 90 天”，假的让人亏一次，真的又让做空的人亏一次。
+
+## 三、2025 年 10 月 10 日：史上最大清算
+
+先看顺序。最容易写错的一点是：14:57（美东上午）那条帖子只是**威胁**，加征 100% 是 20:50（美东下午 4:50）才宣布的。
+
+<Flow
+  width={500} height={620}
+  caption="2025-10-10 的关键时刻（UTC）。价格为币安现货比特币。从第二条帖子到最低点，正好半小时；而最陡的一段只有 7 分钟。"
+  nodes={[
+    { id: "a", x: 90, y: 0, w: 320, h: 64, label: "14:57　第一条帖子", sub: "“考虑”大幅提高对华关税；约 121,200", tone: "def" },
+    { id: "b", x: 90, y: 110, w: 320, h: 64, label: "20:50　第二条帖子", sub: "11 月 1 日起加征 100%；约 116,900", tone: "accent" },
+    { id: "c", x: 90, y: 220, w: 320, h: 64, label: "21:13　断崖开始", sub: "从约 113,000 往下" },
+    { id: "d", x: 90, y: 330, w: 320, h: 64, label: "21:20　最低点", sub: "102,000；ATOM 一度成交在 0.001", tone: "warn" },
+    { id: "e", x: 90, y: 440, w: 320, h: 64, label: "21:34　回到 111,000 以上", sub: "仓位没了，价格回来了", tone: "muted" },
+    { id: "f", x: 90, y: 550, w: 320, h: 64, label: "21:36–22:15　三种抵押品失准", sub: "只在币安：USDe 最低 0.65 美元", tone: "warn" },
+  ]}
+  edges={[
+    { from: "a", to: "b" }, { from: "b", to: "c" }, { from: "c", to: "d" }, { from: "d", to: "e" }, { from: "e", to: "f", dashed: true },
+  ]}
+/>
+
+（注意最后两格的顺序：比特币已经弹回来了，币安上的那几种抵押品却掉得最狠。）
+
+**背景。** 四天前比特币刚创下 126,200 的历史最高。CoinGecko 记录，全市场未平仓合约约 2,170 亿美元，接近纪录。大家都站在做多那一边。
+
+**经过。** 特朗普 14:57 发帖，说因为中国的稀土管制，正在考虑“大幅提高关税”。比特币从 12.1 万慢慢跌到 11.7 万，还算有序。20:50，第二条帖子宣布 11 月 1 日起加征 100%。这时美股已经收盘，亚洲是周六清晨。
+
+- 21:13 到 21:20，比特币在币安上从 113,000 跌到 **102,000**。
+- 21:15 那一分钟，CoinGecko 记录有 32.1 亿美元仓位被清掉。
+- 21:18 到 21:51，币安内部的资金划转变慢，有用户没法把钱挪去补押金。
+- 21:20，ATOM 在币安上出现 0.001 美元的成交。币安说，那是 2019 年就挂着没撤的旧买单被扫到了。
+- 约 21:35，dYdX 停链，次日 05:41 才恢复。它说原因是一段程序的执行顺序写错，触发了保护，不是资不抵债。
+
+**最低价是多少？** 要写明在哪家。币安 102,000；同一晚 Coinbase 最低只到约 107,000。两家的低点差出约 5%，说明平时抹平差价的人已经跟不上了，或者不敢动。
+
+**数字。** CoinGlass 统计约 191 亿美元，160 多万个账户。它自己说真实数字“很可能高得多”。ESMA 引用的分析估计是 300 亿到 400 亿。
+
+**各方怎么解释。** 这一天的责任，到今天仍在争：
+
+| 谁 | 说法 |
+|---|---|
+| 币安（2026-01-31 报告） | 宏观冲击加高杠杆。约 75% 的清算发生在抵押品失准**之前**，所以那不是起因 |
+| 徐明星，OKX 创始人 | 祸根是“不负责任的营销”：币安 9 月推出 USDe 高息活动，诱导用户拿它循环借钱 |
+| Haseeb Qureshi，风投 Dragonfly 合伙人 | 不接受徐明星的说法，称它“荒唐” |
+| Guy Young，USDe 发行方 | 只有一家交易所的价格不对，不能叫 USDe 脱锚 |
+| ESMA，欧盟监管机构 | 币安用**自己站内的价格**给抵押品估值是弱点，攻击者“似乎”利用了它 |
+
+USDe 是一种美元稳定币（[23.4 节](../../23-stablecoins/04-synthetic/)），当时可以在币安当押金。押金跌价，仓位就更容易被强平，所以它是不是起因，关系到谁该负责。
+
+本书看了那天的分钟线，可以加一个注脚：USDe 严重失准确实在 21:36 之后，但从 21:20 到 21:35，它每一分钟都曾跌到约 0.90–0.94 美元。“之前毫无异常”并不准确。
+
+**那位做空的巨鲸。** 有人在第二条帖子之前不久加了大笔空单，据报道赚了 1.5 亿美元以上。被指与之有关的 Garrett Jin 发文说，自己和特朗普家族没有关系，不是内幕交易，资金是客户的；他没有直接回答是不是他下的单。**本书没有查到执法机构的结论。**
+
+**后来。**
+
+- 币安两天内赔付 2.83 亿美元，到 2026 年 1 月说累计超过 3.28 亿。它一直说这不是自己系统崩溃造成的。
+- 有媒体说诉讼和仲裁“似乎在进行”，但没有给出原告、法院和案号。本书也没有查到监管机构公开立案。
+- 市场深度（价格附近挂着多少买卖单）恢复得很慢：半年后，比特币的挂单大约只有出事前的一半，不过统计者认为，2026 年 2 月的下跌也有份。到 2026 年 10 月，据分析机构统计，比特币和以太坊的深度已经恢复，小币没有。
+
+**教训。**
+
+1. **押金和仓位会一起跌。** 用币当押金，等于把同一个风险押了两遍。
+2. **止损单不保证成交价。** 挂单会在你最需要的时候消失。
+3. **对冲也会被拆掉。** 有人一边做多一边做空，以为两不相欠，结果赚钱的那边被自动减仓（ADL）强制平掉，只剩亏钱的那边（[15.5 节](../../../chains/15-hyperliquid/05-liquidation/)）。
+
+## 四、从 12.6 万到 8 万：ETF 从买家变成卖家
+
+**背景。** 2025 年的上涨，很大一部分靠现货 ETF 和囤币公司的买盘。10 月初的那一周，美国比特币 ETF 净流入约 32 亿美元，是有史以来第二多的一周。
+
+**经过。**
+
+- 10 月 17 日：最低 103,528。大清算之后一周，又跌回同一个位置。
+- 11 月 4 日：盘中跌破 10 万，最低 98,944。前一天 Balancer 被盗，当天 Stream 爆出巨亏（[32.5 节](../05-other-incidents/)）。
+- 11 月 13 日：收盘跌破 10 万，收 99,692。
+- 11 月 17 日晚（美东）：跌破 9 万，是七个月来第一次。
+- 11 月 21 日 12:29（UTC）：最低 **80,600**。之后在 8.4 万到 9.4 万之间横到年底。
+
+**数字。** 现货比特币 ETF 11 月净流出 34.8 亿美元，其中贝莱德的 IBIT 占 23.4 亿；12 月又流出 10.9 亿。两个月合计 45.7 亿，是**当时**上市（2024 年 1 月）以来最差的两个月，2026 年 5、6 月又更差。以太坊 ETF 11 月流出 14.2 亿，创下它自己当时的纪录。
+
+同一时间，新上市的 XRP ETF 两个月流入超过 10 亿，SOL ETF 流入超过 5 亿。
+
+**各方说法。** BTC Markets 的 Rachael Lucas：机构在年底前获利了结、降低风险。Kronos Research 的 Vincent Liu：短线交易者、杠杆资金和基金都在减仓。也有人指向降息预期降温、美国政府停摆、大清算之后做市的人变少。没有哪一个被证明是主因。
+
+**后来。** 2025 年全年，比特币跌 6.3%。CoinGecko 统计，加密总市值全年少了 10.4%，是 2022 年以来第一次年度下跌。
+
+**教训。** ETF 是一条通道，钱能进来，也能出去。看“累计流入多少”，要同时看**最近一两个月往哪个方向走**（[31.6 节](../../31-industry-overview/06-etf-treasuries/)）。
+
+## 五、2026 年 1 月到 2 月：从 97,924 到 60,000
+
+**背景。** 年初有过一次反弹，1 月 14 日到 97,924。同一天晚上，CLARITY 法案在参议院委员会被推迟（[32.3 节](../03-policy/)）。
+
+**经过（UTC）。**
+
+- 1 月 20 日：跌破 9 万，收 88,428。
+- 1 月 29 日到 31 日：三天从 89,300 跌到最低 75,720。报道提到的背景有：地缘紧张、美国政府部分停摆，以及 Kevin Warsh 获提名执掌美联储。
+- 2 月 5 日：从 73,166 一路跌到收盘 62,910，按币安日线是 −14.0%。
+- **2 月 6 日 00:19（美东 5 日 19:19）：正好碰到 60,000 美元**，随后几小时回到 6.5 万以上，当天收 70,580。
+
+从 1 月 14 日的高点算，23 天跌掉 **38.7%**。
+
+**数字。** The Block 引 CoinGlass：24 小时爆仓 26.7 亿美元，多单占 23.1 亿。CoinResearch 记当天 21.4 亿；也有媒体说 21.4 亿只是多单部分。两个数为什么不同，本书没有查清。
+
+**各方说法。** 没有大机构倒闭，也没有公认的元凶。
+
+- **杠杆说。** Vincent Liu 称它是一场“完美风暴”：高杠杆多单被强平、机构流出、宏观避险，三样撞在一起。
+- **传统金融说。** Bitwise 顾问 Jeff Park 写了一篇很长的个人分析，认为源头不在加密：华尔街的多策略基金那天在统一减仓，持有的比特币仓位被一起卖掉；卖出期权的做市商为了对冲，又跟着卖。
+
+他的证据是一个反常现象：贝莱德的比特币 ETF 当天成交约 100 亿美元，创下纪录，价格大跌，他却看到份额**净增加**（两亿多美元）。这一条要打折扣：按 Farside 的数据推算，它 2 月 5 日净流出约 1.75 亿，流入 2.3 亿的是反弹的 2 月 6 日。不过和成交额相比，流出确实很小。他自己也说明，这些机制有一部分是推测。
+
+- **传闻。** 有人说是香港某家基金爆仓。Jeff Park 明确表示不信，本书也没有查到证据。
+
+**后来。** 60,000 这个位置守了将近四个月，6 月 5 日第一次跌破（当天最低 59,131），6 月 25 日最低到 58,115。链上借贷则扛住了：Solana 上的 Kamino 那两天清算约 5.5 万次，没有留下坏账（[22.4 节](../../22-lending/04-liquidation/)）。
+
+**教训。** “ETF 的买家更稳”只说对了一半。ETF 也把比特币接进了华尔街的风险管理系统：那边因为别的资产亏了钱要减仓，这边也会一起被卖。
+
+## 六、2026 年 8 月暴涨，11 月暴跌
+
+### 八月：三天涨 21%
+
+**经过。** 比特币 8 月 18 日收 64,725，8 月 21 日收 78,338。按周收盘算涨了 14,775 美元，是**美元金额**最大的单周涨幅；按百分比是 23.5%，只能排到历史第 41 位。
+
+**各方说法。** Galaxy Research 归因于两件事：美国财政部打算把长期国债的回购规模加倍；特朗普催促国会通过 CLARITY 法案。据 CNBC，一周内约 27 亿美元的空单被清算：**做空的人被迫买回来，也会把价格往上推。** Crypto.com 的月报则强调现货买盘回来了，ETF 当月净流入 35 亿美元。
+
+### 九月和十月：利空来了，价格却没立刻跌
+
+- 9 月 15 日，CLARITY 在参议院受阻，比特币当天只跌 3.3%。
+- 9 月 16 日，美联储加息到 3.75%–4.00%。
+- 9 月 21 日，比特币到下半年最高的 **87,396**。
+
+转折来自能源和利率。美国十年期国债收益率 10 月初升到 5.35%，是 2002 年以来最高；美国 9 月通胀 3.7%；10 月 23 日布伦特原油收在 116.72 美元。10 月 22 日，ETF 单日流出 6.35 亿。10 月 29 日，Binance 被盗约 63 亿美元，比特币当天跌约 4%。
+
+利率为什么要紧？国债几乎没有风险，还能给 5% 以上的利息，那么持有不生息、波动又大的东西，吸引力就小了。
+
+### 十一月：四年来最差的一个月
+
+**经过。** 从 77,582 跌到 59,613，−23.2%，是 2022 年 6 月以来最差的一个月。13、14 两天跌约一成，20 日再跌约 5%，21 日最低 **55,130**，是 2024 年 9 月以来的低点。
+
+**数字。** 现货比特币 ETF 当月净流出约 60 亿美元（Blockscout 的说法；Crypto.com 写 62 亿），再创纪录。11 月 19 日，IBIT 单日被赎回 5.41 亿，是它上市以来最多的一天。
+
+**各方说法。** Crypto.com 归因于能源推动的通胀、各国央行收紧，以及对 AI 公司估值的担心：标普 500 和纳斯达克当月也跌了 3% 到 4%。还有人说资金去买了 Anthropic 上市前后的 AI 股票；这个说法流传很广，但**本书没有找到能直接证明它的资金流数据**，只能当作猜测。
+
+**教训。** 同样的坏消息，9 月不跌、11 月大跌。消息本身不决定价格，还要看当时市场里有多少钱、有多少杠杆、大家原本期待什么。
+
+## 七、2026 年 12 月 3 日到 5 日：三天跌三成
+
+> 那条密码学消息到底说了什么、哪些已知哪些未知，请以 [30.3 节](../../30-frontiers/03-how-far/)为准。这里只写市场的经过。
+
+**背景。** 市场本来就弱：刚经历四年来最差的一个月，十年期国债收益率还在 5% 以上，大家都等着 12 月 9 日再次加息。
+
+**经过（UTC，价格为币安现货）。**
+
+| 时间 | 发生了什么 | 比特币 |
+|---|---|---|
+| 12-02 | 美国 NSA 建议国家安全系统立即加快换抗量子密码；三机构同时说“不构成立即而广泛的威胁” | 收 58,935 |
+| 12-03 凌晨 | Cloudflare 的 CEO Matthew Prince 在 X 上说：听过简报，“是大事”，细节还不能讲 | 约 59,400 |
+| 12-03 05:00 起 | 跌破 58,000；09:00 那一小时跌得最狠 | 中午最低 50,855，收 52,853（−10.3%） |
+| 12-04 白天 | 美国就业数据差；渣打把年底目标从 10 万砍到 6 万 | 18:00 之后跌破 49,000 |
+| 12-04 晚 | 网上流传“OpenAI 证明了普通电脑能干量子计算机的活”；OpenAI 的首席研究官和一位科学家当晚否认 | **23:09 最低 42,000**，收 45,500（−13.9%） |
+| 12-05 | 周六，ETF 休市。同日 Anthropic 与 OpenAI 发联合声明 | **13:09 最低 40,833** |
+| 12-06 | 反弹 | 收 46,429（+7.8%） |
+
+那条传言是前药企高管 Martin Shkreli 发的，引用的是匿名来源。第二天他对质疑者说，自己只是接到一个电话，把听到的转述出来。
+
+从 12 月 3 日凌晨的高点算，约 59 小时跌掉 **32%**。离 2025 年 10 月的最高点，已经跌去约 68%。
+
+**为什么跌得这么深？看借来的钱。** BeforePump 按小时复盘了币安的永续合约：从 12 月 3 日 03:00 到 4 日 18:00，价格从约 5.94 万跌到约 4.9 万，未平仓的合约反而**多了 18%**，约八成账户在做多。
+
+它据此认为，一路都有人借钱抄底。每一笔这样的单子下面，都挂着一个新的强平价。4 日深夜的那一波打掉了其中一部分：未平仓量十小时里降了约 8%。
+
+**数字。**
+
+- CoinGlass 记录 12 月 4 日单日清算约 36.7 亿美元。它排第几也有两种说法：LlamaRisk 转引媒体，按 24 小时算是仅次于“10-10”的第二大；BeforePump 按自然日算，说是第五大。
+- Hyperliquid 两天半里强平约 19 亿美元（Bitquery）。
+- 链上借贷撑住了：Aave 在 12 小时里清算约 4 亿美元，是它自己的纪录，新增坏账不到 1 美元。
+- 按人数算，被清算的多是小户。Bitquery 数了 Base 链上一个比特币借贷市场：12 月 4 日有 5,750 个借款人被清算，约四分之三用的是 Coinbase 的智能钱包。
+
+**各方说法。**
+
+- 美国政府和两家 AI 公司：弱点存在，但不是对公众的立即威胁。
+- 另一半说法同样要听：以太坊基金会 12 月 6 日说，许多零知识证明在用的 BN254 曲线应视为不安全；《纽约时报》12 月 7 日引匿名来源说，弱点在椭圆曲线密码，有的来源说是实际威胁，有一位说只影响较弱的版本。比特币用的那条曲线是否受影响，没有公开证明（[30.3 节](../../30-frontiers/03-how-far/)）。
+- 渣打：AI 带来的风险比预期来得快。
+- Bitfinex 的分析师：没有人公开演示过对比特币签名的攻击。
+- Cointelegraph 的年终回顾：这是对假消息的恐慌。
+- 另一边，有 180 笔 2009–2010 年的挖矿奖励（共 9,000 枚）在这几天搬了家，说明有老持币人真的在行动。
+
+**后来。** 12 月 9 日，美联储加息到 4.00%–4.25%；次日公布通胀 3.7%，比特币当天又跌 7.0%。12 月 16 日最低 42,507，没有跌破前低。12 月 22 日，Anthropic 公开了一批讨论比特币和 Zcash 怎样换锁的研究笔记，比特币当天涨 6.6%。12 月 24 日约 4.98 万。
+
+不过 Glassnode 提醒：和以前见底时不同，这次大跌之后，期货的未平仓量反而多了 9%，杠杆可能没有清干净。
+
+**教训。** 按 BeforePump 的解释，消息给了方向，杠杆决定了深度；这是一家的分析，只用了币安的数据。另一点更好核对：“不是立即威胁”和“是大事，细节不能说”前后不到一天出现，中间的空白就会被最坏的猜测填满。
+
+<Box kind="pitfall" title="大跌之后的骗局">
+
+每次恐慌，都有人冒充客服，催你把币“迁移到安全钱包”。不请自来的迁移通知，一律当骗局看；助记词不要输入任何网页（[29.6 节](../../29-security-lessons/06-user-losses/)）。
+
+</Box>
+
+## 放在一起看
+
+**相同的地方。** 多数大跌之前，都有一段杠杆堆高的时间；最陡的那一段，往往只有几分钟到几小时；真正被迫卖出的，总是借钱的人。
+
+**不同的地方。** 触发的消息每次都不一样：关税、利率、机构减仓、密码学。所以“下次会因为什么跌”很难猜，“我扛不扛得住跌三成”却可以提前算。
+
+**一个看起来很像规律、其实不是的发现。** 本书查了上面七次大跌最低点的准确时刻，**全部**落在美股休市的时候。是不是“坏事专挑没人的时候”？
+
+先算一下：美股一周只开 5 × 6.5 = 32.5 小时，而一周有 168 小时。随便挑一个时刻，也有约 81% 的可能落在休市时段。随便挑七次，七次全中的可能性是 22%，不算稀奇。**样本小、基准又高的时候，很容易把巧合当成规律。**
+
+<Box kind="math" title="这七个低点是哪几个">
+
+2025-02-03 02:08（周一凌晨）、04-07 07:04（周一早上）、10-10 21:20（周五，美股已收盘）、2025-11-21 12:29（周五，美股开盘前）、2026-02-06 00:19（美东周四晚上）、2026-11-21 06:17（周六）、2026-12-05 13:09（周六）。都是 UTC。
+
+休市占比是 $1 - 32.5 \div 168 \approx 0.807$。七次互不相干地随便挑，全落在休市时段的概率是 $0.807^7 \approx 0.22$。
+
+</Box>
+
+<Box kind="asof" date="2026-12-24" source="价格：币安现货 BTCUSDT、ETHUSDT 公开日线与分钟线，Coinbase 分钟线（本书读取）；其余见文末来源">
+
+低点的具体数字每家交易所都不一样，例如 2026-12-05：币安现货 40,833，币安永续 40,797。ETF 流量各家口径不同，已在文中写明是谁的数。12 月 24 日的价格是当天读取时的数。本节不构成投资建议。
+
+</Box>
+
+## 自测
+
+**1.** 一篇文章写：“10 月 10 日 14:57，特朗普宣布加征 100% 关税，市场随即崩盘。”哪里错了？
+
+<Reveal>
+
+14:57 的帖子只说正在考虑大幅提高关税。宣布 11 月 1 日起加征 100% 是在 20:50。崩盘最陡的一段在 21:13 到 21:20，也就是第二条帖子发出二十多分钟之后。
+
+</Reveal>
+
+**2.** 12 月 3 日到 4 日，价格一路跌，未平仓合约却增加了 18%。这说明什么？
+
+<Reveal>
+
+说明不断有人开新的杠杆仓位。每张合约都有一多一空，但当时约八成的账户站在多头一边，BeforePump 据此认为是散户在借钱抄底。新仓位让下跌过程中的“燃料”越来越多：价格再往下一点，就会触发这些新仓位的强平。如果未平仓量是在下降，那才表示杠杆正在被清出去。
+
+</Reveal>
+
+**3.** 2026 年 2 月 5 日比特币大跌，贝莱德的比特币 ETF 成交约 100 亿美元，净流出却只有约 1.75 亿；第二天反弹，又净流入 2.3 亿。能不能说“当天没什么人卖，第二天大家都在抄底”？
+
+<Reveal>
+
+不能。成交额是转手的总量，净流量只是新增份额减去赎回份额。大量卖出可以被别的买家接走，不产生赎回；流入也可能是做市商对冲或套利。资金流的数字不等于态度。
+
+</Reveal>
+
+<Box kind="summary">
+
+两年里七次大跌，触发的消息各不相同，跌得深的原因却很像：消息出来之前杠杆已经堆高，挂单在几分钟里消失，强平一个接一个；写原因时要问“这是谁的解释”，写最低价时要问“在哪家交易所”，写爆仓额时要记得它只是下限。
+
+</Box>
+
+## 来源与延伸阅读
+
+- 2025 年 2 月与 4 月：Cointelegraph，[22.4 亿清算](https://cointelegraph.com/news/crypto-liquidations-2-24b-trump-tariffs)；White & Case，[2 月 1 日的关税令](https://www.whitecase.com/insight-alert/president-trump-imposes-25-tariffs-canada-and-mexico-and-10-tariffs-china)；Daily Hodl，[Bybit CEO 的估计](https://dailyhodl.com/2025/02/03/president-trump-tariffs-trigger-historic-crypto-liquidations-bybit-ceo-warns-its-a-lot-more-than-reported/amp)；The Block，[ETF 流出与基差交易](https://www.theblock.co/news/markets/2025-02-26-us-spot-bitcoin-etfs-see-largest-yet-outflows-worth-1-billion-343426)、[4 月 7 日](https://www.theblock.co/news/markets/2025-04-07-crypto-prices-plunge-as-1-6-billion-in-leveraged-bets-wiped-out-eth-hits-two-year-low-349846)、[4 月 9 日](https://www.theblock.co/news/markets/2025-04-09-crypto-reel-china-europe-tariff-us-350257)、[2024-12-05 的闪跌](https://www.theblock.co/news/markets/2024-12-05-bitcoin-falls-back-under-100000-crypto-liquidations-soar-329719)；Cointelegraph，[关税暂停 30 天](https://cointelegraph.com/news/crypto-markets-rebound-trump-canada-mexico-tarriffs-on-hold)；NBC，[4 月 7 日的假消息](https://www.nbcnews.com/business/markets/errant-headline-tariffs-pause-briefly-sent-stocks-soaring-rcna200004)
+- 2025-10-10，一手与官方：[帖文存档（页面用太平洋时间）](https://www.presidency.ucsb.edu/documents/truth-social-posts-october-10-2025)；[ESMA 风险报告第 16 页](https://www.esma.europa.eu/sites/default/files/2026-03/ESMA50-1949966494-4041_TRV_Risk_Monitor_1_2026.pdf)；[dYdX 事故复盘](https://www.dydx.xyz/blog/october-2025-dydx-chain-incident-review-community-update)；CoinDesk，[币安的报告](https://www.coindesk.com/markets/2026/01/31/binance-pins-crypto-s-worst-ever-liquidation-day-on-macro-risks-not-exchange-failure)
+- 2025-10-10，各方说法：[CoinGecko 复盘](https://www.coingecko.com/learn/october-10-crypto-crash-explained)；The Block，[赔付](https://www.theblock.co/news/markets/2025-10-12-binance-pays-283-million-in-compensation-following-fridays-depegs-covering-user-losses-374295)、[少报问题](https://www.theblock.co/post/374311)、[Garrett Jin 的回应](https://www.theblock.co/post/374383/alleged-hyperliquid-whale-denies-trump-ties-thanks-cz-for-doxing-and-pitches-market-stabilization-fund)；DL News，[徐明星的说法](https://www.dlnews.com/articles/markets/binance-product-helped-cause-crypto-crash-says-okx-boss/)；Yahoo，[几位 CEO 的争论](https://finance.yahoo.com/news/web3-ceos-clash-over-caused-095539707.html)；[Protos，诉讼](https://protos.com/lawsuits-are-piling-up-against-binance-over-oct-10/)；深度：[半年后](https://cointelegraph.com/markets/crypto-crashed-six-months-ago-have-markets-improved-or-are-bears-still-in-charge)、[一周年](https://www.itiger.com/news/1132372313)
+- 2025 年底与 2026 年初：The Block，[跌破 9 万](https://www.theblock.co/post/379190/bitcoin-dips-under-90000)、[11 月 ETF](https://www.theblock.co/post/380847/spot-bitcoin-etf-outflow-november)、[2 月 5 日](https://www.theblock.co/news/markets/2026-02-05-bitcoin-sees-flash-crash-60000-388759)；CoinDesk 经 Yahoo，[两个月 45.7 亿](https://finance.yahoo.com/news/bitcoin-etfs-lose-record-4-074537244.html)；[10 月初的 ETF 流入](https://cointelegraph.com/news/bitcoin-etfs-uptober-3-2b-second-best-week-record)；[Jeff Park 的分析](https://dgt10011.substack.com/p/so-what-happened-on-25)；Cointelegraph，[IBIT 2 月 4–6 日的资金流](https://cointelegraph.com/news/blackrock-bitcoin-etf-ibit-flows-trading-price-btc-volatile)、[2 月 4 日流出 3.73 亿](https://cointelegraph.com/news/blackrock-ibit-daily-volume-record-10-billion-bitcoin-crash)；[CoinResearch 的清算数](https://www.coinresearch.ai/research/the-state-of-crypto-h1-2026-reset/)；[2025 年总市值 −10.4%](https://www.crowdfundinsider.com/2026/01/257513-bitcoin-and-crypto-markets-faced-challenges-in-2025-leading-to-first-annual-decline-in-3-years-analysis/)；2026 年 [5 月](https://crypto.com/en/research/market-update-may-2026)与 [6 月](https://www.theblock.co/news/markets/2026-06-30-bitcoin-etf-worst-month-yet-406802)的 ETF 流出
+- 2026 年 8 月到 11 月：[8 月的单周涨幅](https://finance.yahoo.com/markets/crypto/articles/bitcoins-14-775-weekly-surge-043931784.html)；Crypto.com 月报（[8 月](https://crypto.com/en/research/market-update-aug-2026)、[11 月](https://crypto.com/en/research/market-update-nov-2026)）；[Callisto 十月回顾](https://callistocapital.nl/en/crypto-news-market-update-october-2026/)；[Blockscout 十一月](https://www.blog.blockscout.com/monthly-brief-november-2026/)；美联储，[9 月](https://www.federalreserve.gov/newsevents/pressreleases/monetary20260916a.htm)、[12 月](https://www.federalreserve.gov/newsevents/pressreleases/monetary20261209a.htm)
+- 2026 年 12 月：[LlamaRisk 在 Aave 论坛的报告](https://governance.aave.com/t/market-report-aave-during-the-4-5-december-crash/26674)；[BeforePump 小时级复盘](https://beforepump.com/blog/bitcoin-crash-december-2026/)；[Bitquery 链上调查](https://bitquery.io/investigations/bitcoin-crash-quantum-warning-liquidations)；[Gizmodo，Cloudflare CEO 的帖子](https://gizmodo.com/cloudflare-ceo-sparks-massive-crypto-sell-off-with-encryption-warning-2000848670)；[Yahoo，OpenAI 传言始末](https://finance.yahoo.com/technology/article/bitcoin-crashes-below-42000-as-quantum-stocks-big-week-runs-into-an-openai-rumor-014623435.html)；[渣打下调目标](https://finance.yahoo.com/markets/crypto/articles/bitcoin-dives-below-50k-first-210621456.html)；The Block，[季度多单清算与未平仓量](https://theblock.co/news/markets/2026-12-10-bitcoin-long-liquidations-near-10-billion-q4-second-highest-on-record-454274)、[12-22 的研究笔记](https://theblock.co/news/ecosystems/2026-12-22-zcash-surges-25-bitcoin-edges-higher-after-anthropic-publishes-post-quantum-research-notes-456611)；TechCrunch，[两家 AI 公司的联合声明](https://techcrunch.com/2026/12/05/openai-and-anthropic-say-newfound-cryptography-vulnerabilities-arent-an-immediate-threat/)；[Cointelegraph 年终回顾](https://cointelegraph.com/magazine/hodlers-digest-2026-ai-apocalypse-bitcoin-cycle-vindicated-trump-trumps-everything)；[全年最差五天](https://news.bitcoin.com/featured/bitcoin-worst-trading-days-2026-quantum-panic-fed-fears-market-meltdowns)

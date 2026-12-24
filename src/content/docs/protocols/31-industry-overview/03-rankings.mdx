@@ -1,0 +1,199 @@
+---
+title: 31.3　排名变迁：两年前的前三十名现在在哪
+description: 两年前存款最多的 30 个协议，今天有 9 个掉出了前 30，换进来 9 个新名字；链的榜单换得更凶，30 条里换了 13 条。更要紧的是读法：名次升了不等于变大了，只看今天的榜单会高估大家的运气，还有几处数据空缺会让人看走眼。
+sidebar:
+  label: 31.3　排名变迁
+  order: 3
+---
+import Box from "~/components/Box.astro";
+import Reveal from "~/components/Reveal.astro";
+import Widget from "~/components/Widget.astro";
+import RankShift from "~/widgets/rankshift/RankShift.svelte";
+import { rankData } from "~/widgets/rankshift/data";
+
+想象一份两年前的“本市最火三十家餐馆”榜单。今天拿着它一家家去找：有的还在排队，有的搬到了小巷里，有的门上贴着转让。
+
+这一节就做这件事。先自己看一圈，再讲门道。
+
+## 三个时间点，并排放
+
+<Widget title="排名变迁" desc="左边是两年前，中间是一年前，右边是现在。点一个名字，看它的轨迹。上面可以换榜单：协议存款、链的存款、收费、DEX 成交、永续未平仓量。">
+  <RankShift client:visible lists={rankData()} />
+</Widget>
+
+可以试试：
+
+1. 看协议榜，点 **Babylon**：第 10 名，第 10 名，然后第 98 名。
+2. 换到“链”的榜，点 **Bitcoin** 和 **Base**，一个往下，一个往上。
+3. 换到“收费”榜，点 **Hyperliquid**，组件会告诉你 2024 年那一栏不能信。
+
+## 掉出去的九个
+
+<div class="kb-tight">
+
+| 协议 | 做什么 | 名次 | 存款（亿美元） |
+|---|---|---|---|
+| Babylon | 比特币质押 | 10 → 98 | 54.3 → 0.86 |
+| Pendle | 拆分未来利息 | 11 → 33 | 49.8 → 4.7 |
+| Symbiotic | 再质押 | 19 → 57 | 22.6 → 1.9 |
+| Zircuit | 存币领积分 | 20 → 166 | 21.3 → 0.37 |
+| Kelp | 流动性再质押 | 26 → 37 | 17.9 → 4.2 |
+| mETH | 流动性质押 | 27 → 42 | 16.0 → 3.4 |
+| Solv | 比特币收益 | 28 → 64 | 15.7 → 1.7 |
+| Magpie | 流动性再质押 | 29 → 274 | 15.4 → 0.12 |
+| Avalon | 比特币借贷 | 30 → 66 | 15.0 → 1.6 |
+
+</div>
+
+看“做什么”这一列：**再质押和比特币收益占了大半。** 它们是 2024 年很热的话题。再质押，就是把已经质押的币再拿去担保一次，换更多奖励（[24.6 节](../../24-staking-restaking/06-restaking/)）。
+
+一种解释是：不少存款冲着积分和空投来，奖励发完、收益变薄，钱就走了。这是从名单里看出来的样子，不能证明每一家都是这个原因。
+
+## 换进来的九个
+
+<div class="kb-tight">
+
+| 协议 | 做什么 | 名次 | 来历 |
+|---|---|---|---|
+| Maple | 借给机构 | 88 → 13 | 老项目长大 |
+| Falcon Finance | 对冲型稳定币 | 无 → 16 | 2025-09 开始有数据 |
+| Lista DAO | BNB 质押与借贷 | 41 → 17 | 老项目长大 |
+| USDD | 抵押稳定币 | 无 → 20 | 2025-03 开始有数据 |
+| Sanctum | Solana 质押 | 34 → 22 | 名次升，存款反而少了 |
+| Fluid | 借贷加换币 | 46 → 24 | 名次升，存款反而少了 |
+| Kinetiq | HYPE 质押 | 无 → 27 | 2025-07 开始有数据 |
+| StakeWise | 以太坊质押 | 58 → 29 | 老项目，存款略增 |
+| Lighter | 永续交易所 | 无 → 30 | 2025-04 开始有数据 |
+
+</div>
+
+原来就在榜上、往前冲的也有：**Morpho 从第 13 到第 3，Hyperliquid 从第 21 到第 5**。它们一个做借贷，一个做永续合约，都有人为了使用而付费。
+
+## 名次升了，不等于变大了
+
+Sanctum 从第 34 升到第 22，存款却从 14.1 亿掉到 9.1 亿。PancakeSwap 从第 24 升到第 15，存款从 19.1 亿掉到 16.2 亿。
+
+因为**名次是和别人比的**。大家都在往下掉，掉得慢的就“升”了。反过来，Lido 两年前第 1、现在还是第 1，存款却少了 56%。
+
+所以看榜单要两个数一起看：**名次说明它比同行强不强，存款说明它自己大没大。**
+
+## 只看今天的榜，会看走眼
+
+这里有个统计上的老陷阱，叫**幸存者偏差**（survivorship bias）：你只看得到留下来的，看不到消失的，于是以为大家都过得不错。
+
+用同一份数据做个实验：
+
+<div class="kb-tight">
+
+| 问法 | 30 个里，比两年前大（或是新来）的 | 中位数：现在是两年前的 |
+|---|---|---|
+| 从**今天**的前 30 名往回看 | 10 个 | 约 65% |
+| 从**两年前**的前 30 名往后看 | 3 个 | 约 39% |
+
+</div>
+
+<Box kind="asof" date="2026-12-24" source="DeFiLlama（本书读取并计算，2026-12-24 16:42 UTC）。第一行的中位数只算两年前已有存款的 26 个">
+
+存款都按美元算，里面含币价下跌：同期 ETH 只剩两年前的 45%。
+
+</Box>
+
+同一个行业，两种问法，一个像“三分之一在长大”，一个像“只有十分之一在长大”。**第二种才是你两年前真正面对的局面**：那时你手里只有当时的名单，不知道谁会留下来。
+
+以后看到“头部项目历史表现”之类的文章，先问：**这份名单是当时选的，还是现在选的？**
+
+## 链的榜单，换得更凶
+
+30 条链里换掉了 13 条。
+
+- **掉出去**：Aptos（10 → 42）、CORE（12 → 144）、Cardano（16 → 35）、Blast（17 → 已宣布关停）、Mantle、Linea、THORChain、Taiko、TON、Starknet、Rootstock、Sei、BOB。
+- **换进来**：Robinhood Chain（第 8）、Monad（第 9）、Arc（第 11）、Stable、Plasma、X Layer、Provenance、Stellar、Ink、Pharos、Flare、Tempo，还有一个数据存疑的 Anubis。
+
+可是**集中的程度几乎没变**：最大的 5 条链占全部 TVL，两年前 80%，一年前 82%，现在 81%。座位还是那几个，坐的人换了。新面孔的故事在 [31.8 节](../08-survivors-newcomers/)。
+
+## 收费榜：谁在赚钱
+
+<div class="kb-tight">
+
+| 名次 | 2024-12 | 2025-12 | 2026-12 |
+|---|---|---|---|
+| 1 | Tether 4.3 | Tether 4.9 | Tether 5.1 |
+| 2 | Jito 1.7 | Circle 2.0 | Circle 2.1 |
+| 3 | Uniswap 1.7 | pump.fun 0.81 | Polymarket 1.4 |
+| 4 | Raydium 1.5 | Aave 0.65 | Hyperliquid 1.1 |
+| 5 | Circle 1.3 | Hyperliquid 0.65 | Aave 0.84 |
+
+</div>
+
+单位亿美元，30 天合计。
+
+- **两家稳定币发行方稳坐前二。** 它们的“费用”是储备生的利息，不是向用户收的手续费。
+- **Solana 炒币的那条链子退了潮。** 2024 年底第 2 的 Jito（交易插队小费）和第 4 的 Raydium（换币），现在都在第 30 名以外。
+- **Polymarket 从没有收费到第 3。** 它过去不向用户收交易费，2026 年 1 月起才陆续开收。所以这 1.4 亿既因为用的人多了，也因为终于开始收钱了，两者要分开看。
+
+## DEX 成交榜：冠军没换，后面大洗牌
+
+<div class="kb-tight">
+
+| 名次 | 2024-12 | 2025-12 | 2026-12 |
+|---|---|---|---|
+| 1 | Uniswap 1,129.5 | Uniswap 579.5 | Uniswap 524.2 |
+| 2 | Raydium 637.4 | PancakeSwap 568.4 | Aero 247.9 |
+| 3 | Aero 355.4 | HumidiFi 416.5 | PancakeSwap 183.3 |
+| 4 | PancakeSwap 289.4 | Aero 142.0 | Metric 90.0 |
+| 5 | Orca 247.2 | Raydium 134.8 | Orca 60.2 |
+
+</div>
+
+单位亿美元，30 天合计。Aero 由 Aerodrome 和 Velodrome 在 2026-10 合并而成，这里三个时间点都按合并后算。Uniswap 一直第 1，成交却少了一半多。
+
+最戏剧的是 HumidiFi：2025 年 6 月才有数据，年底冲到第 3，一年后掉到第 30。它做的是 Solana 上“由做市商自己报价的池子”（[20.7 节](../../20-dex/07-aggregators-solana/)）。这一行换手极快，一种解释是：替用户比价的聚合器只认谁报价好，用户往往不知道自己在用谁，也就谈不上忠诚。更早的同类 Lifinity 两年前排第 6，后来由持币人投票关停，提案里提到同类竞争加剧。
+
+<Box kind="pitfall" title="三个会让你看走眼的数据空缺">
+
+1. **Hyperliquid 不是“从第 116 名冲上来的”。** 数据源从 2024-12-23 才开始记它的费用，2024 年那个 30 天窗口里只有 1 天。按最初 30 天的量级，它当时大约就在前 15 名左右。
+2. **现实资产（RWA）没有可比的存款数。** 数据源把一批代币化国债和黄金移出了这个接口，历史也一起没了，所以本章写“没有数据”，不写 0。
+3. **PancakeSwap 的 2024 年成交后来变小了。** 当时的报道引用同一数据源，说它近 30 天有 964 亿；今天读同期只有约 265 亿。所以 2024 年那一栏是“按现在的历史数据”排的，和当年报道里的名次不一样。
+
+**空着的格子不等于 0，过去的数字也会变。**
+
+</Box>
+
+## 自测
+
+**1.** 新闻说：“某协议两年里从第 24 名升到第 15 名，增长强劲。”你要补问什么？
+
+<Reveal>
+
+问它的存款是多了还是少了。名次是相对的。PancakeSwap 正是从第 24 升到第 15，存款却从 19.1 亿掉到 16.2 亿，只是别人掉得更多。
+
+</Reveal>
+
+**2.** 有人统计“今天前 30 名协议过去两年的表现”，得出“龙头很抗跌”。问题出在哪？
+
+<Reveal>
+
+名单是用今天的结果选出来的，掉下去的已经被剔除了，这就是幸存者偏差。换成两年前的前 30 名往后看：只有 3 个比当时大，中位数只剩约 39%。要评价“盯着龙头”这种做法，必须用当时的名单。
+
+</Reveal>
+
+**3.** 最大的 5 条链占比两年里几乎没变（80% → 81%），能说“链的格局很稳定”吗？
+
+<Reveal>
+
+只能说集中程度稳定，不能说名单稳定。前 30 条里换掉了 13 条，Base 从第 6 升到第 2，比特币从第 4 掉到第 13。集中度和换人速度是两回事。
+
+</Reveal>
+
+<Box kind="summary">
+
+两年前的前 30 名协议里 9 个掉了出去，多是再质押和比特币收益；30 条链里换了 13 条，但前 5 名的份额一直在八成左右；名次是相对的，升了也可能变小了；只看今天的榜单会有幸存者偏差：今天的前 30 名里 10 个在长大或是新来，两年前的前 30 名里只有 3 个比当时大。
+
+</Box>
+
+## 来源与延伸阅读
+
+- DeFiLlama：[协议 TVL 榜](https://defillama.com/)、[链榜](https://defillama.com/chains)、[费用榜](https://defillama.com/fees)、[DEX 成交榜](https://defillama.com/dexs)
+- Cointelegraph，[2024-12-30 的 DEX 成交报道](https://cointelegraph.com/news/dex-all-time-high-monthly-volume-462-billion)（当时的数字，可与今天读到的历史对照）
+- The Block，[Polymarket 开始收交易费（2026-01-06）](https://www.theblock.co/post/384461/polymarket-adds-taker-fees-to-15-minute-crypto-markets-to-fund-liquidity-rebates)
+- SolanaFloor，[Lifinity 投票关停](https://solanafloor.com/news/lifinity-distribute-43m-token-holders-solana-original-prop-amm-winds-down)；The Block，[Blast 宣布关停（2026-10-02）](https://www.theblock.co/news/business/2026-10-02-blast-ethereum-layer-2-shutting-down-417583)

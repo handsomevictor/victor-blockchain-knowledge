@@ -1,0 +1,249 @@
+---
+title: 32.6　热钱与叙事（上）：五个退潮的热潮
+description: 总统发的币和总统转发的币、AI 代理币、囤币公司、永续 DEX 之战、新链发币。五个热潮都按时间讲清经过、数字、各方说法和截至 2026-12-24 的结局。形状很像：补贴或名人带来第一波人，数字冲到最高，好处一停就散。
+sidebar:
+  label: 32.6　热钱与叙事（上）
+  order: 6
+---
+import Box from "~/components/Box.astro";
+import Reveal from "~/components/Reveal.astro";
+import Flow from "~/components/diagram/Flow.astro";
+
+热潮来的时候，每一个看起来都不一样。隔两年回头看，形状几乎一样：
+
+<Flow
+  width={500} height={330}
+  caption="热潮的共同形状。每读完一个故事，问自己：它停在哪一格？"
+  nodes={[
+    { id: "a", x: 0, y: 0, w: 210, h: 64, label: "① 一个好故事", sub: "名人、AI、新链、隐私" },
+    { id: "b", x: 290, y: 0, w: 210, h: 64, label: "② 早到的人有好处", sub: "便宜的币、积分、补贴", tone: "accent" },
+    { id: "c", x: 290, y: 130, w: 210, h: 64, label: "③ 数字冲到最高", sub: "价格、成交量、存款", tone: "accent" },
+    { id: "d", x: 0, y: 130, w: 210, h: 64, label: "④ 好处停了", sub: "解锁、补贴到期、没有新买家", tone: "warn" },
+    { id: "e", x: 0, y: 260, w: 210, h: 64, label: "⑤a 散场", sub: "多数停在这里", tone: "muted" },
+    { id: "f", x: 290, y: 260, w: 210, h: 64, label: "⑤b 剩下真用户", sub: "不靠发币也愿意付钱", tone: "def" },
+  ]}
+  edges={[ { from: "a", to: "b" }, { from: "b", to: "c" }, { from: "c", to: "d" }, { from: "d", to: "e" }, { from: "d", to: "f" } ]}
+/>
+
+## 一张总表：最热的时候，和现在
+
+| 热潮 | 最热的数字 | 2026-12 下旬 |
+|---|---|---|
+| TRUMP | 77.24 美元（2025-01-19） | 约 0.77 美元，−99% |
+| LIBRA | 市值 45 亿以上（2025-02-14） | 当晚就跌掉约 95%，再没回来 |
+| AI 代理币 | 整个赛道 150 多亿美元（2025-01） | VIRTUAL 从 5 美元多到 0.33 |
+| 囤币公司 | 2025 年花近 500 亿美元买币 | 前 20 大里 9 月只有 4 家还有溢价 |
+| Aster | 占链上永续日成交一半以上（2025-09） | 占持仓不到一成 |
+| Plasma（XPL） | 1.69 美元（2025-09-28） | 约 0.026 美元，−98% |
+
+币价取自 Binance，成交与手续费口径见各节。**这是挑出来的热点，不是随机样本**，不能推出“所有新东西都会跌 99%”。后来又涨回来、或者留下来的几个，在[下一节](../07-narratives-2/)。
+
+## 1. 总统的币，和总统转发的币
+
+### TRUMP 与 MELANIA（2025-01-17 起）
+
+**一句话版：八成的币在内部人手里，这一点上线第一天就是公开的。**
+
+离就职还有三天，特朗普推出了以自己命名的 meme 币。总量 10 亿枚，**80% 归创建方**，先锁着；上线时只有 2 亿枚能流通。
+
+| 时间 | 发生了什么 | 价格（Binance） |
+|---|---|---|
+| 2025-01-17（美国时间） | TRUMP 在 Solana 上线 | — |
+| 01-19 | 冲到最高；同一周末 MELANIA 也上线 | 77.24（CoinGecko 记 73.43） |
+| 01-20 就职日 | MELANIA 市值一度超过 16 亿美元 | TRUMP 收 36.50 |
+| 04-17 | 第一批 4,000 万枚解锁，流通量多出 20% | 解锁后反而小涨，到约 8 美元 |
+| 04-23 | 宣布：按 05-12 的持币排名，前 220 名可与总统晚宴 | 一天内从 9.23 冲到 16.17 |
+| 05-22 | 晚宴在他的高尔夫俱乐部举行；孙宇晨持币最多，总统停留约半小时 | 次日收 12.54 |
+| 2026-12-24 | 流通量已到约 3.7 亿枚，还有六成多没放出来 | 约 0.77 |
+
+**钱去了哪里：**
+
+- 据 Inca Digital 估计，争取入场的买家合计花了 1.4 亿多美元（路透社按它的数字写 1.48 亿）。
+- 据 Chainalysis 估计，到晚宴时，发行方已收到约 **3.2 亿美元**交易手续费。价格涨跌都照收。
+- 2026-06 公布的财产申报显示，特朗普 2025 年来自加密业务的收入超过 14 亿美元，其中 meme 币约 6.35 亿。
+- 买家一边：三分之二的钱包亏损（Nansen，[26.4 节](../../26-meme-launchpads/04-who-wins/)）。
+
+**各方说法。** 白宫发言人说，总统只以美国公众利益行事，遵守所有利益冲突方面的法律，说他借总统职位牟利是荒谬的。民主党参议员 Merkley 称这场晚宴是“加密腐败俱乐部”。MELANIA 的买家提起集体诉讼，指发行团队操纵；**梅拉尼娅·特朗普不是被告**，指控没有被法院认定。
+
+### LIBRA（2025-02-14 起）
+
+**一句话版：一条帖子，45 亿美元市值，几个小时。两国法院至今没有让任何人赔钱。**
+
+- 2025-02-14 晚（阿根廷时间），总统米莱在 X 上发帖介绍 LIBRA，说它能资助阿根廷的小企业。
+- 22:44 UTC 之前，币价冲到约 4.55 美元，市值超过 45 亿（Nansen 记约 40 亿）。
+- 几小时内跌掉约 95%。链上分析账号 Lookonchain 说，8 个与团队有关的钱包套现约 1.07 亿美元。
+- 当晚米莱删帖，说自己与项目没有任何关系，并指责政治对手借题发挥。
+
+Nansen 统计了约 1.5 万个盈亏超过 1,000 美元的钱包：**86% 亏损，合计 2.51 亿美元；其余的赚了约 1.8 亿。**
+
+之后是一年多的官司：
+
+| 时间 | 哪里 | 结果 |
+|---|---|---|
+| 2025-11 | 阿根廷众议院调查委员会 | 报告认为事情“与涉嫌诈骗相符”，米莱提供了“必不可少的协作”。这是政治报告，不是判决 |
+| 2026-09-29 | 纽约联邦法院 | 驳回买家的集体诉讼，不得再诉；理由是起诉书不够格、对部分被告没有管辖权 |
+| 2026-10-23 | 阿根廷联邦法官 | 撤销对米莱等 11 人的刑事案，认为没有“刑法意义上的欺骗” |
+| 2026-12-18 | 阿根廷上诉庭 | 驳回反腐检察机构（PIA）和投资者的申诉，主要理由是他们没有资格上诉；撤案因此维持 |
+| 2026-12-22（报道） | PIA | 又提出另一份申诉，说案子结得太早，那条帖子怎么来的仍不清楚。这次争的是它能否介入，上诉庭还没有裁定 |
+
+米莱欢迎裁定，称此案是针对总统的政治与媒体操作；反对党议员称这是掩盖。
+
+**教训：刑事上“不构成欺骗”，不等于买家没有亏钱。** 早到几分钟的人拿走了晚到者的钱，这个结构不需要任何人被定罪。
+
+## 2. AI 代理币：从 150 亿到“这个币死了”
+
+**一句话版：软件还在维护，币没有了。**
+
+2024 年夏天，风投家 Andreessen 送给一个会自己发帖的 AI 账号价值 5 万美元的比特币。10 月 10 日，有人发了一个叫 GOAT 的币并 @ 它，它转发支持，六天里币价涨了几十倍。注意，**币不是 AI 发的**，它的开发者自己澄清过。
+
+市场得出结论：下一波是“会自己赚钱的 AI”。两类项目跟着出现：帮人发 AI 代理币的平台（Virtuals），和“由 AI 管理的基金”（ai16z，名字戏仿风投公司 a16z）。
+
+| 时间 | 发生了什么 |
+|---|---|
+| 2025-01 初 | 整个赛道市值超过 150 亿美元；VIRTUAL 超过 5 美元 |
+| 01-13 前的一周 | ai16z 从 2.26 跌到 1.10；VIRTUAL 跌到 2.6；Swarms 跌五成多。同一周比特币几乎没动 |
+| 2025-01 | a16z 对名字提出异议，ai16z 改名 ElizaOS，后来换了新币 |
+| 2026-04 | 持币人在纽约起诉：说是“AI 自主管理”，其实由内部人控制，换币还稀释了持有人 |
+| 2026-08-05 | 创始人宣布和解，把剩下的资金交给原告一方，基金会关闭，不再回购，说这个币“死了” |
+
+创始人说指控荒唐，但没有钱打下去。**法院没有认定谁对谁错。** 他还说，以后不会再让任何代币靠近这个软件。
+
+Virtuals 平台的手续费也说明问题：2025-01-02 一天约 158 万美元，2026-12 前 24 天合计只有约 4 万（DeFiLlama，本书读取）。
+
+**教训：技术有用，不等于它的币有用。** 问三句：软件不发币能不能跑？收入归谁？说是“AI 在管”，钥匙在谁手里？
+
+## 3. 囤币公司潮：从抢着买，到开始卖
+
+**一句话版：股价比币贵的时候，发股票买币像凭空赚钱；溢价没了，同一台机器倒着转。**
+
+机制和现状在 [31.6 节](../../31-industry-overview/06-etf-treasuries/)，这里只讲经过。记住一个词就够：**mNAV**，公司市值大约是手里币值的几倍。大于 1 才叫有溢价。
+
+| 时间 | 往上 |
+|---|---|
+| 2024-12-23 | MicroStrategy（后改名 Strategy）进入纳斯达克 100 指数 |
+| 2025-05-27 | 博彩营销公司 SharpLink 宣布筹 4.25 亿美元买 ETH；股价当天涨四倍多，06-02 一天又跌三成多 |
+| 2025-06-30 | 市值约 2,600 万美元的矿企 BitMine 宣布筹 2.5 亿美元买 ETH |
+| 2025-09 初 | 当年已有 124 家美股公司宣布要筹约 1,330 亿美元买币 |
+
+| 时间 | 往下 |
+|---|---|
+| 2025-09-04 | 媒体报道纳斯达克要求部分交易先过股东投票，板块大跌 |
+| 2025-10 至 12 | FG Nexus 卖 10,922 枚 ETH 回购股票；ETHZilla 卖 24,291 枚还债 |
+| 2025-12-09 | Twenty One 上市首日，股价比合并前低约 20%，而那天比特币涨了约 3% |
+| 2026-05 底 | Strategy 卖出 **32 枚** BTC，用来付优先股股息，2022 年以来第一次 |
+| 2026-06-29 至 07-05 | Strategy 再卖 3,588 枚，约 2.16 亿美元，均价约 6 万，低于约 7.55 万的成本 |
+| 2026-09 | 前 20 大里只有 4 家 mNAV 大于 1；芯片公司 Sequans 卖光退出 |
+| 2026-11-30 | 指数公司 MSCI 把 Strategy 和 Metaplanet 移出旗下指数 |
+
+CoinGecko 估计，2025 年这些公司至少花了 497 亿美元买币，**一半在第三季度**；第四季度只剩 58 亿。买盘最猛的时候，正好在价格最高点之前。
+
+**截至 12 月下旬。** 不是所有人都散了。Strategy 持有 85.5 万枚 BTC，均价 75,340 美元；按它最近一次买入价 45,551 算，账面亏约 255 亿美元（本书计算）。BitMine 持有约 611.6 万枚 ETH，占总量 5%，仍在买。
+
+**各方说法。** Strategy 说把它踢出指数是歧视性的，对自己的业务没有实质影响。渣打银行早在 2025-09 就警告过 mNAV 会塌。
+
+**教训：买这类股票，等于同时买了币、溢价和债务。** 跌的时候三样一起跌。
+
+## 4. 永续 DEX 之战：成交可以刷，仓位要押真钱
+
+**一句话版：挑战者靠积分把成交量做到第一；补贴停了，老大还是老大。**
+
+2025 年上半年，Hyperliquid 几乎没有对手，每月成交 1,750 亿–2,480 亿美元。
+
+| 时间 | 发生了什么 |
+|---|---|
+| 2025-09-17 | Aster 发币，总量 80 亿，53.5% 留给空投；Binance 创始人赵长鹏当天发帖称赞，他的投资机构 YZi Labs 是投资方 |
+| 9 月下旬 | Aster 占链上永续日成交一半以上；币价一周涨到约 2.3 美元 |
+| 10-05 | 数据站 DefiLlama 下架 Aster 的成交量：曲线几乎和 Binance 重合，又拿不到逐笔数据，无法排除刷量。币价跌约 10% |
+| 10-20 前 | 重新收录，历史数据留有缺口。DefiLlama 创始人说它“仍是个黑箱” |
+| 9–10 月 | 全行业单月成交首次过 1 万亿美元（The Block 记在 9 月，DefiLlama 记在 10 月） |
+| 11-02 | 赵长鹏公开说自己刚买了 ASTER（报道称约 200 万枚），币价涨两成多 |
+| 12-30 | Lighter 发币，25% 空投。那时它的 30 天成交已是第一 |
+
+DefiLlama 创始人也说得很清楚：**可疑，但没有数据能证明造假。**
+
+看同一天的两列数字（2025-12-31，DefiLlama，crypto.news 引）：
+
+| | 30 天成交 | 未平仓量 | 成交 ÷ 仓位 |
+|---|---|---|---|
+| Lighter | 1,980 亿 | 14 亿 | 约 141 倍 |
+| Hyperliquid | 1,660 亿 | 73 亿 | 约 23 倍 |
+
+Lighter 的成交多两成，仓位却只有对方的五分之一。成交量只要来回倒手就能变大；**未平仓量要一直押着真钱**，难刷得多。
+
+**一年后**：Hyperliquid 占链上永续持仓近六成，Aster 不到一成（[21.8 节](../../21-perpetuals/08-landscape-risks/)）。Aster 2026-03 上线了自己的链，6 月起把 99% 的手续费用于回购。币价从 2025 年底到 2026-12-23：ASTER 0.70 → 0.40，LIT 2.78 → 2.21，HYPE 25.8 → 66.4（DefiLlama）。
+
+**教训：发币前后的成交量最不可信。比较交易所，先看仓位，再看成交。**
+
+## 5. 新链发币：Plasma 高开低走，Monad 晚了一步
+
+**一句话版：上线第一天的存款是预先约好的，不是用户。**
+
+**Plasma** 是一条专做稳定币转账的链，和 Bitfinex、Tether 关系密切，卖点是转 USDT 免费。2025-06，它的存款活动 10 亿美元额度 30 多分钟抢满；7 月公募 5,000 万，超额认购 3.23 亿。
+
+| 时间 | 币价 XPL | 链上稳定币 |
+|---|---|---|
+| 2025-09-25 上线 | 收 1.28 | 20 多亿美元 |
+| 09-28 | **最高 1.69** | — |
+| 10-01 | 最低 0.83 | — |
+| 10-09 | — | **最高 63.5 亿** |
+| 2025-12-31 | 0.16 | 18.9 亿 |
+| 2026-12-24 | 0.026 | 7.8 亿 |
+
+稳定币在 10-09 见顶，正好是[全市场大清算](../02-crashes/)的前一天。
+
+币价三天腰斩后，有人怀疑团队在卖。创始人说，团队和投资人的币锁三年，第一年一枚都不解锁，也没有请 Wintermute 做市。质疑者指出，上线前有 6 亿多枚从团队金库转去了交易所，而他的回应没有提到“生态与增长”那一份。**这一点没有定论。**
+
+**Monad** 晚了两个月，11-24 上线，大盘已经转弱。它在 Coinbase 上公开发售，每枚 0.025 美元，8.6 万人认购 2.69 亿，成交 1.875 亿。首日涨到约 0.037，到 2026-12-24 约 0.009，比发售价低约三分之二。但链上的存款没有跟着走：2026-10 初最高约 9.8 亿美元，12-24 仍有约 6.3 亿，而 Plasma 从 63.6 亿降到 3.4 亿。
+
+两种说法可以同时成立：项目方说有真实使用和合作；批评者说存款是冲着奖励来的。钱是真的，留下的理由是补贴。
+
+**教训：别看第一天的存款，看三个月、一年后的。**
+
+<Box kind="asof" date="2026-12-24" source="见页末；币价为 Binance 公开日线，稳定币、TVL、手续费为 DeFiLlama 公开接口，均为本书 2026-12-24 读取">
+
+- LIBRA、MELANIA、ElizaOS 的指控都没有经过审判认定。
+- TRUMP 的流通量同一来源里就有 3.24 亿和 3.69 亿两个数，写“约 3.7 亿”取较新的一个。
+- 永续合约的成交额是名义额，不是投入的钱。
+
+</Box>
+
+## 自测
+
+**1.** 某新交易所 30 天成交 3,000 亿美元，未平仓量 15 亿；老对手成交 1,800 亿，未平仓量 80 亿。你会怎么看“新交易所已是第一”？
+
+<Reveal>
+
+先看比值：新交易所是 $3000 / 15 = 200$ 倍，老对手是 $1800 / 80 = 22.5$ 倍。新交易所同样的仓位来回倒手多得多，很可能是积分或返佣带来的。论押在那里的真钱，老对手是它的五倍多。还要查它是不是快发币了、逐笔数据公不公开。
+
+</Reveal>
+
+**2.** TRUMP 首批解锁那天价格没有跌，反而小涨。能不能说“解锁不影响价格”？
+
+<Reveal>
+
+一次的结果说明不了规律。解锁是早就公开的，有人可能提前卖了；几天后又有晚宴的消息推高价格。拉长看，流通量从 2 亿枚增加到约 3.7 亿枚，价格从 8 美元左右跌到 1 美元以下。这里也只能说两者同时发生，跌的原因不止解锁一个。
+
+</Reveal>
+
+**3.** 一家公司股价是它手里币值的 1.5 倍，它就增发股票去买币。为什么溢价没了，这台机器会倒着转？
+
+<Reveal>
+
+有溢价时，卖 1 股收到的钱能买到比这 1 股原本对应的更多的币，老股东的每股含币量上升。溢价消失后，再增发就是把每股含币量摊薄；要付的股息和债务却还在，只好卖币。所以 2025 年在抢着买的公司，2026 年有的开始卖。
+
+</Reveal>
+
+<Box kind="summary">
+
+这五个热潮的形状相似：好故事加上早到的好处，把价格和成交推到顶，好处一停就散；TRUMP、XPL、AI 代理币跌掉九成以上，囤币公司从买家变成卖家，靠积分冲到第一的永续 DEX 又把第一还了回去；看热闹时要分清成交和仓位、存款和补贴、技术和它的币。
+
+</Box>
+
+## 来源与延伸阅读
+
+- **TRUMP 与 MELANIA**：24/7 Wall St.，[解锁与价格（2026-12-21）](https://247wallst.com/investing/cryptocurrency/2026/12/21/can-trumps-meme-coin-recover-as-more-trump-tokens-enter-circulation/)；The Block，[首批解锁](https://www.theblock.co/amp/post/351077/trump-memecoin-jumps-8-despite-sell-pressure-from-token-unlock)；CBS，[晚宴买家花费](https://www.cbsnews.com/news/trump-meme-coin-top-220-buyers-spent-140-million-analysis)；CTV／路透，[1.48 亿](https://www.ctvnews.ca/business/article/buyers-of-trump-meme-spent-us148-million-to-win-dinner-with-president-trump/)；DL News，[晚宴现场](https://www.dlnews.com/articles/people-culture/trump-fetes-justin-sun-and-other-top-memecoin-holders-as-protestors-decry-crypto-corruption-club)；PBS／美联社，[白宫回应](https://www.pbs.org/newshour/economy/watch-white-house-weighs-in-on-why-trump-plans-to-attend-memecoin-dinner)；半岛电视台，[财产申报](https://www.aljazeera.com/news/2026/6/30/donald-trump-reports-1-4bn-in-cryptocurrency-income-in-government-filing)；Fortune，[MELANIA 诉讼](https://fortune.com/crypto/2025/10/23/melania-trump-memecoin-conspiracy-court-filing-benjamin-chow-hayden-davis/)
+- **LIBRA**：The Block，[当晚](https://www.theblock.co/post/341206/argentinian-president-javier-milei-retracts-libra-endorsement-after-insiders-cash-out-107-million)、[Nansen 统计](https://www.theblock.co/news/business/2025-02-19-traders-of-solana-based-libra-memecoin-lost-251-million-nansen-342266)、[刑事案撤销](https://www.theblock.co/news/regulation/2026-10-24-argentine-judge-clears-milei-and-10-others-in-libra-case-finding-no-criminally-relevant-deception-431606)；crypto.news，[纽约案驳回](https://crypto.news/libra-lawsuit-dismissed-as-court-rejects-claims-against-meteora-and-chow/)；iProfesional，[众议院调查报告（2025-11）](https://www.iprofesional.com/politica/442211-informe-de-comision-investigadora-del-caso-libra-habla-estafa-apunta-contra-javier-milei)；Diario Panorama，[上诉庭（12-18）](https://www.diariopanorama.com/noticia/576718/causa-libra-justicia-confirmo-sobreseimientos-javier-karina-milei)；Río Negro，[PIA 再申诉](https://www.rionegro.com.ar/justicia/causa-libra-tras-el-rechazo-de-la-camara-federal-la-fiscalia-anticorrupcion-presento-otro-recurso-para-intervenir-4844817/)
+- **AI 代理币**：Decrypt，[GOAT](https://decrypt.co/286478/ai-bot-pumps-meme-coin-7000-following-50000-gift-from-billionaire-marc-andreessen)；The Block，[2025-01 回调](https://www.theblock.co/post/334213/ai-agent-tokens-reel-from-a-steep-market-correction)、[ElizaOS 收场](https://theblock.co/news/defi/2026-08-05-eliza-labs-native-token-dead-410774)
+- **囤币公司**：CNBC，[BitMine](https://www.cnbc.com/2025/06/30/wall-street-strategist-tom-lee-is-aiming-to-create-the-microstrategy-of-ethereum.html)；Decrypt，[SharpLink 股价](https://decrypt.co/322940/meet-sharplink-microstrategy-ethereum)；The Block，[SharpLink 融资](https://www.theblock.co/amp/post/356597/consensys-to-help-sharplink-build-its-eth-treasury-by-leading-425-million-private-placement)、[Twenty One 首日](https://www.theblock.co/amp/post/381975/twenty-one-shares-sink-20-nyse-debut-despite-rising-bitcoin-price)、[MSCI](https://theblock.co/news/markets/2026-11-11-strategy-metaplanet-lose-msci-index-membership-november-reshuffle-438437)、[Strategy 持仓（12-21）](https://theblock.co/news/markets/2026-12-21-strategy-buys-1500-bitcoin-855000-btc-strive-bitmine-456324)；Sherwood，[124 家与 1,330 亿](https://www.sherwood.news/crypto/crypto-stocks-tumble-following-report-of-nasdaqs-increased-scrutiny-of)；SEC 文件，[卖 32 枚](https://www.sec.gov/Archives/edgar/data/0001050446/000119312526249768/mstr-20260530.htm)、[卖 3,588 枚](https://www.sec.gov/Archives/edgar/data/0001050446/000119312526295586/mstr-20260706.htm)；Cointelegraph，[ETHZilla 与 FG Nexus](https://cointelegraph.com/news/ethzilla-liquidates-ether-redeem-convertible-debt)、[只剩 4 家](https://cointelegraph.com/news/crypto-treasury-firms-below-nav-sequans-bitcoin-exit)；[BitMine 公告（12-21）](https://chainwire.org/2026/12/21/bitmine-immersion-technologies-bmnr-announces-eth-holdings-reach-6-116-million-tokens-and-total-crypto-and-total-cash-marketable-securities-holdings-of-9-8-billion/)；CoinGecko，[2025 年报](https://coingecko.com/research/publications/2025-annual-crypto-industry-report)
+- **永续 DEX**：The Block，[下架 Aster 数据](https://www.theblock.co/post/373458/asters-token-drops-10-after-defillama-head-raises-wash-trading-concerns-delists-perpetuals-data)；DL News，[是不是假的](https://www.dlnews.com/articles/defi/aster-perp-volume-scrutinized-amid-defillama-delisting)；Unchained，[重新收录](https://unchainedcrypto.com/defillama-founder-calls-aster-still-a-black-box-after-relisting-data/)；[Binance Research（2025-10）](https://www.binance.com/en/research/projects/monthly-market-insights-2025-10)；[RootData](https://www.rootdata.com/Projects/detail/Aster?k=MTM1MzQ%3D)；crypto.news，[赵长鹏的帖子](https://crypto.news/cz-aster-well-done-hyperliquid-challenge/)、[Lighter 与 Hyperliquid 对照](https://crypto.news/lighter-surpasses-hyperliquid-30-day-perps-volume-2025/)；The Block，[9 月成交过 1 万亿](https://www.theblock.co/post/373210/perp-dex-monthly-trading-volume-1-trillion-usd-hyperliquid-aster-lighter)；Finance Magnates，[赵长鹏买入](https://www.financemagnates.com/trending/aster-soars-after-cz-reveals-personal-stake/)；Cointelegraph，[全年成交](https://cointelegraph.com/news/perpetuals-dex-volume-2025-onchain-derivatives-growth)
+- **Plasma 与 Monad**：The Block，[Plasma 上线](https://www.theblock.co/post/372300/stablecoin-layer-1-plasma-goes-live-introducing-xpl-token-and-defi-integrations)、[Monad 上线](https://www.theblock.co/news/business/2025-11-24-monad-token-climbs-after-early-dip-coinbase-sale-buyers-receive-allocations-380246)；Cointelegraph，[创始人否认卖币](https://cointelegraph.com/news/plasma-founder-denies-team-selling-after-xpl-dump)；DeFiLlama，[Plasma](https://defillama.com/chain/plasma)

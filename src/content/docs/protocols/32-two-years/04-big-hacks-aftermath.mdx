@@ -1,0 +1,284 @@
+---
+title: 32.4　四起大案的后来
+description: 第 29 章讲“错在哪一步”，这一节讲“然后呢”。Bybit 的 15 亿美元九成已追不到；Binance 丢了 63.4 亿，约 28.5 亿被冻住，公开可见还回来的只有约 4,800 万；Drift 的 1.475 亿美元救援没有一分钱进到赔付池；Kelp 被冻结的 3 万枚 ETH 引来了朝鲜的老债主。
+sidebar:
+  label: 32.4　四起大案的后来
+  order: 4
+---
+import Box from "~/components/Box.astro";
+import Reveal from "~/components/Reveal.astro";
+import Flow from "~/components/diagram/Flow.astro";
+
+大案的新闻，多数人只看第一天。真正决定用户能拿回多少钱的，是后面的几个月：谁来赔、冻住的钱归谁、公司还在不在。
+
+[第 29 章](../../29-security-lessons/)讲过这些案子**错在哪一步**，这里不重复，只讲**后来怎样**。时间没有特别说明的，都是 UTC（比北京时间晚 8 小时）。
+
+## 一张总表：丢了多少，回来多少
+
+| 事件 | 丢了多少（美元） | 截至 2026-12-24 的结局 |
+|---|---|---|
+| [Bybit](#1-bybit-之后15-亿美元去了哪里)，2025-02 | 约 15 亿 | 用户没亏，平台补足；追回约 3%，九成已无法追踪 |
+| [Drift](#3-drift15-亿美元的救援一分没进赔付池)，2026-04 | 约 2.8 亿（各家 2.7–2.95 亿） | 每亏 1 美元先赔约 1 分钱，后继平台关停 |
+| [Kelp](#4-kelp冻住的-3-万枚-eth两边都说是自己的)，2026-04 | 约 2.9 亿 | rsETH 补足；Aave 还有坏账，冻结的 ETH 在打官司 |
+| [Binance](#2-binance634-亿美元和四个不能相加的数)，2026-10 | 约 63.4 亿 | 平台全赔；约 28.5 亿被冻住，公开可见归还约 4,800 万 |
+
+读这张表时记住一句话：**“冻结”“追回”“赔付”是三件不同的事。** 冻结是钱动不了，追回是钱回来了，赔付是有人掏了别的钱。
+
+Balancer、Stream、MANTRA、Zcash、Bithumb 和一次 2.82 亿美元的假客服骗局，在[下一节](../05-other-incidents/)。
+
+## 1. Bybit 之后：15 亿美元去了哪里
+
+**一句话版：平台三天就把窟窿补上了，但偷走的钱九成再也追不到。**
+
+### 头三天：没有关门
+
+- 2025-02-21，被盗约 50 万枚 ETH 及相关代币。首席执行官半小时内公开说明，**提款一直开着**。
+- 72 小时内，靠借款和同行（Binance、Bitget、Galaxy Digital 等）支援，凑到约 44.7 万枚 ETH。
+- 02-24，储备审计显示客户资产重新足额。
+
+### THORChain：一夜之间投了好几次票
+
+02-26，美国联邦调查局（FBI）点名朝鲜，请各家拦下相关交易。赃款要从以太坊换成比特币，主要通道之一是 **THORChain**：一个跨链兑换协议，没有公司可以下令，只有约 90 个节点投票。
+
+Cointelegraph 在 2026-12-02 用链上记录复原了那一夜。
+
+<Reveal label="展开：那一夜的七次变化">
+
+| 时间（UTC） | 投票 | 结果 |
+|---|---|---|
+| 02-27 早上 | 3 个节点要停，1 个要开 | 暂停 ETH 交易 |
+| 23 分钟后 | 4 比 3 要开 | 恢复 |
+| 02-27 晚上 | 17 个要停，10 个要开 | 再次暂停 |
+| 21:11 | 节点例行轮换，之前的投票记录被清空 | 暂停仍有效 |
+| 约 5 分钟后 | 3 个节点投“开”，没有反对票在案 | 恢复 |
+| 不到半小时后 | 6 比 5 要停 | 又暂停 |
+| 02-28 00:52 | **19 比 18** 要开 | 恢复（03-03 又停过约一小时） |
+
+</Reveal>
+
+简单说：不到一天里停了又开、开了又停，最后在 02-28 凌晨以 **19 比 18** 恢复。那一次，90 个节点里有 53 个没有表态。19 张赞成票来自 10 个钱包，其中两组各有 6 票。
+
+到 03-04，THORChain 在被盗后累计成交超过 54 亿美元，收入约 550 万（这是**全网**的量，不都是赃款）。原始开发者之一的说法是，节点运营者的职责不是评判谁可以用这条链。一位想拦截的运营者则警告，放任这种规模的洗钱会变成国家安全问题。
+
+另一条通道是不查身份的兑换站 eXch。Elliptic 估计有 2 亿多美元经过那里，eXch 说只是微不足道的一点。2025-04-30，德国警方关掉它，扣下约 3,800 万美元。
+
+### 到 2026 年
+
+| 时间 | 能追踪 | 已失踪 | 冻结或追回 |
+|---|---|---|---|
+| 2025-04（首席执行官） | 69% | 28% | 约 4% 冻结 |
+| 2026-06（Bybit 诉状） | 9.8% | **90.2%** | — |
+| 2026-08（Bybit） | — | — | 追回 4,840 万（3.2%），另冻结约 3,050 万 |
+
+2026-06-18，Bybit 在华盛顿的联邦法院起诉朝鲜、它的侦察总局和 Lazarus；07-30 拿到部分初步禁令，08-06 案卷解封。这些是临时命令，不是判决。
+
+**教训：Bybit 的用户没亏钱，是因为平台赔得起，不是因为钱能追回来。** “没人能叫停”和“几个大钱包决定不叫停”，有时是同一件事（谁在指挥这些钱包，没有查清）。
+
+## 2. Binance：63.4 亿美元，和四个不能相加的数
+
+**一句话版：史上最大的盗窃案。平台扛住了；冻住的钱不少，真正回到手里的很少。**
+
+### 那四个小时
+
+攻击者怎样一步步走到签名系统，[29.4 节](../../29-security-lessons/04-bridges-signing/)讲过。这里看 2026-10-29 晚上发生了什么（Binance 官方报告与 TRM Labs 的链上时间）。
+
+攻击从 20:05 开始，21:01 Tether 第一个大额冻结，次日 00:10 Binance 止血。
+
+<Reveal label="展开：四小时的逐分钟对照">
+
+| 时间（UTC） | 攻击者 | 防守方 |
+|---|---|---|
+| 20:05–20:09 | 五个热钱包转出 2.33 亿枚 XRP | |
+| 20:10 之后 | Solana、Optimism 的钱包被清空 | 内部警报响起 |
+| 20:20 | 转走 18,270 枚 BTC；Tron 上转走 6.13 亿 USDT | |
+| 约 20:23 | 一笔交易扫走 16.7 万枚 ETH 和 63 种代币，含 16.15 亿 USDT | |
+| 20:41 起 | 又回头扫了六次 | |
+| 21:01 | | Tether 冻结 9.71 亿 USDT |
+| 21:04 | | Circle 冻结 8.23 亿 USDC |
+| 22:01、22:10 | | Ripple、World Liberty 冻结各自的稳定币 |
+| 约 23:05 | 第二波：Avalanche、Polygon | |
+| 23:56 | 最后一笔 2,961.9 枚 ETH 落账 | |
+| 次日 00:08 | | Arbitrum 安全委员会强制转走约 3,000 万美元的币 |
+| 次日 00:10 | | Binance 清除钱包上的恶意授权，止血 |
+
+</Reveal>
+
+从第一笔到第一次大额冻结，隔了 **56 分钟**。
+
+攻击者最怕的就是被冻。他用 3.25 亿 USDT 换了约 12.2 万枚 ETH，合每枚约 2,650 美元，而当时市价只有 2,300–2,350。**多付一成多，只为换成没人能冻的东西。**
+
+### 钱去哪了：别把几个数加起来
+
+<Flow
+  width={500} height={460}
+  caption="左边一列一个套一个：获准扣押或限制的包含在冻结的里面，起诉没收的又包含在那里面，不能相加。右上是攻击者手里的（Bitquery，2026-12-01 估算）。冻结的和攻击者手里的合起来不等于 63.4 亿，因为统计的时点、币价和追踪范围都不同。"
+  nodes={[
+    { id: "a", x: 125, y: 0, w: 250, h: 60, label: "被盗约 63.4 亿美元", sub: "Binance 官方；TRM 按当时价 63.6 亿", tone: "warn" },
+    { id: "b", x: 0, y: 110, w: 270, h: 64, label: "冻结或拦截：27–28.5 亿", sub: "主要是 USDT、USDC", tone: "accent" },
+    { id: "h", x: 310, y: 110, w: 190, h: 64, label: "攻击者手里：约 17.4 亿", sub: "含从没动过的 18,270 BTC", tone: "muted" },
+    { id: "c", x: 0, y: 234, w: 210, h: 80, label: "美国法院授权扣押\n或限制 12 亿以上", sub: "11-12 报道" },
+    { id: "d", x: 0, y: 374, w: 210, h: 80, label: "起诉要求没收\n11 亿以上 USDC", sub: "11-23 起诉，未判决" },
+    { id: "e", x: 290, y: 374, w: 210, h: 80, label: "公开可见已归还\n约 4,800 万美元", sub: "12-01 USD1；12-21 ETH、ARB", tone: "def" },
+  ]}
+  edges={[ { from: "a", to: "b" }, { from: "a", to: "h" }, { from: "b", to: "c" }, { from: "c", to: "d" }, { from: "b", to: "e" } ]}
+/>
+
+为什么冻住了还不还？因为动手冻结的是发行方或链的安全委员会，归还要另走一道程序：有的靠法院，有的靠发行方，有的靠持币人投票。以 USDC 为例：Circle 冻住了币，美国司法部要先在法院打赢没收官司，钱才能往回走。
+
+- 11-18，阿布扎比的一家法院签发全球冻结令，上限 65 亿美元。**这是“允许冻多少”，不是“冻到了多少”。**
+- 11-23，司法部提起民事没收诉讼，并说美国政府协助冻结、扣押或归还的加密货币超过 29 亿美元。这个数和 Binance 的 28.5 亿大部分重叠。
+- 12-01，约 2,782 万枚 USD1 从攻击者相关的钱包转到 Binance 的充值地址，是第一笔公开可见的大额归还。Binance 次日确认收到托管方 BitGo 的款项，没有说金额。
+- 12-21，经 ARB 持币人投票同意，Arbitrum 把冻住的 8,426 枚 ETH 和约 7,456 万枚 ARB 还给 Binance，当时约值 2,051 万美元（冻结时约 3,025 万）。这一笔靠投票放行，没有经过法院。
+- Optimism 上冻住的约 4,423 万枚 OP 走了同样的路，但 12-23 投票截止时参加的人不够，没有通过，还没归还。
+
+比特币那 18,270 枚没有发行方，谁也冻不了。
+
+### 用户经历了什么
+
+- 提款停了**两天多**。11-01 06:00 起分批恢复，先开比特币等主要资产。
+- 恢复后的前 46 小时：提走 109.7 亿，存入 57.0 亿，净流出约 52.8 亿美元，约占此前公布资产 1,710 亿的 3.1%。11-03 凌晨起，每小时的存入开始多过提走。
+- 11-26，宣布因事件暂停的提款全部恢复（少数网络因维护、热钱包余额不足等仍暂停）。
+- 赔付来自公司资金、用户保护基金 SAFU 和一部分合约保险基金。SAFU 从约 15,000 枚 BTC 减到约 7,500 枚；12 月初的报道说它换成了 5 亿枚 USDC，是 10 亿目标的一半，没有给出补满的时间。
+
+**份额掉了一截，没有崩：**
+
+| 口径 | 之前 | 之后 |
+|---|---|---|
+| Kaiko：前十大交易所现货，按周 | 约 48% | 约 42%（OKX 从 11% 到 14%） |
+| CoinDesk：现货，按月 | 26.4%（10 月） | 22.5%（11 月） |
+
+两行差那么多，是因为分母里算多少家交易所不同。看趋势可以，别拿两行互相比。
+
+### 各方说法
+
+- **归因**：TRM Labs 当晚以“高置信度”指向朝鲜的 TraderTraitor；10-31 与 11-01 的周末，FBI 和特勤局公开点名同一团伙。朝鲜否认。
+- **入口**：Binance 起初说是一名工程师的笔记本电脑，后来说还有“更多被攻破的点”。
+- **THORChain 又登场**：10-31 11:34，它因为一个和以太坊链重组有关的程序缺陷，自动停了多条链的兑换。Chainalysis 说这“无意中”拖慢了洗钱。后来路透社报道（FinanceFeeds 转述），两家分析公司估计有 6 亿多美元赃款经过它，其中 Elliptic 说可能有重复计算。
+
+**截至 12-24**：没收诉讼未见判决，没有查到任何人被捕，外部审查的完整报告没有发布。
+
+**教训：一家交易所能不能全赔，看的是它一年赚多少，不是它多安全。** 同样的比例落在小平台上，就是 [32.8 节](../08-closures/)里 BitMart 的故事。
+
+## 3. Drift：1.5 亿美元的救援，一分没进赔付池
+
+**一句话版：救援款要靠新平台的收入来“解锁”，新平台没有收入。**
+
+| 时间（2026 年） | 发生了什么 |
+|---|---|
+| 04-01 | 被盗约 2.8 亿美元（基金会后来说约 2.954 亿） |
+| 04-04 | 公布长达半年的骗局：对方自称量化公司，在多国当面见过团队，还存进 100 多万美元真钱 |
+| 04-14 | 用户起诉 USDC 发行方 Circle，说它没有及时冻结 |
+| 04-16 | 宣布最高 1.475 亿美元的救援：Tether 最多 1.275 亿，其他伙伴 2,000 万 |
+| 09-29 | 改名 Velocity 重新上线，一位联合创始人同日离开 |
+| 10-01 | 开放兑付：每亏 1 美元领 1 枚 DFX，当时约值 **1 分钱** |
+| 12-14 | 宣布关停：重启以来总成交约 1,540 万美元 |
+| 12-31（计划） | 应用下线，余额 2027-01-01 至 07 退回 |
+
+**救援是怎么落空的？** 那 1.275 亿里，大头是一笔**和收入挂钩**的 1 亿美元信贷，按上一季度的交易收入分批放。平台没人用，就没有收入；没有收入，钱就不放。从 9 月底到 12 月中，交易收入一共给赔付池贡献了 **1,240 美元**。伙伴另外出过一笔钱，支持新平台的交易流动性，金额没有公开；关停时退回给伙伴，没有进赔付池。
+
+算一下现在能赔多少：赔付池约 311 万美元，对应约 2.995 亿枚 DFX。
+
+$$
+\frac{3.11}{299.5} \approx 1.04\%
+$$
+
+也就是亏 1 万美元，现在能领约 104 美元。领了就放弃以后的份额；不领，可以等到 2028-01-01。以后还可能有的钱，主要是被冻结的约 920 万美元，要等执法部门放行。
+
+**冻结之争。** 链上调查者 ZachXBT 说，约 2.32 亿 USDC 花了**六个小时**从 Solana 转到以太坊，Circle 一直没有动手。Circle 的首席执行官说，只在执法部门或法院要求时才冻结，否则等于由公司自己裁决私人纠纷。2026-12-21，马萨诸塞州的联邦法官驳回了 Circle 的撤案请求，并把州法问题提交该州最高法院。案子继续打，**还没有判谁有责任**。对照半年后的 Binance 案：21:01 和 21:04，Tether 和 Circle 几分钟之内先后冻结。
+
+**归因也变了。** 4 月，Drift 和应急团队 SEAL 911 说有“中高”把握是朝鲜团伙，安全公司 Mandiant 还没有下结论；到 10 月初，Mandiant 把它归给一个编号 UNC6862 的朝鲜团伙。Drift 说，当面露面的那些人不是朝鲜籍，可能是中间人。
+
+**教训：看到“最高 1.5 亿美元救援”，先找“最高”后面的条件。**
+
+## 4. Kelp：冻住的 3 万枚 ETH，两边都说是自己的
+
+**一句话版：说“是朝鲜偷的”，等于请来了朝鲜的老债主。**
+
+### 头三天：从一座桥传到全行业
+
+04-18 17:35，Kelp 的跨链桥放出 116,500 枚没有根据的 rsETH（原理见 [17.3 节](../../../chains/17-bridges-oracles/03-messaging/)）。攻击者没有拿去卖，而是押进借贷协议 Aave：押 89,567 枚，借走约 8.26 万枚 WETH。这样换出来的是真 ETH，坏账留给 Aave。
+
+- 46 分钟内，Kelp 暂停合约，挡下另外约 4 万枚。
+- 当晚到次日凌晨（各来源写的钟点不同），Aave 冻结 rsETH；04-20，又冻结六个市场的 WETH。
+- 池子里的 WETH 被借空，**没碰过 rsETH 的普通存款人也取不出钱**。四天里，Aave 上的存款从 458 亿降到 308 亿美元。
+- 04-21 03:35，Arbitrum 安全委员会强制转走攻击者的 30,766 枚 ETH，约 7,100 万美元（[13.6 节](../../../chains/13-scaling-l2/06-sequencer-stages/)）。
+- 05-17 前后，WETH 市场才全部恢复正常。
+
+### 然后，另一批人的律师来了
+
+<Flow
+  width={500} height={400}
+  caption="一笔 30,766 枚 ETH，左边和中间都说该给自己，右边握着放行的投票权。2026-05-08 的法院命令只允许转移，没有决定归谁。"
+  nodes={[
+    { id: "x", x: 125, y: 0, w: 250, h: 60, label: "被冻结的 30,766 枚 ETH", sub: "约 7,100 万美元（当时）", tone: "accent" },
+    { id: "a", x: 0, y: 120, w: 150, h: 84, label: "Aave 与 Kelp", sub: "“这是用户的钱”" },
+    { id: "b", x: 175, y: 120, w: 150, h: 84, label: "判决债权人", sub: "“这是朝鲜的钱”", tone: "warn" },
+    { id: "c", x: 350, y: 120, w: 150, h: 84, label: "Arbitrum", sub: "投票：放给前者", tone: "def" },
+    { id: "d", x: 100, y: 264, w: 300, h: 60, label: "纽约南区联邦法院", sub: "可以转，但债权人的主张跟着钱走" },
+    { id: "e", x: 100, y: 364, w: 300, h: 34, label: "Aave LLC 控制的地址，等结果", tone: "ghost" },
+  ]}
+  edges={[ { from: "a", to: "x" }, { from: "b", to: "x" }, { from: "c", to: "x" }, { from: "a", to: "d" }, { from: "b", to: "d" }, { from: "c", to: "d" }, { from: "d", to: "e" } ]}
+/>
+
+5 月初，一家律所向 Arbitrum 送达限制令。它代表的不是 Kelp 的受害者，而是几起旧案的原告：他们多年前在美国法院赢了朝鲜，判决合计超过 **8.77 亿美元**，一直收不到钱。
+
+他们的逻辑很直接：LayerZero 初步判断，这次攻击很可能是朝鲜的 Lazarus 做的，那这笔 ETH 就算朝鲜的财产，应该先拿来还债。Aave 反驳说，归因没有证实，而且小偷不会因为偷了东西就成为主人。
+
+- 05-07 前后，Arbitrum 代表以约 91% 赞成放款。
+- 05-08，法官修改限制令：可以转到 Aave 控制的地址，参与投票和转账的人不算违令；但**归属没有裁决**。Aave 的创始人说，这些钱完全属于被偷的用户。
+
+### 截至 12 月
+
+- rsETH 在 05-26 补足了，靠的是多家协议凑的救助基金 DeFi United。
+- 那笔 ETH 已经转到 Aave LLC 控制的地址，官司打完才能用。
+- Aave 还有两个窟窿：以太坊 52,964 枚、Arbitrum 29,835 枚 WETH，合计约 8.28 万枚。12-17 有提案请 DAO 出最多 39,639 枚 ETH，补以太坊那一个（[22.4 节](../../22-lending/04-liquidation/)）。
+
+**教训：归因不只是新闻标题，它有法律后果。冻住的钱，会引来你没想到的人。**
+
+<Box kind="asof" date="2026-12-24" source="见页末">
+
+- Binance 的没收诉讼、Kelp 的冻结资产、Drift 用户诉 Circle 一案都没有最终结果，数字会变。
+- 归因写明了是谁说的，都不是法院的认定。
+- Binance 的补足进度说法不完全一致：官方报告写 10-31 已补回 98% 的受影响代币，几天后公司高管说的是 95%。
+- “约 4,800 万”是两笔相加：12-01 的约 2,782 万（USD1）和 12-21 的约 2,051 万（按当天价格）。
+
+</Box>
+
+## 自测
+
+**1.** 新闻说：“Binance 案已冻结 28.5 亿，司法部扣押 12 亿，又起诉没收 11 亿，共追回 51.5 亿美元。”错在哪里？
+
+<Reveal>
+
+三个数是一个套一个的：起诉没收的 11 亿在获准扣押或限制的 12 亿里，那 12 亿又在冻结的 28.5 亿里，不能相加。而且“冻结”不是“追回”：截至 12-24，公开可见转回 Binance 的只有约 4,800 万美元（按归还时的价格）。
+
+</Reveal>
+
+**2.** Drift 的救援方案写着“最高 1.475 亿美元”，为什么没有一分钱进到赔付池？
+
+<Reveal>
+
+因为大部分和新平台的交易收入挂钩。重启后两个多月只成交约 1,540 万美元，交易收入给赔付池带来 1,240 美元，达不到放款条件。受害者靠的是原有的 311 万美元，约合损失的 1.04%。
+
+</Reveal>
+
+**3.** Kelp 案里冻住的 ETH，为什么跟这次被盗毫无关系的人也来要？
+
+<Reveal>
+
+他们手里有美国法院早年判朝鲜赔钱的判决，一直收不到。这次攻击被归因于朝鲜团伙，他们就主张这笔钱算朝鲜的财产，可以拿来还债。Aave 反驳说归因没有证实，而且小偷不会因为偷了东西就成为主人。法院只允许先转移，没有决定归谁。
+
+</Reveal>
+
+<Box kind="summary">
+
+被盗之后，决定用户结局的是谁来赔、赔不赔得起：Bybit 和 Binance 用自己的钱补足了用户，而偷走的钱多半追不回；Drift 的 1.475 亿救援因为没有收入，没有一分钱进到赔付池；冻结不等于追回，Binance 冻住约 28.5 亿、公开可见归还约 4,800 万，Kelp 冻住的 ETH 还在法院争归属。
+
+</Box>
+
+## 来源与延伸阅读
+
+- **Bybit**：Cointelegraph，[THORChain 投票复原（2026-12-02）](https://cointelegraph.com/magazine/exclusive-how-thorchain-reopened-ether-trading-after-bybit-hack)、[54 亿成交](https://cointelegraph.com/news/thorchain-5m-fees-5-4-b-volume-bybit-hack)、[头三天](https://cointelegraph.com/learn/articles/how-the-bybit-hack-happened)；FinanceFeeds，[追回 3.2%](https://financefeeds.com/bybit-has-recovered-48-4-million-from-its-1-5-billion-lazarus-hack/)；Decrypt，[诉讼](https://decrypt.co/375180/bybit-sues-north-korea-over-1-5b-hack-wins-order-freezing-assets)；The Record，[eXch](https://therecord.media/exch-cryptocurrency-mixer-germany-takedown)
+- **Binance**：[官方报告（11-03）](https://www.binance.com/en/blog/community/3229153443759566763)；TRM Labs，[链上时间线](https://www.trmlabs.com/resources/blog/north-korea-steals-usd-6-36-billion-from-binance-in-the-largest-hack-in-history)；美国司法部，[没收诉讼（11-23）](https://www.justice.gov/opa/pr/united-states-files-action-recover-more-1-billion-cryptocurrency-assets-stolen-north-korean)；The Record，[FBI 归因](https://therecord.media/fbi-blames-tradertraitor-for-binance-hack)、[扣押或限制 12 亿](https://therecord.media/stolen-binance-crypto-recovered-doj-facestealer-disrupted)；FinanceFeeds，[恢复提款与资金流](https://financefeeds.com/binance-ends-withdrawal-suspension-after-6-3-billion-hack/)；Cointelegraph，[四周后恢复提款](https://cointelegraph.com/news/binance-completes-withdrawal-recovery-four-weeks-after-63b-hack)；FinanceFeeds，[Arbitrum 归还](https://financefeeds.com/binance-recovers-20-51m-in-eth-and-arb-frozen-by-arbitrum-following-october-hack/)；[Optimism 投票页](https://vote.optimism.io/)；FinanceFeeds，[路透社：6 亿经过 THORChain](https://financefeeds.com/over-600-million-in-stolen-binance-funds-routed-through-thorchain-as-coinjoin-transfers-exceed-340-million/)；Cointelegraph，[USD1 归还](https://cointelegraph.com/news/frozen-usd1-binance-hack-returned-exchange)、[SAFU](https://cointelegraph.com/news/binance-safu-btc-balance-halves-recovery-unclear)、[THORChain 停兑](https://cointelegraph.com/news/thorchain-halts-swaps-after-block-reorg-bug-slowing-binance-hackers)；crypto.news，[攻击者余额](https://crypto.news/binance-starts-recovering-frozen-funds-from-6-34-billion-hack-with-bitgo/)；Cryptonomist，[SAFU 换成 USDC](https://en.cryptonomist.ch/2026/12/03/richard-teng-binance/)；CryptoPotato，[Kaiko 份额](https://cryptopotato.com/binances-spot-market-share-drops-to-42-after-6-3b-hack-as-okx-gains/)；CoinDesk，[11 月交易所报告](https://www.coindesk.com/research/exchange-review-2026-november)
+- **Drift**：The Block，[六个月的骗局](https://www.theblock.co/post/396361)、[诉 Circle](https://www.theblock.co/news/business/2026-04-16-circle-class-action-lawsuit-drift-exploit-397840)、[兑付开放](https://www.theblock.co/news/ecosystems/2026-10-02-drift-opens-exploit-recovery-claims-initial-payouts-just-over-1-user-losses-417581)；Cointelegraph，[救援落空](https://cointelegraph.com/news/drifts-recovery-plan-falls-apart-successor-exchange-velocity-shuts-down)；PacerMonitor，[诉 Circle 案的案卷（2026-12-21 裁定，本书没有读到全文）](https://www.pacermonitor.com/public/case/64124381/McCollum_v_Circle_Internet_Group,_Inc_et_al)；Solana Compass，[关停时间表](https://solanacompass.com/news/velocity-the-rebuilt-drift-exchange-is-winding-down-as-its-partner-recovery-package-ends-unused)
+- **Kelp**：BlockSec，[时间线与仓位](https://blocksec.com/blog/the-decentralization-dilemma-cascading-risk-and-emergency-power-in-the-kelp-dao-crisis)；Blockonomi，[转述 Aave 复盘](https://blockonomi.com/aaves-april-2026-rseth-incident-post-mortem-how-a-forged-bridge-message-shook-defi/)；The Block，[限制令](https://www.theblock.co/news/ecosystems/2026-05-03-north-korea-terrorism-creditors-move-to-seize-arbitrum-frozen-kelp-dao-eth-ahead-of-defi-united-vote-399819)、[法院放行](https://www.theblock.co/news/ecosystems/2026-05-09-arbitrums-71-million-in-eth-cleared-for-aave-transfer-as-north-korea-terrorism-creditors-retain-legal-claim-400642)、[Aave 的反驳](https://www.theblock.co/news/defi/2026-05-04-aave-fights-73-million-eth-freeze-argues-thief-does-not-own-what-steals-399923)；Cointelegraph，[存款减少 150 亿](https://cointelegraph.com/news/aave-deposits-drop-15b-kelp-dao-exploit)、[WETH 恢复](https://cointelegraph.com/news/aave-restores-weth-borrowing-after-kelp-dao-rseth-exploit)；Aave 论坛，[12-17 提案](https://governance.aave.com/t/direct-to-aip-closing-the-weth-deficit-on-aave-v3-ethereum-core/26798)

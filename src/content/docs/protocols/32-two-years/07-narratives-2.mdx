@@ -1,0 +1,237 @@
+---
+title: 32.7　热钱与叙事（下）：涨回来的，和留下来的
+description: Zcash 在熊市里涨了几十倍又腰斩；预测市场从选举玩具变成 400 亿美元估值，还在等最高法院；战争在周六开打，链上原油成了周末市场；Robinhood Chain 上的 Pons 火了两个月；代币化股票有了规则，六十多家公司却说“别做我的”。最后用一把尺子比较十个热潮：散场的和留下的，差在哪里。
+sidebar:
+  label: 32.7　热钱与叙事（下）
+  order: 7
+---
+import Box from "~/components/Box.astro";
+import Reveal from "~/components/Reveal.astro";
+import Flow from "~/components/diagram/Flow.astro";
+
+[上一节](../06-narratives-1/)的五个热潮大多散了场。这一节的五个更难下结论：有的涨回来又跌下去，有的真的有人在用。
+
+读每个故事时，沿着这张图往下问：
+
+<Flow
+  width={500} height={400}
+  caption="判断一个热潮留没留下东西的三个问题。三个都答“是”，也只说明有人在用，不说明它的币会涨。"
+  nodes={[
+    { id: "a", x: 0, y: 0, w: 260, h: 66, label: "① 补贴停了，还有人来吗？", sub: "积分、免手续费、空投预期" },
+    { id: "b", x: 0, y: 120, w: 260, h: 66, label: "② 付手续费的是谁？", sub: "真的在用，还是在等下一个买家" },
+    { id: "c", x: 0, y: 240, w: 260, h: 66, label: "③ 规则站得住吗？", sub: "法院、监管、合约自己的限制" },
+    { id: "n", x: 370, y: 115, w: 130, h: 76, label: "热闹", sub: "多半会散", tone: "muted" },
+    { id: "y", x: 0, y: 350, w: 260, h: 46, label: "可能留下来", tone: "def" },
+  ]}
+  edges={[ { from: "a", to: "b", label: "是" }, { from: "b", to: "c", label: "在用" }, { from: "c", to: "y" }, { from: "a", to: "n", dashed: true }, { from: "b", to: "n", dashed: true }, { from: "c", to: "n", dashed: true } ]}
+/>
+
+## 一张总表：最热的时候，和现在
+
+| 热潮 | 最热的数字 | 2026-12 下旬 |
+|---|---|---|
+| Zcash | 1,698 美元（2026-09-26） | 约 780 美元；2025-09 初约 40 |
+| 预测市场 | 2026 年前 11 个月成交 6,000 多亿（两家合计） | 仍在涨，等最高法院 |
+| 链上原油等 | Hyperliquid 持仓约 181 亿（2026-09-23，多空两边相加） | 约 106 亿（12-21，同口径），仍是最大的一家 |
+| Pons | 9 月手续费 1.37 亿美元 | 12 月至 24 日 239 万 |
+| 代币化股票 | — | 约 35–55 亿美元，还在长 |
+
+币价取自 Binance，成交与手续费口径见各节。**这是挑出来的热点，不是随机样本。**
+
+## 1. Zcash：熊市里涨了几十倍的老币
+
+**一句话版：一个 2016 年的老项目，赶上了新情绪。**
+
+2025-09-01，ZEC 约 40 美元，几乎被忘了。
+
+| 时间 | 发生了什么 | 价格（Binance） |
+|---|---|---|
+| 2025-10-01 | 投资人 Naval 发帖，称它是“对比特币的保险” | 当天从 74 到 121 |
+| 10-10 | 大清算当天最低 148，很快收复 | 收 225 |
+| 11-07 | 市值约 109 亿，挤进前 20；BitMEX 创始人 Arthur Hayes 说，它已是自家基金第二大流动性持仓 | **最高 750** |
+| 12-03 | 回落 | 最低 301 |
+| 2026-01-07 | 核心开发公司 ECC **全员辞职** | 次日最低 381 |
+| 02-06 | 这一轮回落的低点 | 最低 185 |
+| 06-05 | 四年漏洞披露（[32.5 节](../05-other-incidents/)） | 最低 250 |
+| 08-25 | 灰度的 Zcash 信托转为现货 ETF，在纽交所 Arca 交易 | — |
+| 09-26 | 本轮新高（CoinGecko 记的历史最高是 2016-10-28 刚上市时的约 3,192） | **最高 1,698** |
+| 12-24 | — | 约 780 |
+
+**为什么涨？** The Block 的分析师看重放进隐私池的币在变多，说明有人在用。也有人提到欧洲关于金融监控的争论、钱包变好用、总量上限和比特币一样。同时，做空的人很多，被一波波强平，等于被迫买入。
+
+**喊多的人多半自己有货。** Hayes 自己说了持仓，2026-06-05 漏洞披露后又宣布全部卖出；Naval 是 Zcash 开发公司的早期投资人，还当过基金会董事（Protos 指出）。
+
+**全员辞职是怎么回事？** ECC 的首席执行官说，上级非营利机构 Bootstrap 的董事会改了雇佣条件，等于变相解雇，团队另组公司继续开发。Bootstrap 董事会次日回应说，分歧不在 Zcash 的使命，而在美国法律对非营利机构引入外部投资的限制：双方谈过为钱包 Zashi 引资、把它私有化。谁对谁错没有裁定。协议本身照常出块。
+
+**教训：开发公司和协议是两回事，但开发团队出走仍是真风险。** 两个多月涨 18 倍、一个月内又跌掉六成，这种走势里，时机比判断更重要，而时机没人能稳定抓住。
+
+## 2. 预测市场：从选举玩具到 400 亿估值
+
+**一句话版：增长来自体育，而它到底算衍生品还是赌球，要等最高法院。**
+
+2024 年美国大选后，很多人以为热度会退。事实相反：
+
+| 时间 | 发生了什么 |
+|---|---|
+| 2025-07 | Polymarket 花 1.12 亿美元买下一家持牌交易所，为回美国铺路 |
+| 2025-08 下旬 | 小特朗普加入 Polymarket 顾问委员会 |
+| 2025-09 | 橄榄球赛季开始，Kalshi 连续三周反超 Polymarket，其中一周成交 7.28 亿美元 |
+| 2025-10-07 | 纽交所母公司 ICE 宣布投资 Polymarket 至多 20 亿，投后估值 90 亿 |
+| 2025-11-25 | 美国监管机构 CFTC 放行 Polymarket 重返美国，12-03 起向候补名单开放 |
+| 2025-12-02 | Kalshi 融资 10 亿，估值 110 亿 |
+| 2026-04 | 联邦第三巡回上诉法院 2 比 1 支持 Kalshi |
+| 2026-07 | 世界杯决赛一场，Kalshi 成交 19 亿美元 |
+| 2026-08 | 第九巡回 3 比 0 支持内华达州，反对 Kalshi；秋天又有两家上诉法院反对它 |
+| 2026-12 | Kalshi 估值约 400 亿 |
+
+CoinGecko 统计，2025 年全行业成交 635 亿美元，是上一年的 4 倍。The Block 只加 Kalshi 和 Polymarket（含美国站），2026 年前 11 个月已超过 6,000 亿。两家口径不同，不能直接相除。
+
+[31.9 节](../../31-industry-overview/09-hype-sectors/)写的“每月两三百亿”小得多，是因为那里按实际付的钱算；这个 6,000 亿，The Block 没有写明口径，从数量级看应是按合约份数算：花 1 角钱买一份赢了赔 1 元的合约，前者记 1 角，后者记 1 元（[25.7 节](../../25-prediction-markets/07-platforms/)）。
+
+**争的是什么？** Kalshi 说自己是联邦监管的衍生品，州的博彩法管不着。各州说，赌一场球赛的输赢就是赌球。第三方估计体育占它成交的八成以上；Kalshi 说没这么高，而且在下降。
+
+最高法院定于 2027-01-08 开会讨论要不要受理。
+
+**教训：估值可以建立在一个还没定论的法律问题上。** 看这类公司，先问“如果官司输了，还剩多少生意”。
+
+## 3. 战争在周六开打：链上原油成了周末市场
+
+**一句话版：传统市场关门时，链上价格方向看对了，幅度看错了。**
+
+2025-10 起，满足质押要求的人都可以在 Hyperliquid 上开自己的永续市场（[15.7 节](../../../chains/15-hyperliquid/07-hyperevm-hips/)）。原油、黄金、股指陆续上链。几个月后，它们遇到了一次真正的考试。
+
+2026-02-28 是星期六。06:14 UTC，美国和以色列对伊朗的空袭开始，而芝商所（CME）的原油期货前一晚刚收盘，要到周日深夜才重开。**1.5 秒**后，最大的链上原油市场出现第一笔明显异动。
+
+| 周末 | 收盘 → 重开（芝商所） | 重开前，链上最大市场 |
+|---|---|---|
+| 02-27 至 03-01 | 67.02 → 71.86，+7.2% | 约 +5%，停住不动 |
+| 03-06 至 03-08 | 90.90 → 109.73，**+20.7%** | 95.83，约 +5.4%，又停住不动 |
+| 03-13 至 03-15 | 开在 +2.6% | 最高到 +6.8%，又回落 |
+
+前两次为什么停住？因为合约规定，没有外部价格参考时，最多只能偏离 5% 左右。第二次差出一大截，**不是没人想买，是规则不让再涨**。第三个周末前规则放宽，价格一度冲到 +6.8%，随后回落，重开时离芝商所只差约 0.35%。
+
+参与的人在变多：休市期间的成交，第一个周末 2,530 万美元、1,685 个钱包，第二个周末 3.32 亿、6,794 个（算上重开后的时段，是 1.45 亿和 9.64 亿；Arrakis 统计）。21Shares 的人对 CNBC 说，战争开始后原油日成交很快到约 10 亿美元。
+
+**后来。** 2026-05，美国上市了两只 HYPE 现货 ETF。07-13，Hyperliquid 全平台持仓到 110.7 亿美元（多空两边相加，下同），其中现实资产约 36 亿；09-23 升到约 181 亿的纪录，12-21 约 106 亿。但也有阴影：分析公司 Solidus Labs 指出，3 月的原油合约上有超过 1.7 亿美元疑似用来误导别人的挂单（[15.9 节](../../../chains/15-hyperliquid/09-risks/)）；该公司说不能据此认定意图，Hyperliquid 方面称订单和撤单都在链上公开可查。
+
+**教训：周末的链上价格是线索，不是周一的开盘价。** 先查合约有没有涨跌上限，再看它的数字。
+
+## 4. Robinhood Chain 与 Pons：两个月的热潮
+
+**一句话版：券商开链想卖股票，先火的是 meme 币；热钱走了，存款留下大半。**
+
+2026-07-01，美国券商 Robinhood 上线自己的以太坊二层网络，本意是让美国以外的用户在链上买卖股票代币。头几个月免收或补贴网络费。
+
+- 07-11，早期的发币平台 Noxa 停止接新币，刚上线的 **Pons** 接手。它让创建者分到大头手续费，后来还能用代币化股票给 meme 币计价。
+- 08-05，Uniswap 推出更便宜的竞品，头几天拿走发币平台约一半的成交。
+- 09-04 和 09-05，链费与 Pons 手续费先后到顶：一天约 819 万和 1,142 万美元。
+- 09-27，匿名分析者 Wazz 指称，同一伙人在 53 次发币里拿走至少 1,843 万美元，办法是用 70 到 200 个钱包在开盘抢下七成以上的币。
+
+最后一条是**第三方指控**。The Block 核对了其中 10 次发币，9 次里创建者把 15–25 个钱包列为免税名单，开盘后这些钱包握有 82%–86% 的供应；但它没有独立证实 1,843 万这个总数。没有查到执法行动。
+
+单位：百万美元，2026 年。
+
+| 月份 | Pons 手续费 | 整条链的网络费 |
+|---|---|---|
+| 7 月 | 15.5 | 3.6 |
+| 8 月 | 32.7 | 6.6 |
+| 9 月 | **137.1** | **40.6** |
+| 10 月 | 16.8 | 1.6 |
+| 11 月 | 4.6 | 0.9 |
+
+12 月到 24 日，两个数是 2.4 和 0.7。可是链上的存款（TVL）10-22 最高 11.5 亿美元，12-24 还有约 9.9 亿。
+
+所以要分清三个数：**平台手续费是热度，链费是使用，存款是留下的钱。** 网络费补贴到 12-31 为止，没有补贴时还剩多少人，要到明年才看得到。
+
+**教训：手续费榜的第一名，可能只当几天。**
+
+## 5. 代币化股票：华尔街自己下场
+
+**一句话版：能不能把别人的股票做成币，2026 年有了规则；六十多家公司的回答是“别做我的”。**
+
+过去的“链上股票”多是第三方发的凭证：价格跟着走，股东名册上没有你。2026 年，管登记和交易的机构开始自己做。
+
+| 时间（2026 年） | 发生了什么 |
+|---|---|
+| 01-19 | 纽交所公布代币化股票交易平台的计划 |
+| 07-01 | Robinhood 的股票代币上链 |
+| 09-17 | 美国证券交易委员会（SEC）发出“创新豁免”，到 2031-09-17 为止 |
+| 10-28 | 登记结算机构 DTCC 的代币化服务上线，首批可用的证券约 25–34 只（各家说法不同） |
+| 11-20 | OKX 与纽交所母公司合资的 OKXICE 公布：**67 家公司反对**把自己的股票放上去 |
+| 11-23 | OKXICE 开盘，只有六只股票：Strategy、Robinhood、Coinbase、Circle、BitGo、Securitize，全是加密行业的公司 |
+
+**豁免允许什么？** 符合条件的场所可以用自动做市池交易代币化美股，不必注册为交易所。条件不少：
+
+- 只对经过准入的用户开放，不能提供杠杆；
+- 代币要有和原股票一样的权利，例如投票；
+- 第三方要做某家公司的股票代币，得先通知那家公司，它有 30 天可以反对；
+- 原股票停牌，代币同时停；
+- 最大的那批股票，最多做 75 只，成交不能超过原股票日均量的 0.25%。
+
+反对的公司里有苹果、微软、英伟达、特斯拉、摩根大通、高盛。
+
+**开盘后有多冷清？** 一项分析统计 OKXICE 头九天：成交约 1,190 万美元，其中真实客户只有 19,642 美元，**0.17%**，其余几乎全是做市商自己在交易。另一家数据公司 Allium 只统计首日（到下午四点）：164 万美元成交里，做市方占 93%。两家数的范围不同，方向一致。
+
+**热闹在别处。** 跟踪股价的**永续合约**（不是股票，也没有股东权利）11 月成交约 9,300 亿美元，第一次超过 ETH 期货；1 月只有 169 亿。代币化股票的总值，RWA.xyz 记约 35 亿（12-07），Blockstories 记约 55 亿，两家口径不同。
+
+Robinhood 的股票代币则是另一种东西：由泽西岛的公司发行的债务凭证，背后有一比一的真股，**但没有投票权**，美国、英国、加拿大、瑞士等地用户买不了。
+
+**教训：先问“我买的是股票，还是一张和股票挂钩的欠条”。** 24 小时能交易，不等于 24 小时有人接盘。
+
+## 十个故事，一把尺子
+
+| 问题 | 散场的 | 留下的 |
+|---|---|---|
+| 第一批人为什么来？ | 抢早、领积分、追名人 | 想在周末对冲原油、想押球赛 |
+| 谁在付手续费？ | 下一个买家 | 真的在用的人 |
+| 补贴停了呢？ | 几周内掉九成 | 掉一截，还在 |
+
+这不是说留下的就值得买。HYPE 涨了，预测市场还有官司；代币化股票在长，赚到钱的多半是发行方。**“有人用”和“币会涨”是两个问题。** 各赛道更完整的数据见 [31.9 节](../../31-industry-overview/09-hype-sectors/)。
+
+<Box kind="asof" date="2026-12-24" source="见页末；币价为 Binance 公开日线，TVL、手续费、持仓为 DeFiLlama 公开接口，均为本书 2026-12-24 读取">
+
+- Pons 一案是第三方分析，不是执法结论。
+- 永续合约的成交额是名义额；预测市场那个 6,000 亿，The Block 没有写明口径，看数量级也应是名义额。
+- 持仓量有单边、双边两种数法。DeFiLlama 只算一边，Hyperliquid 自己的公告两边相加；本节都按两边相加写。
+
+</Box>
+
+## 自测
+
+**1.** 2026-03 第二个周末，链上原油停在约 +5%，周一芝商所开盘 +20.7%。能不能说“链上交易者没看出形势有多严重”？
+
+<Reveal>
+
+不能。那个市场规定，没有外部价格参考时最多只能偏离约 5%，价格是被规则挡住的，不是没人愿意出更高价。看任何价格之前，先看它的规则允许它走多远。
+
+</Reveal>
+
+**2.** Pons 一个月收了 1.37 亿美元手续费。能不能说它已经是一门稳定的生意？
+
+<Reveal>
+
+不能。9 月 1.37 亿，10 月 1,680 万，11 月只有 460 万。手续费榜记的是热度，一个月的高点说明不了下个月。要看补贴停掉以后、过了几个月还剩多少。
+
+</Reveal>
+
+**3.** 你在 Robinhood Chain 上买了一枚“某公司股票代币”。你是这家公司的股东吗？
+
+<Reveal>
+
+不是。Robinhood 的股票代币是泽西岛公司发行的债务凭证，背后有一比一的真股，但没有投票权。价格会跟着走，权利不一样。先问“我买的是股票，还是一张和股票挂钩的欠条”。
+
+</Reveal>
+
+<Box kind="summary">
+
+这五个热潮里，Zcash 涨了几十倍又从高点腰斩，Pons 的月手续费 9 月到 1.37 亿，11 月只剩约 460 万；链上原油、预测市场和代币化股票有人真的在用，但链上价格受合约规则限制，预测市场还在等最高法院，代币化股票平台 OKXICE 开盘头几天，几乎全是做市商自己在交易；留下来的，是有人不靠发币也愿意付钱的那几个，而“有人用”不等于“币会涨”。
+
+</Box>
+
+## 来源与延伸阅读
+
+- **Zcash**：The Block，[2025-11 行情](https://www.theblock.co/news/markets/2025-11-07-zcash-tops-10-billion-usd-market-cap-378025)、[ECC 全员辞职](https://www.theblock.co/post/384737/zcash-developers-form-new-company)；Protos，[Naval 的利益关系](https://protos.com/zcash-vs-bitcoin-debate-exposes-naval-ravikants-conflicts-of-interest)；Cointelegraph，[董事会的回应](https://cointelegraph.com/news/bootstrap-board-split-non-profit-zcash-wallet-investment)、[Hayes 的持仓](https://cointelegraph.com/news/arthur-hayes-zcash-second-largest-holding-maelstrom)；NewsBTC（MetaTrader 转载），[Hayes 清仓](https://www.metatrader.com/de/news/1720208-arthur-hayes-dumps-entire-zcash-bag-keeps-wld-bet-alive)；Pine Analytics，[ETF 与三季度](https://pineanalytics.substack.com/p/zcash-quarterly-report-q3-2026)
+- **预测市场**：Cointelegraph，[ICE 投资](https://cointelegraph.com/news/nyse-parent-invests-2b-in-polymarket-at-9b-valuation)；The Block，[Polymarket 回美国](https://www.theblock.co/news/business/2025-12-03-polymarket-begins-opening-us-app-to-users-on-waitlist-381253)、[数据周刊（12-23）](https://www.theblock.co/newsletters/data-and-insights/2026-12-23-data-insights-predicting-2026-bitcoins-attention-vacuum-456563)；DL News，[Kalshi 反超](https://www.dlnews.com/articles/markets/kalshi-overtakes-polymarket-trading-volume-and-sets-off-sports-betting-land-grab/)；[Kalshi 融资](https://news.kalshi.com/p/kalshi-11-billion-valuation-series-e)；Fortune，[最高法院（12-20）](https://fortune.com/2026/12/20/kalshi-supreme-court/)
+- **链上原油**：Arrakis，[三个周末的逐分钟分析](https://arrakis.finance/blog/hip3-oil-markets)；CoinDesk，[开战当天](https://www.coindesk.com/markets/2026/02/28/oil-linked-futures-on-hyperliquid-surge-5-after-u-s-israel-strike-on-iran)；CNBC，[HYPE ETF 与原油](https://www.cnbc.com/2026/06/06/bitcoin-price-crash-crypto-hype-hyperliquid-etfs.html)；crypto.news，[Solidus 指出的挂单与各方回应](https://crypto.news/hyperliquid-oil-orders-solidus-spoofing/)；KuCoin，[180 亿纪录（注明两边相加）](https://www.kucoin.com/news/flash/hyperliquid-open-interest-hits-all-time-high-of-18b)；DeFiLlama，[Hyperliquid 持仓（单边）](https://defillama.com/protocol/open-interest/hyperliquid-perps)；COINTURK，[7 月的持仓](https://en.coin-turk.com/hyperliquid-open-interest-hits-11-07-billion-hip-3-and-rwa-set-2026-records/)
+- **Robinhood Chain 与 Pons**：Decrypt（Yahoo 转载），[Pons 的经过](https://finance.yahoo.com/markets/crypto/articles/pons-robinhood-chain-meme-coin-174522915.html)；Decrypt，[Uniswap 的竞品](https://decrypt.co/375031)；The Block，[Wazz 的指控与核对](https://theblock.co/news/defi/2026-09-27-onchain-analyst-links-18-4-million-in-robinhood-chain-memecoin-extractions-to-single-rug-pull-operation-416960)；AirdropAlert，[上线百日](https://airdropalert.com/blogs/robinhood-chain-100-days/)；DeFiLlama，[Pons](https://defillama.com/protocol/fees/pons)、[Robinhood Chain](https://defillama.com/chain/robinhood-chain)
+- **代币化股票**：SEC，[豁免令 34-106402（PDF）](https://www.sec.gov/files/rules/exorders/2026/34-106402.pdf)；IndraStra，[规则、DTCC 与 OKXICE](https://www.indrastra.com/2026/12/tokenized-stocks-wall-street-sets-terms.html)；Cryptonews，[67 家反对与六只股票](https://cryptonews.net/news/finance/33716202/)；Legal500，[DTCC 服务](https://www.legal500.com/intelligence/united-states/technology/the-launch-of-dtccs-tokenization-service-what-it-may-mean-for-the-markets)；Robinhood，[股票代币的说明与地区限制](https://robinhood.com/rhj/stocktokens/)；[Blockstories 年度报告](https://www.blockstories.io/b/blockstories-wrapped-2026)

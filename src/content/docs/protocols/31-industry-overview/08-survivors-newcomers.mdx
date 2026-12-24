@@ -1,0 +1,152 @@
+---
+title: 31.8　差点死但活下来的，和新面孔
+description: 11 个差点死掉的名字：Euler 被盗后重写再来，Solana 被 FTX 拖累后回到前列，Bitfinex 让所有用户一起亏 36% 再还清，Binance 自掏 63.4 亿美元。它们靠什么活下来？有两件事反复出现：窟窿补得上，而且出事后仍有人需要它。活下来也不是一次性的：Euler 重生后又缩水 92%。再看 11 个这两年冒出来的新面孔，以及为什么读这种名单要提防幸存者偏差。
+sidebar:
+  label: 31.8　幸存者与新面孔
+  order: 8
+---
+import Box from "~/components/Box.astro";
+import Reveal from "~/components/Reveal.astro";
+import Flow from "~/components/diagram/Flow.astro";
+
+[上一节](../07-graveyard/)的 Balancer、Drift、Radiant 都在被盗后“重开”过，最后还是关了。这一节看反面：同样被打到地上，谁站起来了？
+
+## 活下来要过两关
+
+<Flow
+  width={500} height={420}
+  caption="本书从 11 个例子里归纳出来的两关。第一关考钱包，第二关考用处。只过第一关的，会变成“重开了，但没人回来”。这是事后归纳，不是公式：过了两关也可能再次出事。"
+  nodes={[
+    { id: "s", x: 125, y: 0, w: 250, h: 60, label: "出了大事", sub: "被盗、挤兑、被制裁", tone: "warn" },
+    { id: "a", x: 125, y: 110, w: 250, h: 64, label: "第一关：窟窿补得上吗", sub: "自掏腰包、借款、追回、发欠条", tone: "accent" },
+    { id: "b", x: 125, y: 230, w: 250, h: 64, label: "第二关：还有人需要它吗", sub: "用户会不会回来", tone: "accent" },
+    { id: "x", x: 0, y: 350, w: 220, h: 64, label: "重开了，没人回来", sub: "Drift、Balancer", tone: "muted" },
+    { id: "y", x: 280, y: 350, w: 220, h: 64, label: "活下来", sub: "Bybit、Solana、Curve", tone: "def" },
+  ]}
+  edges={[
+    { from: "s", to: "a" }, { from: "a", to: "b", label: "补得上" }, { from: "b", to: "x", label: "没有" }, { from: "b", to: "y", label: "有" },
+  ]}
+/>
+
+## 11 个名字
+
+### 自己掏钱补上的
+
+- **Binance**。2026-10-29 被盗约 63.4 亿美元，史上最大，全站暂停提币。公司用自有资金全额承担，11-01 起分批恢复，11-26 宣布恢复完成（个别网络上的 USDC 仍暂停）。能这样做，主要因为它赚得足够多，这是本书判断；普通交易所学不来。
+- **Bybit**。2025-02-21 被盗约 15 亿美元，几天内大量用户来提款。它没有停止提币，靠借款和场外买入几天内补足。2025 年全年成交约 1.5 万亿美元，市场份额第二（CoinGecko）。被盗的钱只追回约 3%。
+
+### 发欠条，再慢慢还的
+
+- **Bitfinex**。2016-08 被盗约 12 万枚 BTC，给**所有**用户统一减记约 36%，同时按亏损发一种每枚 1 美元的欠条代币。八个月内，全部按 1 美元赎回，有的人选择换成公司股份。现在仍在运营。
+- **THORChain**。2025-01 借贷产品欠下约 2 亿美元还不出，把欠款换成一种权益代币，分走一部分收入。2026-05 又被盗约 1,070 万美元，停机五周后恢复，损失由协议自有的流动性承担。债主拿到的是代币，不是原来的钱。
+
+### 追回来、重写一遍的
+
+- **Euler**。2023-03 被盗约 1.97 亿美元，三周内攻击者归还了全部“可追回”的资金。团队没有打个补丁就重开，而是重写第二版，做了 31 份审计，2024-09 上线。2025-10 存款创下 22 亿美元的新高。
+
+<Box kind="pitfall" title="活下来不是一次性的">
+
+故事常常讲到“创下新高”就结束。可是到 2026-12-24，Euler 的存款只剩约 1.7 亿美元，比那个新高**又少了 92%**：Stream 的坏账波及了它上面的几个市场，之后整个市场下跌。活过一次，不等于以后都安全。
+
+</Box>
+
+### 产品一直有人用的
+
+- **Solana**。FTX 是它最大的支持者之一。FTX 倒下后，SOL 跌到约 10 美元，比 2022 年初少了 94%，链上存款只剩约 2 亿美元。之后停机变少，开发者没走，2023 年底起用户回流。现在链上存款约 41 亿美元，但比 2025-09 的高点仍少约 69%。
+- **Curve**。2023-07 编译器漏洞让几个池子被盗约 7,000 万美元；创始人又用大量 CRV 抵押借钱，2024-06 被清算约 1.4 亿美元。协议照常运行，靠稳定币兑换的手续费撑住：现在存款约 9 亿美元，30 天成交约 39 亿。可是 CRV 比最高点跌了约 99%：**协议活着，代币持有人并没有。**
+- **Aave**。2026-04 Kelp 被盗，攻击者拿假的抵押品借走真 ETH，给 Aave 留下 82,799 枚 WETH 的坏账。它快速冻结市场，多家协议凑钱补窟窿。现在存款约 139 亿美元，仍是最大的借贷协议。截至 2026-12-18，国库出钱清账的方案还在讨论，**这笔账没有结清**。
+- **Hyperliquid**。2025-03 的 JELLY 事件里，金库一度浮亏约 1,200 万美元，验证者投票下架合约、改价结算，被批评“不够去中心化”，代币当天最多跌 22%。大部分用户获补偿。这更像信任危机，不算濒死（[15.6 节](../../../chains/15-hyperliquid/06-hlp-vaults/)）。
+
+### 等到规则变了的
+
+- **Polymarket**。2022-01 被美国商品期货交易委员会处罚，退出美国；2024-11 创始人住所被 FBI 搜查。2025 年调查撤销，它收购了一家持牌交易所，2025-12 宣布重返美国（[25.7 节](../../25-prediction-markets/07-platforms/)）。
+- **Tornado Cash**。2022-08 被美国财政部制裁，网站和代码仓库下线。合约改不了、也关不掉，一直在链上跑；2025-03 制裁撤销。但开发者 Roman Storm 有一项罪名成立，另外两项定于 2027-04 重审。**协议活下来，人付出代价**（[18.5 节](../../18-chains-and-protocols/05-upgrades-permissions/)）。
+
+### 一个对照：Morpho
+
+Morpho 没有濒死过。放在这里，是为了和同样做借贷的 Radiant、ZeroLend 对比：早期它只是搭在 Aave 上面的“优化器”，随时可能被取代；2024 年起换成自己的极简底层，坏账只留在出事的那个小市场里（[22.5 节](../../22-lending/05-pools-vs-markets/)）。存款从 2024 年底的约 32 亿美元涨到现在约 88 亿，是大盘下跌时少数上涨的。
+
+## 11 个新面孔
+
+两年前，下面这些名字要么不存在，要么很小：
+
+| 名字 | 做什么 | 2026-12 的规模 |
+|---|---|---|
+| Polymarket US、Kalshi | 预测市场，拿到美国牌照 | Kalshi 30 天成交约 200 亿美元；Polymarket US 30 天费用约 1.1 亿 |
+| trade[XYZ] | 在 Hyperliquid 上交易股票、原油的永续 | 持仓约 22 亿美元 |
+| Robinhood Chain | 券商自己的 L2，2026-07 上线 | 链上存款约 9.9 亿美元 |
+| Arc | Circle 的链，用 USDC 付手续费，2026-09 上线 | 约 5.8 亿美元 |
+| Monad | 高速的以太坊兼容链，2025-11 上线 | 约 6.3 亿美元 |
+| PumpSwap | pump.fun 自己的 DEX，2025-03 上线 | 30 天费用约 3,900 万美元 |
+| Flap | BNB Chain 上的发射台 | 8 月费用约 5,100 万，12 月（至 23 日）约 1,200 万 |
+| NEAR Intents | 只说“想换成什么”，由做市商抢单 | 30 天成交约 47 亿美元 |
+| Collector Crypt | 把实物宝可梦卡做成代币，加抽卡机 | 30 天费用约 920 万美元 |
+| Jupiter Lend | Solana 最大兑换入口做的借贷 | 约 9 亿美元 |
+| Hyperliquid Earn | 交易所里闲置的钱就地生息 | 约 15.5 亿美元 |
+
+它们为什么能起来？归纳起来只有三条，都不神秘（归因是本书判断）：
+
+1. **自带用户**：Robinhood、Circle、Jupiter、pump.fun、Hyperliquid 都是先有客流，再加一个产品。
+2. **等到了许可**：Polymarket 2025-12 重返美国，月成交从 2025-11 的约 19 亿美元涨到 2026-11 的约 60 亿。
+3. **接上了大家本来就熟悉的东西**：股票、原油、体育比赛、宝可梦卡。
+
+也有两个该留意的地方。Monad 基金会答应为 Aave 在它链上的市场出 1,500 万美元激励，为期一年。曲线的前半段和 Berachain 当年相似，补贴结束后怎样还不知道。Flap 从 8 月到 12 月，日均费用少了约三分之二，和上一节的 LetsBonk 是同一种生意：没有沉淀，份额说走就走（[26.7 节](../../26-meme-launchpads/07-landscape/)）。
+
+## 小心幸存者偏差
+
+**幸存者偏差**（survivorship bias）：只看到活下来的，就以为活下来的做法有效。
+
+二战时有个著名的例子。返航的飞机，机身和机翼上弹孔最多，有人建议加固这些地方。统计学家说不对：应该加固**没有弹孔的地方**，因为那里中弹的飞机，都没能飞回来。
+
+读本节也一样：
+
+- “坚持不停提币，Bybit 就活了下来。”可是停不停提币，取决于有没有钱补。没钱还坚持的，几天就空了，我们不会记得它的名字。
+- “熊市里不放弃，就会像 Solana 一样回来。”同一时期没放弃、也没回来的链，在[上一节的表](../07-graveyard/)里有一长串。
+- 11 个新面孔里，按过去的经验，几年后会有一部分出现在墓地里。**哪几个，本书不知道，也不猜。**
+
+想要公平的答案，得看**当年的全体**，而不是今天的赢家：两年前的前三十名现在在哪（[31.3 节](../03-rankings/)），全部协议平均能活多久（[31.4 节](../04-survival/)）。
+
+<Box kind="asof" date="2026-12" source="DeFiLlama（2026-12-24 读数，费用与成交为之前 30 天）；The Block、Cointelegraph、Fortune、KuCoin 快讯（见下）；各案金额与第 29 章同口径">
+
+链上存款按当时美元计，不含桥和部分重复计算；读数的时刻差几小时，就可能差几个百分点。Kalshi 不在链上结算，“成交”按实际付的钱算，按份数算会大几倍（[25.7 节](../../25-prediction-markets/07-platforms/)）。DeFiLlama 的收录日期不等于上线日期，Hyperliquid Earn 是 2026-10 才被收录的。Binance 被盗后，现货份额从 10 月的 26.4% 降到 11 月的 22.5%（CoinDesk Data 口径，见 [31.10 节](../10-exchanges-funding-rules/)）。
+
+</Box>
+
+## 自测
+
+**1.** Kinto 只丢了约 155 万美元就关门，Binance 丢了约 63 亿却活了下来。用“两关”解释。
+
+<Reveal>
+
+第一关看的不是丢多少，而是补不补得上。Binance 拿自有资金就能全额承担；Kinto 再也融不到钱，团队从 7 月起已经没有薪水。第二关，Binance 的用户恢复提币后仍要用它，Kinto 的链最多时也只有约 2,300 万美元，没有多少人非用它不可。
+
+</Reveal>
+
+**2.** 有人说：“Curve 活得好好的，所以当年买 CRV 的人没事。”对吗？
+
+<Reveal>
+
+不对。协议和代币是两回事。Curve 每天照常成交、收手续费，CRV 却比最高点跌了约 99%。协议活着，不保证代币持有人的钱还在。
+
+</Reveal>
+
+**3.** 一篇文章采访了 20 个熬过熊市的项目，发现它们都“社区活跃”，结论是“社区活跃就能熬过熊市”。漏掉了什么？
+
+<Reveal>
+
+漏掉了死掉的项目。如果倒下的项目当年社区也同样活跃，这个特点就没有区分作用。要比较的是：当年社区活跃的全部项目里，有多少活了下来；不活跃的里又有多少。
+
+</Reveal>
+
+<Box kind="summary">
+
+差点死掉又活下来的，大多过了两关：窟窿能补上（自掏腰包、借款、追回或发欠条），并且出事后仍有人需要它；但活下来不是一次性的（Euler 又缩水 92%），协议活着也不等于代币持有人没事（Curve）；新面孔多半自带用户、等到了许可或接上了熟悉的东西；只看幸存者会高估“坚持”的作用，要回头看当年的全体。
+
+</Box>
+
+## 来源与延伸阅读
+
+- Blockonomi：[Binance 宣布恢复完成，部分网络的 USDC 仍暂停](https://blockonomi.com/binance-ends-four-week-withdrawal-freeze-as-north-korea-hack-probe-continues/)；Cointelegraph：[Binance 分批恢复提币（2026-11）](https://cointelegraph.com/news/binance-completes-withdrawal-recovery-four-weeks-after-63b-hack)、[Bybit 被盗后的恢复（CoinGecko 数据）](https://cointelegraph.com/news/bybit-slow-steady-comeback-after-2025-hack-coingecko)、[Bitfinex 2016 年案的后续](https://cointelegraph.com/news/bitfinex-2016-bitcoin-hack-restitution-us-government)、[Aave 的坏账方案（2026-12-18）](https://cointelegraph.com/news/aave-weighs-treasury-contribution-clear-kelp-exploit-debt)
+- The Block：[Euler 第二版上线](https://www.theblock.co/post/314655)、[Curve 创始人的抵押贷款被清算](https://www.theblock.co/post/299864/curve-founder-loan-positions-liquidation-risk)、[JELLY 事件](https://www.theblock.co/news/defi/2025-03-26-hyperliquid-delists-jellyjelly-memecoin-amid-whale-manipulation-fiasco-348314)、[THORChain 的 2 亿美元欠款](https://www.theblock.co/amp/post/338442/thorchain-plans-to-tackle-200-million-debt-crisis-by-issuing-tcy-equity-tokens)、[Roman Storm 重审改期](https://theblock.co/news/regulation/2026-08-26-tornado-cash-roman-storm-retrial-april-2027-412761)
+- Fortune：[Solana 怎样走出 FTX 的阴影（2023-11）](https://fortune.com/crypto/2023/11/07/solana-up-300-percent-sam-bankman-fried-beyond-ftx-overhang)、[Polymarket 重返美国（2025-12）](https://fortune.com/2025/12/04/polymarket-announces-return-to-the-u-s/)
+- KuCoin 快讯：[THORChain 停机五周后恢复](https://www.kucoin.com/news/flash/thorchain-resumes-trading-after-5-week-pause-following-10-7m-exploit)；Aave 治理论坛，[在 Monad 部署的提案（含激励）](https://governance.aave.com/t/arfc-deploy-aave-protocol-v3-7-on-monad/24943)；DeFiLlama：[各链 TVL](https://defillama.com/chains)、[费用](https://defillama.com/fees)
